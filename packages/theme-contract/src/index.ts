@@ -1,15 +1,24 @@
 import type { ComponentType, ReactNode } from "react"
 import { isThemeId } from "./id.mjs"
+import {
+  THEME_CONTRACT_VERSION,
+  assertThemeCompatibility,
+} from "./compatibility.mjs"
 export { isThemeId } from "./id.mjs"
+export {
+  THEME_CONTRACT_VERSION,
+  THEME_CONTRACT_API_VERSION,
+  ThemeCompatibilityError,
+  assertThemeCompatibility,
+} from "./compatibility.mjs"
 
-// Increment when a change breaks an existing theme's public contract.
-export const THEME_CONTRACT_VERSION = 2
 export const THEME_REVALIDATION_PATH = "/api/themes/revalidate"
 export const THEME_CACHE_TAG = "store:theme"
 
 export type ThemeManifest = {
   id: string
   contractVersion: typeof THEME_CONTRACT_VERSION
+  minimumContractVersion?: string
   messages: Record<string, { name: string; description: string }>
 }
 
@@ -66,8 +75,8 @@ export function parseThemeSettings(value: unknown): ThemeSettings {
 }
 
 export function validateThemeManifest(value: ThemeManifest) {
-  if (!isThemeId(value.id) || value.contractVersion !== THEME_CONTRACT_VERSION)
-    throw new Error("INCOMPATIBLE_THEME")
+  if (!isThemeId(value.id)) throw new Error("INVALID_THEME_ID")
+  assertThemeCompatibility(value)
   if (
     !Object.keys(value.messages).length ||
     Object.values(value.messages).some(

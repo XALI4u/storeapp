@@ -24,6 +24,11 @@ dist
 # turbo
 .turbo
 
+# Derived theme registry. Authored themes/ files remain tracked by their fork.
+/packages/themes/src/generated/
+/.themes.lock/
+/.theme-*/
+
 # misc
 .DS_Store
 *.pem

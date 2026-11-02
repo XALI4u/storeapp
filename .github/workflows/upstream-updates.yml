@@ -1,0 +1,30 @@
+name: Fork and theme compatibility
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  compatibility:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - name: Install the declared pnpm version
+        run: node -e "require('node:child_process').execFileSync('npm', ['install', '--global', require('./package.json').packageManager], {stdio:'inherit'})"
+      - run: pnpm install --frozen-lockfile
+      - name: Check ownership for this repository
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: pnpm upstream:check --base "$BASE_SHA" --repository "$GITHUB_REPOSITORY"
+      - run: pnpm test:upstream
+      - run: pnpm themes:check
+      - run: pnpm typecheck

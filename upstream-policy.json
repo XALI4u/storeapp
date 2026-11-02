@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "upstreamRepository": "XALI4u/storeapp",
+  "forkOwnedRoots": ["themes/"],
+  "generatedRoots": ["packages/themes/src/generated/"],
+  "sharedFiles": ["package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml"]
+}

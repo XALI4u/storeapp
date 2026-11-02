@@ -1,6 +1,5 @@
 import type { NextConfig } from "next"
 import createNextIntlPlugin from "@workspace/i18n/plugin"
-import { checkThemeSources } from "../../scripts/check-themes.mjs"
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
@@ -18,6 +17,7 @@ const nextConfig: NextConfig = {
 const withNextIntl = createNextIntlPlugin()
 
 export default async function config() {
-  await checkThemeSources()
+  const { syncThemes } = await import("../../scripts/themes.mjs")
+  await syncThemes()
   return withNextIntl(nextConfig)
 }

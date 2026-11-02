@@ -16,4 +16,8 @@ const nextConfig: NextConfig = {
 
 const withNextIntl = createNextIntlPlugin()
 
-export default withNextIntl(nextConfig)
+export default async function config() {
+  const { syncThemes } = await import("../../scripts/themes.mjs")
+  await syncThemes()
+  return withNextIntl(nextConfig)
+}

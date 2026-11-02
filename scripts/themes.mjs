@@ -12,6 +12,7 @@ import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { isThemeId } from "../packages/theme-contract/src/id.mjs"
 import { checkThemeSources } from "./check-themes.mjs"
+import { THEME_CONTRACT_VERSION } from "../packages/theme-contract/src/compatibility.mjs"
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const validName = (name) =>
@@ -67,12 +68,21 @@ async function writeThemeRegistry(workspace) {
 
 async function withThemeLock(workspace, operation) {
   const lock = path.join(workspace, ".themes.lock")
-  try {
-    await mkdir(lock)
-  } catch {
-    throw new Error(
-      "Theme generation is already running; retry after it finishes. If interrupted, remove the empty .themes.lock directory."
-    )
+  // Both Next apps can prepare the same deterministic registry concurrently.
+  // A bounded tooling wait avoids a startup race; a crashed lock fails explicitly.
+  const deadline = Date.now() + 10000
+  while (true) {
+    try {
+      await mkdir(lock)
+      break
+    } catch (error) {
+      if (error.code !== "EEXIST") throw error
+      if (Date.now() >= deadline)
+        throw new Error(
+          "Theme registry lock timed out. Check for another generator; after an interrupted process remove the empty .themes.lock directory."
+        )
+      await new Promise((resolve) => setTimeout(resolve, 50))
+    }
   }
   try {
     return await operation()
@@ -105,7 +115,7 @@ async function createThemeFiles(name, workspace) {
   await mkdir(path.join(staging, "pages"), { recursive: true })
   try {
     const files = {
-      "manifest.ts": `import type { ThemeManifest } from "@workspace/theme-contract"\nexport const manifest = { id: ${JSON.stringify(name)}, contractVersion: 2, messages: { ar: { name: ${JSON.stringify(name)}, description: "ثيم مخصص" }, en: { name: ${JSON.stringify(name)}, description: "Custom theme" } } } satisfies ThemeManifest\nexport const defaultSettings = { accent: "#6941c6" }\n`,
+      "manifest.ts": `import type { ThemeManifest } from "@workspace/theme-contract"\nexport const manifest = { id: ${JSON.stringify(name)}, contractVersion: ${THEME_CONTRACT_VERSION}, messages: { ar: { name: ${JSON.stringify(name)}, description: "ثيم مخصص" }, en: { name: ${JSON.stringify(name)}, description: "Custom theme" } } } satisfies ThemeManifest\nexport const defaultSettings = { accent: "#6941c6" }\n`,
       "theme.tsx": `import type { StoreTheme } from "@workspace/theme-contract"\nimport { manifest } from "./manifest"\nimport { layout } from "./layout"\nimport { Home } from "./pages/home"\nexport const theme = { manifest, layout, Home } satisfies StoreTheme\n`,
       "layout.ts": `import type { ThemeLayout } from "@workspace/theme-contract"\nexport const layout = {"root": "min-h-svh bg-background text-foreground", "skipLink": "sr-only focus:not-sr-only", "header": "border-b border-border", "headerInner": "mx-auto flex max-w-5xl items-center justify-between gap-6 p-6", "brand": "text-lg font-semibold", "tools": "flex items-center gap-4", "main": "mx-auto grid max-w-5xl gap-6 p-8"} satisfies ThemeLayout\n`,
       "pages/home.tsx": `import type { ThemeHomeProps } from "@workspace/theme-contract"\nimport { StoreHeading } from "../components/store-heading"\nexport function Home({ store, content }: ThemeHomeProps) {\n  return <><StoreHeading name={store.name} />{content}</>\n}\n`,
@@ -130,18 +140,20 @@ async function createThemeFiles(name, workspace) {
   }
 }
 
+async function main() {
+  const [command, name, ...extra] = process.argv.slice(2)
+  if (command === "sync" && !name) await syncThemes()
+  else if (command === "create" && name && !extra.length)
+    await createTheme(name)
+  else throw new Error("Usage: pnpm theme:create <name> | pnpm themes:sync")
+}
+
 if (
   process.argv[1] &&
   path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 ) {
-  const [command, name, ...extra] = process.argv.slice(2)
-  try {
-    if (command === "sync" && !name) await syncThemes()
-    else if (command === "create" && name && !extra.length)
-      await createTheme(name)
-    else throw new Error("Usage: pnpm theme:create <name> | pnpm themes:sync")
-  } catch (error) {
+  main().catch((error) => {
     console.error(error.message)
     process.exitCode = 1
-  }
+  })
 }
