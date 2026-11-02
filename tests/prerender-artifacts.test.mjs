@@ -1,0 +1,97 @@
+import assert from "node:assert/strict"
+import test from "node:test"
+import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import path from "node:path"
+import { createRequire } from "node:module"
+import { verifyStorefrontPrerender } from "../scripts/check-storefront-prerender.mjs"
+
+const require = createRequire(
+  new URL("../apps/storefront/package.json", import.meta.url)
+)
+const { getRouteCacheKey } = require("next/dist/server/lib/route-cache-key.js")
+const { RouteKind } = require("next/dist/server/route-kind.js")
+const sourcePage = "/(shop)/[locale]/page"
+const html =
+  '<div data-store-theme="fixture"><a href="#store-content">Skip</a><header><div data-store-slot="header-actions"></div><div data-store-slot="customer"></div></header><main id="store-content"><h1>Fixture</h1></main></div>'
+
+async function fixture(operation) {
+  const output = await mkdtemp(path.join(tmpdir(), "storeapp-prerender-test-"))
+  try {
+    await mkdir(path.join(output, "server"))
+    await writeFile(
+      path.join(output, "prerender-manifest.json"),
+      JSON.stringify({
+        routes: { "/ar": { srcRoute: "/[locale]", dataRoute: "/ar.rsc" } },
+      })
+    )
+    await writeFile(
+      path.join(output, "server/app-paths-manifest.json"),
+      JSON.stringify({ [sourcePage]: "app/(shop)/[locale]/page.js" })
+    )
+    await operation(output)
+  } finally {
+    await rm(output, { recursive: true, force: true })
+  }
+}
+
+async function writeHtml(output, scoped, content = html) {
+  const relative = scoped
+    ? `${getRouteCacheKey("/ar", { kind: RouteKind.APP_PAGE, sourceRoute: sourcePage }).replace(/^\/+/, "")}.html`
+    : "app/ar.html"
+  const file = path.join(output, "server", relative)
+  await mkdir(path.dirname(file), { recursive: true })
+  await writeFile(file, content)
+}
+
+test("prerender check accepts the standard Next HTML output", () =>
+  fixture(async (output) => {
+    await writeHtml(output, false)
+    assert.equal(await verifyStorefrontPrerender(output), 1)
+  }))
+
+test("prerender check accepts adapter-scoped HTML without server/app/ar.html", () =>
+  fixture(async (output) => {
+    await writeHtml(output, true)
+    assert.equal(await verifyStorefrontPrerender(output), 1)
+  }))
+
+test("missing artifacts still fail with an actionable error", () =>
+  fixture(async (output) => {
+    await assert.rejects(
+      verifyStorefrontPrerender(output),
+      /missing from both standard and adapter-scoped/
+    )
+  }))
+
+test("adapter output must contain the public content and core request slots", () =>
+  fixture(async (output) => {
+    await writeHtml(
+      output,
+      true,
+      html.replace('data-store-slot="customer"', 'data-unrelated="customer"')
+    )
+    await assert.rejects(
+      verifyStorefrontPrerender(output),
+      /missing core customer region/
+    )
+  }))
+
+test("an adapter artifact from a different route owner is not accepted", () =>
+  fixture(async (output) => {
+    const wrong = getRouteCacheKey("/ar", {
+      kind: RouteKind.APP_PAGE,
+      sourceRoute: "/(other)/[locale]/page",
+    })
+    const file = path.join(
+      output,
+      "server",
+      `${wrong.replace(/^\/+/, "")}.html`
+    )
+    await mkdir(path.dirname(file), { recursive: true })
+    await writeFile(file, html)
+    await assert.rejects(
+      verifyStorefrontPrerender(output),
+      /missing from both standard and adapter-scoped/
+    )
+  }))

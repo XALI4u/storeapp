@@ -15,7 +15,7 @@
     "theme:create": "node scripts/themes.mjs create",
     "themes:sync": "node scripts/themes.mjs sync",
     "theme:init": "node --conditions=react-server --env-file=apps/admin/.env.local scripts/initialize-themes.mjs",
-    "test:themes": "node --conditions=react-server --test tests/store-themes.test.mjs",
+    "test:themes": "node --conditions=react-server --test tests/store-themes.test.mjs tests/prerender-artifacts.test.mjs",
     "test:themes:prerender": "node scripts/check-storefront-prerender.mjs",
     "setup:issue": "node --conditions=react-server packages/auth/scripts/production-setup.mjs"
   },

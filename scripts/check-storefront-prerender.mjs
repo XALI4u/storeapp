@@ -2,58 +2,116 @@ import assert from "node:assert/strict"
 import { readFile } from "node:fs/promises"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
+import { createRequire } from "node:module"
 
 // Build-artifact verification for the pinned Next 16.4.3 format; not runtime code.
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
-const output = path.join(root, "apps/storefront/.next")
-const manifest = JSON.parse(
-  await readFile(path.join(output, "prerender-manifest.json"), "utf8")
+const defaultOutput = path.join(root, "apps/storefront/.next")
+const require = createRequire(
+  new URL("../apps/storefront/package.json", import.meta.url)
 )
-const pages = Object.entries(manifest.routes).filter(
-  ([route, entry]) => entry.srcRoute === "/[locale]" && !route.includes("[")
-)
-assert.ok(pages.length, "No localized home pages were prerendered")
-for (const [route] of pages) {
-  const html = await readFile(
+const { getRouteCacheKey } = require("next/dist/server/lib/route-cache-key.js")
+const { RouteKind } = require("next/dist/server/route-kind.js")
+const {
+  AppPathnameNormalizer,
+} = require("next/dist/server/normalizers/built/app/app-pathname-normalizer.js")
+const normalizer = new AppPathnameNormalizer()
+
+async function readPrerenderedHtml(output, route, sourceRoute, appPaths) {
+  const owners = Object.keys(appPaths).filter(
+    (entry) =>
+      entry.endsWith("/page") && normalizer.normalize(entry) === sourceRoute
+  )
+  assert.equal(
+    owners.length,
+    1,
+    `${route}: expected one owning App Router page`
+  )
+  // Adapters use scoped artifacts. Use Next's own key calculation instead of
+  // duplicating its normalization/hash rules or searching unrelated route files.
+  const scopedKey = getRouteCacheKey(route, {
+    kind: RouteKind.APP_PAGE,
+    sourceRoute: owners[0],
+  })
+  const candidates = [
     path.join(output, "server/app", `${route.slice(1)}.html`),
-    "utf8"
-  )
-  const waiting = html.includes('data-store-state="not-ready"')
-  if (!waiting)
-    assert.match(
-      html,
-      /data-store-theme="[a-z][a-z0-9-]*"/,
-      `${route}: theme must be in the static shell`
-    )
-  assert.equal(
-    (html.match(/<main\b/g) ?? []).length,
-    1,
-    `${route}: core must own one main landmark`
-  )
-  assert.match(
-    html,
-    /<main[^>]*id="store-content"/,
-    `${route}: public content must be in prerendered HTML`
-  )
-  assert.equal(
-    (html.match(/<h1\b/g) ?? []).length,
-    1,
-    `${route}: theme must provide one static page heading`
-  )
-  assert.match(html, /href="#store-content"/, `${route}: missing skip link`)
-  if (!waiting) {
-    assert.match(
-      html,
-      /data-store-slot="header-actions"/,
-      `${route}: missing core request region`
-    )
-    assert.match(
-      html,
-      /data-store-slot="customer"/,
-      `${route}: missing core customer region`
-    )
+    path.join(output, "server", `${scopedKey.replace(/^\/+/, "")}.html`),
+  ]
+  for (const candidate of candidates) {
+    try {
+      return await readFile(candidate, "utf8")
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error
+    }
   }
+  throw new Error(
+    `${route}: prerendered HTML is missing from both standard and adapter-scoped build outputs. Checked: ${candidates.join(", ")}`
+  )
 }
-console.log(
-  `Verified prerendered public shell, page heading and core request slots for ${pages.length} localized pages.`
-)
+
+export async function verifyStorefrontPrerender(output = defaultOutput) {
+  const appPaths = JSON.parse(
+    await readFile(path.join(output, "server/app-paths-manifest.json"), "utf8")
+  )
+  const manifest = JSON.parse(
+    await readFile(path.join(output, "prerender-manifest.json"), "utf8")
+  )
+  const pages = Object.entries(manifest.routes).filter(
+    ([route, entry]) => entry.srcRoute === "/[locale]" && !route.includes("[")
+  )
+  assert.ok(pages.length, "No localized home pages were prerendered")
+  for (const [route, entry] of pages) {
+    const html = await readPrerenderedHtml(
+      output,
+      route,
+      entry.srcRoute,
+      appPaths
+    )
+    const waiting = html.includes('data-store-state="not-ready"')
+    if (!waiting)
+      assert.match(
+        html,
+        /data-store-theme="[a-z][a-z0-9-]*"/,
+        `${route}: theme must be in the static shell`
+      )
+    assert.equal(
+      (html.match(/<main\b/g) ?? []).length,
+      1,
+      `${route}: core must own one main landmark`
+    )
+    assert.match(
+      html,
+      /<main[^>]*id="store-content"/,
+      `${route}: public content must be in prerendered HTML`
+    )
+    assert.equal(
+      (html.match(/<h1\b/g) ?? []).length,
+      1,
+      `${route}: theme must provide one static page heading`
+    )
+    assert.match(html, /href="#store-content"/, `${route}: missing skip link`)
+    if (!waiting) {
+      assert.match(
+        html,
+        /data-store-slot="header-actions"/,
+        `${route}: missing core request region`
+      )
+      assert.match(
+        html,
+        /data-store-slot="customer"/,
+        `${route}: missing core customer region`
+      )
+    }
+  }
+  return pages.length
+}
+
+if (
+  process.argv[1] &&
+  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+) {
+  const count = await verifyStorefrontPrerender()
+  console.log(
+    `Verified prerendered public shell, page heading and core request slots for ${count} localized pages.`
+  )
+}
