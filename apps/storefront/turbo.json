@@ -1,0 +1,14 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "build": {
+      "env": [
+        "NODE_ENV",
+        "MONGODB_URI",
+        "MONGODB_DATABASE",
+        "THEME_REVALIDATION_SECRET"
+      ]
+    }
+  }
+}

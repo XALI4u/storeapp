@@ -68,6 +68,21 @@ Reference documentation: [next-intl routing](https://next-intl.dev/docs/routing/
 
 See [the shared i18n package](packages/i18n/README.md) for its public API and how to connect another Next.js application.
 
+## Build environment with Turborepo
+
+Each app declares its build environment in `apps/admin/turbo.json` or
+`apps/storefront/turbo.json`, extending the shared root task. These allowlists
+retain Turbo's strict environment mode and include configuration changes in the
+build cache key. Add new app environment inputs to the owning app's configuration
+alongside its `.env.example`; do not include `MONGODB_TEST_URI` in production builds.
+Environment values and credentials belong in the deployment environment, never
+in these JSON files. A local `.env.local` loaded by Next can hide a missing Turbo
+declaration that becomes visible when a deployment injects environment variables.
+
+Verified with Turbo 2.11.10 and its bundled
+`docs/crafting-your-repository/using-environment-variables.mdx` and
+`docs/reference/package-configurations.mdx`.
+
 ## Adding components
 
 To add components to your app, run the following command at the root of your `storefront` app:

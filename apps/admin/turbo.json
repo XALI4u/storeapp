@@ -1,0 +1,31 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "build": {
+      "env": [
+        "NODE_ENV",
+        "MONGODB_URI",
+        "MONGODB_DATABASE",
+        "ADMIN_URL",
+        "AUTH_SECRET",
+        "AUTH_SESSION_EXPIRES_IN_SECONDS",
+        "AUTH_SESSION_UPDATE_AGE_SECONDS",
+        "AUTH_PASSWORD_MIN_LENGTH",
+        "AUTH_PASSWORD_MAX_LENGTH",
+        "AUTH_RATE_LIMIT_WINDOW_SECONDS",
+        "AUTH_RATE_LIMIT_MAX_REQUESTS",
+        "AUTH_SIGN_IN_WINDOW_SECONDS",
+        "AUTH_SIGN_IN_MAX_REQUESTS",
+        "AUTH_TRUSTED_IP_HEADER",
+        "SETUP_TOKEN_TTL_SECONDS",
+        "SETUP_SESSION_TTL_SECONDS",
+        "SETUP_RATE_LIMIT_WINDOW_SECONDS",
+        "SETUP_RATE_LIMIT_MAX_REQUESTS",
+        "STOREFRONT_URL",
+        "THEME_REVALIDATION_SECRET",
+        "THEME_REVALIDATION_TIMEOUT_MS"
+      ]
+    }
+  }
+}

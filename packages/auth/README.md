@@ -91,6 +91,39 @@ Next.js 16.4.3 and next-intl 4.14.9. References:
 - Next bundled guides: authentication with Cache Components and route runtime
   (explicit `runtime` exports are incompatible with Cache Components in 16.4.3).
 
+## Production setup link from the operator's computer
+
+Run independently of Vercel builds/previews, using Node 22.18+:
+
+```powershell
+pnpm setup:issue --env-file .local/production.env
+```
+
+Create the private `.local/production.env` from `apps/admin/.env.example` and fill
+it with the deployed admin project's production settings: the same remote MongoDB
+connection/database, HTTPS ADMIN_URL, AUTH_SECRET, authentication policy,
+AUTH_TRUSTED_IP_HEADER and all four SETUP_* policy values. NODE_ENV may be omitted
+or production; the command always validates production rules. No values are read
+from the development `.env.local` or merged from the ambient shell environment.
+For standard Vercel ingress, consult its request-header contract when selecting
+AUTH_TRUSTED_IP_HEADER: https://vercel.com/docs/headers/request-headers .
+
+The command initializes indexes using the existing deployment initializer and
+issues authorization through the same setup service. It creates no account and
+exposes no new HTTP endpoint. The link is saved in a new private file under
+`.local/setup-links/`; stdout prints only the target origin and file path. Open
+that file locally and follow its link. Never add this command to build scripts.
+
+An active link/setup session prevents a second issue; use the existing file or
+wait for the configured authorization to expire. A completed installation remains
+permanently closed. Database errors do not reopen it. Files are excluded from Git;
+keep them in the operator's private user directory (Windows permissions are owned
+by the enclosing user profile; Unix permissions are requested as 0600/0700).
+
+No production link is issued merely by adding this command. Integration tests use
+random temporary databases and assert that no account is created and failed
+issuances do not overwrite the first private link.
+
 ## Development commands
 
 The application uses its validated connection in apps/admin/.env.local. The selected
