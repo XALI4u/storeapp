@@ -1,0 +1,57 @@
+import assert from "node:assert/strict"
+import test from "node:test"
+import { readAuthConfig, AuthConfigurationError } from "../src/config.ts"
+
+// Isolated test configuration; never loaded by application runtime.
+const fixture = {
+  NODE_ENV: "development",
+  ADMIN_URL: "http://localhost:3001",
+  MONGODB_URI: "mongodb://localhost:27017",
+  MONGODB_DATABASE: "auth_test",
+  AUTH_SECRET: "isolated-test-secret-not-for-production",
+  AUTH_SESSION_EXPIRES_IN_SECONDS: "86400",
+  AUTH_SESSION_UPDATE_AGE_SECONDS: "3600",
+  AUTH_PASSWORD_MIN_LENGTH: "12",
+  AUTH_PASSWORD_MAX_LENGTH: "128",
+  AUTH_RATE_LIMIT_WINDOW_SECONDS: "60",
+  AUTH_RATE_LIMIT_MAX_REQUESTS: "60",
+  AUTH_SIGN_IN_WINDOW_SECONDS: "60",
+  AUTH_SIGN_IN_MAX_REQUESTS: "5",
+}
+const options = { originKey: "ADMIN_URL", cookiePrefix: "test-admin" }
+
+test("missing policy values and insecure production origins are rejected", () => {
+  for (const values of [
+    { AUTH_SECRET: "short" },
+    { AUTH_SIGN_IN_MAX_REQUESTS: "" },
+    {
+      AUTH_SESSION_UPDATE_AGE_SECONDS: fixture.AUTH_SESSION_EXPIRES_IN_SECONDS,
+    },
+    { AUTH_PASSWORD_MAX_LENGTH: "8" },
+    { ADMIN_URL: "https://example.test/login" },
+    { ADMIN_URL: "https://user:password@example.test" },
+    { NODE_ENV: "production" },
+    { NODE_ENV: "production", ADMIN_URL: "https://example.test" },
+  ]) {
+    assert.throws(
+      () => readAuthConfig({ ...fixture, ...values }, options),
+      AuthConfigurationError
+    )
+  }
+})
+
+test("explicit production configuration preserves the operator's policy", () => {
+  const config = readAuthConfig(
+    {
+      ...fixture,
+      NODE_ENV: "production",
+      ADMIN_URL: "https://example.test",
+      AUTH_TRUSTED_IP_HEADER: "X-Real-IP",
+    },
+    options
+  )
+  assert.equal(config.origin, "https://example.test")
+  assert.equal(config.cookiePrefix, "test-admin")
+  assert.equal(config.rateLimit.trustedIpHeader, "x-real-ip")
+  assert.equal(config.rateLimit.signInMax, 5)
+})

@@ -1,0 +1,20 @@
+{
+  "StarterPage": {
+    "title": "Project ready!",
+    "description": "You may now add components and start building.",
+    "buttonHint": "We've already added the button component for you.",
+    "button": "Button",
+    "themeHint": "(Press <key>d</key> to toggle dark mode)"
+  },
+  "LocaleSwitcher": {
+    "label": "Language"
+  },
+  "Store": {
+    "preparing": "The store is being prepared.",
+    "unavailable": "The store is currently unavailable. Please try again later.",
+    "retry": "Try again",
+    "skipContent": "Skip to content",
+    "notConfiguredTitle": "The store is being set up",
+    "notConfiguredDescription": "The store is being prepared for visitors. Please check back later."
+  }
+}

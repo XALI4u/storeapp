@@ -1,0 +1,27 @@
+{
+  "name": "@workspace/themes",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./catalog": "./src/catalog.ts",
+    "./server": "./src/server.ts",
+    "./styles.css": "./src/styles.css",
+    "./revalidation": "./src/revalidation.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@workspace/theme-contract": "workspace:*",
+    "react": "19.3.1",
+    "server-only": "0.0.1",
+    "@workspace/custom-themes": "workspace:*"
+  },
+  "devDependencies": {
+    "@workspace/typescript-config": "workspace:*",
+    "@types/react": "^19",
+    "typescript": "^5",
+    "@types/node": "^20"
+  }
+}

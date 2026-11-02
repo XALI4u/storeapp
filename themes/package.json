@@ -1,0 +1,23 @@
+{
+  "name": "@workspace/custom-themes",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*/manifest": "./*/manifest.ts",
+    "./*/theme": "./*/theme.tsx",
+    "./*/styles.css": "./*/styles.css"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@workspace/theme-contract": "workspace:*",
+    "react": "19.3.1"
+  },
+  "devDependencies": {
+    "@workspace/typescript-config": "workspace:*",
+    "@types/react": "^19",
+    "typescript": "^5"
+  }
+}

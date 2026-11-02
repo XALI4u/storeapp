@@ -3,11 +3,20 @@
   "version": "0.0.1",
   "private": true,
   "scripts": {
-    "build": "turbo build",
-    "dev": "turbo dev",
+    "build": "pnpm themes:sync && turbo build",
+    "dev": "pnpm themes:sync && turbo dev",
+    "dev:auth": "node --conditions=react-server packages/auth/scripts/development-cli.mjs",
     "lint": "turbo lint",
     "format": "turbo format",
-    "typecheck": "turbo typecheck"
+    "typecheck": "pnpm themes:sync && turbo typecheck",
+    "test:i18n": "node --test tests/i18n.test.mjs",
+    "test:i18n:unit": "node --test packages/i18n/tests/*.test.mjs",
+    "test:theme": "node --test tests/theme.test.mjs",
+    "theme:create": "node scripts/themes.mjs create",
+    "themes:sync": "node scripts/themes.mjs sync",
+    "theme:init": "node --conditions=react-server --env-file=apps/admin/.env.local scripts/initialize-themes.mjs",
+    "test:themes": "node --conditions=react-server --test tests/store-themes.test.mjs",
+    "test:themes:prerender": "node scripts/check-storefront-prerender.mjs"
   },
   "devDependencies": {
     "@workspace/eslint-config": "workspace:*",
@@ -19,6 +28,6 @@
   },
   "packageManager": "pnpm@11.25.0",
   "engines": {
-    "node": ">=20.9.0"
+    "node": ">=20.19.0"
   }
 }

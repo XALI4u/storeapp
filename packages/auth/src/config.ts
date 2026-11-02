@@ -1,0 +1,99 @@
+import {
+  validateDatabaseConfig,
+  type DatabaseConfig,
+} from "@workspace/database/config"
+
+export type AuthConfig = {
+  database: DatabaseConfig
+  origin: string
+  secret: string
+  cookiePrefix: string
+  session: { expiresIn: number; updateAge: number }
+  password: { minLength: number; maxLength: number }
+  rateLimit: {
+    window: number
+    max: number
+    signInWindow: number
+    signInMax: number
+    trustedIpHeader?: string
+  }
+}
+
+export class AuthConfigurationError extends Error {
+  constructor(field: string) {
+    super(`Invalid authentication configuration: ${field}`)
+    this.name = "AuthConfigurationError"
+  }
+}
+
+export function readAuthConfig(
+  env: Readonly<Record<string, string | undefined>>,
+  { originKey, cookiePrefix }: { originKey: string; cookiePrefix: string }
+): AuthConfig {
+  function required(key: string) {
+    const value = env[key]
+    if (!value?.trim()) throw new AuthConfigurationError(key)
+    return value
+  }
+  function integer(key: string) {
+    const raw = required(key)
+    if (!/^\d+$/.test(raw)) throw new AuthConfigurationError(key)
+    const value = Number(raw)
+    if (!Number.isSafeInteger(value) || value <= 0)
+      throw new AuthConfigurationError(key)
+    return value
+  }
+
+  let origin: URL
+  try {
+    origin = new URL(required(originKey))
+  } catch {
+    throw new AuthConfigurationError(originKey)
+  }
+  if (
+    !["https:", "http:"].includes(origin.protocol) ||
+    origin.username ||
+    origin.password ||
+    origin.search ||
+    origin.hash ||
+    origin.pathname !== "/" ||
+    (env.NODE_ENV === "production" && origin.protocol !== "https:")
+  )
+    throw new AuthConfigurationError(originKey)
+
+  const secret = required("AUTH_SECRET")
+  // Better Auth requires at least 32 characters; this is its documented contract.
+  if (secret.length < 32) throw new AuthConfigurationError("AUTH_SECRET")
+  const expiresIn = integer("AUTH_SESSION_EXPIRES_IN_SECONDS")
+  const updateAge = integer("AUTH_SESSION_UPDATE_AGE_SECONDS")
+  if (updateAge >= expiresIn)
+    throw new AuthConfigurationError("AUTH_SESSION_UPDATE_AGE_SECONDS")
+  const minLength = integer("AUTH_PASSWORD_MIN_LENGTH")
+  const maxLength = integer("AUTH_PASSWORD_MAX_LENGTH")
+  if (minLength > maxLength)
+    throw new AuthConfigurationError("AUTH_PASSWORD_MAX_LENGTH")
+  const trustedIpHeader = env.AUTH_TRUSTED_IP_HEADER?.trim().toLowerCase()
+  if (env.NODE_ENV === "production" && !trustedIpHeader)
+    throw new AuthConfigurationError("AUTH_TRUSTED_IP_HEADER")
+  if (trustedIpHeader && !/^[a-z0-9-]+$/.test(trustedIpHeader))
+    throw new AuthConfigurationError("AUTH_TRUSTED_IP_HEADER")
+
+  return {
+    database: validateDatabaseConfig({
+      uri: required("MONGODB_URI"),
+      name: required("MONGODB_DATABASE"),
+    }),
+    origin: origin.origin,
+    secret,
+    cookiePrefix,
+    session: { expiresIn, updateAge },
+    password: { minLength, maxLength },
+    rateLimit: {
+      window: integer("AUTH_RATE_LIMIT_WINDOW_SECONDS"),
+      max: integer("AUTH_RATE_LIMIT_MAX_REQUESTS"),
+      signInWindow: integer("AUTH_SIGN_IN_WINDOW_SECONDS"),
+      signInMax: integer("AUTH_SIGN_IN_MAX_REQUESTS"),
+      trustedIpHeader,
+    },
+  }
+}

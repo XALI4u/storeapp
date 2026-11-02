@@ -1,0 +1,109 @@
+{
+  "LocaleSwitcher": {
+    "label": "Language"
+  },
+  "AdminShell": {
+    "title": "Dashboard",
+    "preferences": "Display preferences",
+    "noResults": "No matching sections",
+    "workspace": "Store administration",
+    "search": "Search sections...",
+    "metrics": "Store metrics",
+    "overview": "Overview",
+    "toggleSidebar": "Toggle sidebar",
+    "themes": "Store themes"
+  },
+  "ThemeSwitcher": {
+    "label": "Dark mode"
+  },
+  "Dashboard": {
+    "unavailable": "Data is currently unavailable",
+    "title": "Overview",
+    "metrics": {
+      "sales": {
+        "title": "Total sales",
+        "description": "Recorded sales value"
+      },
+      "orders": {
+        "title": "Orders",
+        "description": "Total store orders"
+      },
+      "products": {
+        "title": "Products",
+        "description": "Total store products"
+      },
+      "customers": {
+        "title": "Customers",
+        "description": "Total store customers"
+      }
+    },
+    "emptyValue": "—",
+    "description": "Your essential store metrics in one place.",
+    "filter": "Filter"
+  },
+  "Auth": {
+    "title": "Sign in",
+    "description": "Sign in to manage your store.",
+    "email": "Email address",
+    "password": "Password",
+    "submit": "Sign in",
+    "pending": "Signing in...",
+    "invalid": "Unable to sign in. Check your email address and password.",
+    "rateLimited": "Too many attempts. Wait a moment and try again.",
+    "unavailable": "Sign-in is currently unavailable. Please try again later.",
+    "deniedTitle": "Access not granted",
+    "deniedDescription": "You are signed in, but your account cannot manage this store. After access is granted, check again.",
+    "checkAccess": "Check access again",
+    "signOut": "Sign out",
+    "signingOut": "Signing out...",
+    "signOutUnavailable": "Sign-out is currently unavailable. Please try again.",
+    "loadError": "This page could not be loaded right now.",
+    "retry": "Try again"
+  },
+  "Setup": {
+    "title": "Set up your store",
+    "description": "Create the owner account and configure essential store details.",
+    "begin": "Begin setup",
+    "pending": "Saving...",
+    "complete": "Complete store setup",
+    "name": "Owner name",
+    "email": "Email address",
+    "password": "Password",
+    "storeName": "Store name",
+    "passwordHint": "Between {min} and {max} characters.",
+    "defaultLocale": "Default store language",
+    "timeZone": "Time zone",
+    "timeZoneHint": "Example: Asia/Riyadh",
+    "selectLocale": "Choose a language",
+    "linkRequired": "Open your private setup link to begin. If you reloaded before starting, open the link again.",
+    "closed": "Setup is unavailable. If this store is already configured, sign in to your account.",
+    "done": "Your store is configured. You can now sign in with the owner account.",
+    "login": "Go to sign in",
+    "errors": {
+      "CLOSED": "Store setup is complete and cannot be repeated.",
+      "INVALID": "The setup link or session is invalid or has expired.",
+      "ACTIVE_LINK": "An active setup authorization already exists.",
+      "RATE_LIMITED": "Too many attempts. Wait a moment and try again.",
+      "INVALID_DATA": "Complete all required fields.",
+      "INVALID_LOCALE": "Choose one of the available languages.",
+      "INVALID_TIME_ZONE": "Enter a valid time zone identifier, such as Asia/Riyadh.",
+      "INVALID_EMAIL": "Enter a valid email address.",
+      "PASSWORD_TOO_SHORT": "Use at least {min} characters for your password.",
+      "PASSWORD_TOO_LONG": "Your password must not exceed {max} characters.",
+      "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL": "This email is already in use. Use another email for the owner account.",
+      "UNAVAILABLE": "This operation is currently unavailable. Please try again later."
+    }
+  },
+  "Themes": {
+    "title": "Store themes",
+    "description": "Activate a published theme and change its accent without rebuilding the store.",
+    "activate": "Save and activate",
+    "pending": "Saving…",
+    "accent": "Accent color",
+    "active": "Active",
+    "saved": "Store updated.",
+    "savedPending": "Selection saved, but store cache could not be updated. Retry the cache update.",
+    "failed": "The operation failed. Check connection, configuration and access, then retry.",
+    "retry": "Retry store cache update"
+  }
+}

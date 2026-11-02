@@ -1,9 +1,15 @@
 packages:
   - "apps/*"
   - "packages/*"
+  - "themes"
 
 allowBuilds:
   esbuild: true
   sharp: true
   unrs-resolver: true
   msw: false
+  "@parcel/watcher": true
+  "@swc/core": true
+
+patchedDependencies:
+  next-themes@0.4.6: patches/next-themes@0.4.6.patch

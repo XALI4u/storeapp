@@ -1,0 +1,169 @@
+# Store identity and administration access
+
+This server package owns the shared identity implementation. The current adapter
+exposes only the administration sign-in, sign-out and session HTTP operations;
+there is no public administration registration endpoint. Storefront integration
+will use the same identities with its own explicitly scoped session surface.
+
+The admin UI changes sessions through its app-owned Server Actions. This package's
+`signIn`/`signOut` methods dispatch an in-process `Request` to the same Better Auth
+handler as HTTP, retaining the endpoint allowlist, origin checks and shared atomic
+request/account limits. There is no HTTP call back into the application. Old body
+length/encoding headers are removed when constructing the JSON request.
+
+The Action copies returned cookies using Better Auth's public
+`parseSetCookieHeader`/`toCookieOptions` into Next's `cookies()` store, then returns
+the locale-aware replace redirect outside the error handler. React `useActionState`
+owns pending/error state; controlled login inputs remain intact on validation
+errors. The UI performs no additional `router.replace`/`router.refresh` sequence.
+This preserves session/cache coordination without exposing credentials in returned
+Action state. Locale is passed explicitly and validated: Next root-params getters
+are not available inside Actions in Next 16.4.3.
+
+`access.ts` defines the `admin:access` capability. A grant is stored in
+`accessGrants`, with a unique string `userId` index and
+`capabilities` and `disabled`. A missing or disabled grant denies access. The
+administration reads it after validating the current database-backed session;
+neither a browser role nor a cached session user grants administration access.
+This contract is for entering administration, not a complete commerce role system.
+
+The current session namespace is `storeapp-admin`. Its cookie is host-only;
+session records also carry an input-disabled audience field. Creating an auth
+instance for storefront later must use a different namespace/audience.
+
+## Local configuration
+
+Copy `apps/admin/.env.example` to `.env.local` in that directory and set the
+connection, database name, origin and random secret. The numeric policy values
+were explicitly approved by Ali on 2026-11-01. Missing values fail validation;
+the application never uses test users or a fallback database. Production also
+requires HTTPS and a trusted ingress IP header that clients cannot override.
+
+Before real authentication traffic, run from the repository root:
+
+```powershell
+pnpm --filter @workspace/auth db:initialize
+```
+
+This explicit operation checks replica set/sharded topology and creates the
+collections/indexes from Better Auth's public `getSchema` export, plus the
+rate-limit cleanup index. It does not create an owner or issue a setup link.
+In 1.7.14, `getSchema` keeps field-level `unique`/`index` metadata in `fields`,
+separate from `indexes`; initialization processes both. Single-field indexes use
+MongoDB-generated names and explicit table indexes preserve their schema names.
+The MongoDB adapter itself also ensures model indexes on first use; this command
+prepares them before transactional operations and avoids depending on request-time
+index creation. Duplicate data/index conflicts must be resolved rather than hidden.
+
+Sessions expire after the configured inactivity period. RSC reads disable refresh
+to avoid a database/cookie mismatch; the small browser renewal component calls
+the real session endpoint at the configured update interval and on visibility.
+Authorization always remains server-side, independent of renewal success.
+
+The atomic MongoDB rate limiter has both network and account buckets. Account
+checks also apply to direct server sign-in calls. Keys are HMAC digests and TTL
+is cleanup only; the update pipeline enforces the window on the database server.
+
+## Verification and scope
+
+```powershell
+pnpm --filter @workspace/database test
+pnpm --filter @workspace/auth test
+pnpm --filter admin typecheck
+```
+
+For live integration tests, set `MONGODB_TEST_URI` to a test-only connection
+allowed to create/drop random `storeapp_auth_test_*` and `storeapp_setup_test_*` databases. The tests
+seed only that namespace and remove it afterward. Without this explicit setting
+the integration test is reported as skipped; unit/surface tests still run.
+
+Native TypeScript test/scripts require Node 22.18+; application runtime needs
+Node 20.19+ because of the MongoDB driver. No browser is started by these commands.
+
+Verified against Better Auth and MongoDB adapter 1.7.14, MongoDB driver 7.8.0,
+Next.js 16.4.3 and next-intl 4.14.9. References:
+
+- [Better Auth MongoDB adapter](https://better-auth.com/docs/adapters/mongo)
+- [Sessions](https://better-auth.com/docs/concepts/session-management)
+- [Rate limiting](https://better-auth.com/docs/concepts/rate-limit)
+- Installed public declarations: `better-auth/dist/db/get-schema.d.mts`,
+  `@better-auth/mongo-adapter/dist/index.d.mts`, and the core rate-limit storage type.
+- Next bundled guides: authentication with Cache Components and route runtime
+  (explicit `runtime` exports are incompatible with Cache Components in 16.4.3).
+
+## Development commands
+
+The application uses its validated connection in apps/admin/.env.local. The selected
+local database is storeapp at mongodb://localhost:27017/, configured as a
+single-member replica set. Development commands require a loopback database and
+admin origin outside production.
+
+Run from the repository root:
+
+```powershell
+pnpm dev:auth setup
+pnpm dev:auth grant --email "owner@example.com"
+pnpm dev:auth revoke --email "owner@example.com"
+```
+
+setup creates only the one-time setup authorization and stores its private URL in
+.local/storeapp-setup.md; it does not create any account. A valid existing link or
+setup session is preserved, and completed setup cannot be reopened. Creation of the
+owner happens only when the real setup form is submitted successfully.
+
+With no email, grant and revoke apply to ALL existing accounts, including the
+owner. An unknown email or malformed argument fails without changing permissions.
+
+```powershell
+pnpm dev:auth grant
+pnpm dev:auth revoke
+```
+
+Commands modify only admin:access, preserving other capabilities and bans. Refresh
+the existing browser session to observe the change. They never create test accounts.
+There are no start/user fixture commands or secondary development database launcher.
+
+To start completely over during local development:
+
+```powershell
+pnpm dev:auth reset
+```
+
+**reset permanently deletes ALL data in the configured local application database**,
+including identities, sessions, products and the completed installation record.
+It rebuilds the schema/indexes and issues a new private setup link in
+`.local/storeapp-setup.md`, without creating any account. Previous sessions and
+setup authorizations become invalid. The database name comes from the validated
+application environment; production, remote connections and MongoDB system
+databases are refused before deletion. Setup policy is validated before deletion.
+This explicit developer operation is separate from the normal permanent setup lock.
+
+Automated integration tests use MONGODB_TEST_URI with randomly named, temporary
+test databases; they never reset the configured application database. They cover
+setup completion/rollback/concurrency, scoped and all-account access changes, and
+JSON sign-out with session invalidation and origin protection. No browser is started.
+
+## Setup transaction contract
+
+`setup/service.ts` uses Better Auth's own `signUpEmail` on a server-only instance
+with public registration still blocked. The credential-creation before hook uses
+the public `getCurrentAdapter` export from `@better-auth/core/context` to add the
+access grant, settings and installation closure to the same transaction. Password
+hashing/account creation remain owned by Better Auth; no after-commit hook is
+used for ownership writes. Fault-injection and concurrency tests run on a real
+replica set and verify rollback, recovery and single-owner completion.
+
+The initialization record is permanent; deleting users or replaying a link cannot
+reopen completed setup. Setup secrets are hashes in storage and are absent from
+URLs sent to the server (the private link uses a fragment). Expiry is checked on
+every operation independently of TTL cleanup. Session issuance after successful
+setup is a separate normal login, so a lost response cannot create another owner.
+
+Verified interfaces: `better-auth/dist/db/with-hooks.mjs`,
+`better-auth/dist/api/routes/sign-up.mjs`, the exported core transaction declarations,
+and [database hooks](https://better-auth.com/docs/concepts/database).
+MongoDB driver 7.8.0's installed `connection_string.ts` marks `timeoutMS` ignored
+and deprecated; configuration therefore uses supported connection timeouts.
+
+Permission-management UI, recovery/email delivery and production deployment
+wiring remain separate work. Their absence does not activate a registration bypass.

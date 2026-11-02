@@ -1,0 +1,33 @@
+{
+  "name": "@workspace/auth",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./server": "./src/server.ts",
+    "./config": "./src/config.ts",
+    "./access": "./src/access.ts",
+    "./paths": "./src/paths.ts",
+    "./initialize": "./src/initialize.ts",
+    "./setup": "./src/setup/service.ts",
+    "./setup-policy": "./src/setup/policy.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "db:initialize": "node --conditions=react-server --env-file=../../apps/admin/.env.local scripts/initialize.mjs",
+    "test": "node --conditions=react-server --env-file-if-exists=../../apps/admin/.env.local --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "@better-auth/core": "1.7.14",
+    "@better-auth/mongo-adapter": "1.7.14",
+    "@workspace/database": "workspace:*",
+    "better-auth": "1.7.14",
+    "mongodb": "7.8.0",
+    "server-only": "0.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20",
+    "@workspace/typescript-config": "workspace:*",
+    "typescript": "^5"
+  }
+}

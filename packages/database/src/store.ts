@@ -1,0 +1,130 @@
+import "server-only"
+import type { Db } from "mongodb"
+import { isThemeId } from "@workspace/theme-contract"
+import { INSTALLATION_COLLECTION, INSTALLATION_KEY } from "./store-contract.ts"
+
+const PRESENTATION_COLLECTION = "storePresentation"
+type Presentation = {
+  _id: string
+  activeTheme: string
+  settings: Record<string, { accent: string }>
+  revision: number
+  revalidationPending: boolean
+}
+
+export class StoreNotReadyError extends Error {
+  readonly reason: "installation" | "theme"
+  constructor(reason: "installation" | "theme") {
+    super(
+      reason === "installation"
+        ? "STORE_NOT_CONFIGURED"
+        : "THEMES_NOT_INITIALIZED"
+    )
+    this.name = "StoreNotReadyError"
+    this.reason = reason
+  }
+}
+
+export async function readStoreProfile(db: Db) {
+  const store = await db
+    .collection(INSTALLATION_COLLECTION)
+    .findOne(
+      { key: INSTALLATION_KEY, status: "complete" },
+      { projection: { storeName: 1 } }
+    )
+  if (!store) throw new StoreNotReadyError("installation")
+  if (typeof store.storeName !== "string" || !store.storeName.trim())
+    throw new Error("INVALID_STORE_PROFILE")
+  return { name: store.storeName }
+}
+
+export async function readPresentation(db: Db) {
+  const data = await db
+    .collection<Presentation>(PRESENTATION_COLLECTION)
+    .findOne({ _id: INSTALLATION_KEY })
+  if (!data) throw new StoreNotReadyError("theme")
+  if (
+    typeof data.activeTheme !== "string" ||
+    !data.settings ||
+    typeof data.settings !== "object" ||
+    Array.isArray(data.settings) ||
+    !Number.isSafeInteger(data.revision) ||
+    data.revision < 0 ||
+    typeof data.revalidationPending !== "boolean"
+  )
+    throw new Error("INVALID_STORE_PRESENTATION")
+  return {
+    activeTheme: data.activeTheme,
+    settings: data.settings,
+    revision: data.revision,
+    revalidationPending: data.revalidationPending,
+  }
+}
+
+/** Explicit operator migration. Existing selections/settings are never overwritten. */
+export async function initializePresentation(
+  db: Db,
+  initial: Pick<Presentation, "activeTheme" | "settings">
+) {
+  await readStoreProfile(db)
+  await db
+    .collection<Presentation>(PRESENTATION_COLLECTION)
+    .updateOne(
+      { _id: INSTALLATION_KEY },
+      { $setOnInsert: { ...initial, revision: 0, revalidationPending: true } },
+      { upsert: true }
+    )
+  await db
+    .collection<Presentation>(PRESENTATION_COLLECTION)
+    .updateOne(
+      { _id: INSTALLATION_KEY, revision: { $exists: false } },
+      { $set: { revision: 0, revalidationPending: true } }
+    )
+}
+
+/** Atomic selection + settings; values have already passed the theme contract. */
+export async function activatePresentation(
+  db: Db,
+  id: string,
+  settings: { accent: string }
+) {
+  if (!isThemeId(id)) throw new Error("INVALID_THEME_ID")
+  const result = await db
+    .collection<Presentation>(PRESENTATION_COLLECTION)
+    .findOneAndUpdate(
+      { _id: INSTALLATION_KEY },
+      {
+        $set: {
+          activeTheme: id,
+          [`settings.${id}`]: settings,
+          revalidationPending: true,
+        },
+        $inc: { revision: 1 },
+      },
+      { returnDocument: "after" }
+    )
+  if (!result) throw new Error("THEMES_NOT_INITIALIZED")
+  return result.revision
+}
+
+export async function acknowledgePresentation(db: Db, revision: number) {
+  await db
+    .collection<Presentation>(PRESENTATION_COLLECTION)
+    .updateOne(
+      { _id: INSTALLATION_KEY, revision },
+      { $set: { revalidationPending: false } }
+    )
+}
+
+/** Marks an operator-requested refresh without changing the selected theme. */
+export async function requestPresentationRevalidation(db: Db) {
+  const result = await db
+    .collection<Presentation>(PRESENTATION_COLLECTION)
+    .findOneAndUpdate(
+      { _id: INSTALLATION_KEY },
+      { $set: { revalidationPending: true } },
+      { returnDocument: "after" }
+    )
+  if (!result) throw new StoreNotReadyError("theme")
+  return result.revision
+}
