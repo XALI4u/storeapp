@@ -28,7 +28,15 @@ export class AuthConfigurationError extends Error {
 
 export function readAuthConfig(
   env: Readonly<Record<string, string | undefined>>,
-  { originKey, cookiePrefix }: { originKey: string; cookiePrefix: string }
+  {
+    originKey,
+    cookiePrefix,
+    usage = "http-server",
+  }: {
+    originKey: string
+    cookiePrefix: string
+    usage?: "http-server" | "setup-issuer"
+  }
 ): AuthConfig {
   function required(key: string) {
     const value = env[key]
@@ -73,7 +81,12 @@ export function readAuthConfig(
   if (minLength > maxLength)
     throw new AuthConfigurationError("AUTH_PASSWORD_MAX_LENGTH")
   const trustedIpHeader = env.AUTH_TRUSTED_IP_HEADER?.trim().toLowerCase()
-  if (env.NODE_ENV === "production" && !trustedIpHeader)
+  // An operator issuing a token handles no visitor requests or forwarded IPs.
+  if (
+    usage === "http-server" &&
+    env.NODE_ENV === "production" &&
+    !trustedIpHeader
+  )
     throw new AuthConfigurationError("AUTH_TRUSTED_IP_HEADER")
   if (trustedIpHeader && !/^[a-z0-9-]+$/.test(trustedIpHeader))
     throw new AuthConfigurationError("AUTH_TRUSTED_IP_HEADER")

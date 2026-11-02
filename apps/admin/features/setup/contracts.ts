@@ -16,6 +16,7 @@ export type SetupLabels = {
   linkRequired: string
   closed: string
   done: string
+  presentationPending: string
   login: string
   errors: Record<string, string> & { UNAVAILABLE: string }
 }

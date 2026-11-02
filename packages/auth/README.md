@@ -102,7 +102,9 @@ pnpm setup:issue --env-file .local/production.env
 Create the private `.local/production.env` from `apps/admin/.env.example` and fill
 it with the deployed admin project's production settings: the same remote MongoDB
 connection/database, HTTPS ADMIN_URL, AUTH_SECRET, authentication policy,
-AUTH_TRUSTED_IP_HEADER and all four SETUP_* policy values. NODE_ENV may be omitted
+all four SETUP_* policy values. AUTH_TRUSTED_IP_HEADER is optional for this operator
+command because issuing a token processes no HTTP visitor request. MONGODB_TEST_URI
+is also optional and unused by the command. NODE_ENV may be omitted
 or production; the command always validates production rules. No values are read
 from the development `.env.local` or merged from the ambient shell environment.
 For standard Vercel ingress, consult its request-header contract when selecting

@@ -31,3 +31,16 @@ export function getThemeEntry(id: string) {
   if (!entry) throw new Error("UNKNOWN_THEME")
   return entry
 }
+
+/** Explicit first-install defaults, shared by setup and operator tooling. */
+export function getInitialPresentation() {
+  return {
+    activeTheme: DEFAULT_THEME_ID,
+    settings: Object.fromEntries(
+      themeCatalog.map(({ manifest, defaultSettings }) => [
+        manifest.id,
+        { ...defaultSettings },
+      ])
+    ),
+  }
+}

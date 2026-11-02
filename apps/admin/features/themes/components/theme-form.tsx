@@ -3,7 +3,7 @@ import { useActionState } from "react"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
 import { Label } from "@workspace/ui/components/label"
-import { saveTheme, retryRevalidation } from "../actions"
+import { saveTheme, retryRevalidation, initializeThemes } from "../actions"
 export type ThemeLabels = Record<
   | "activate"
   | "pending"
@@ -14,6 +14,23 @@ export type ThemeLabels = Record<
   | "retry",
   string
 >
+export function InitializeThemeForm({
+  label,
+  labels,
+}: {
+  label: string
+  labels: ThemeLabels
+}) {
+  const [state, action, pending] = useActionState(initializeThemes, "idle")
+  return (
+    <form action={action} className="grid justify-items-start gap-3">
+      <Button type="submit" disabled={pending}>
+        {pending ? labels.pending : label}
+      </Button>
+      {state !== "idle" && <p role="status">{labels[state]}</p>}
+    </form>
+  )
+}
 export function ThemeForm({
   id,
   accent,

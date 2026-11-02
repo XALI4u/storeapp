@@ -1,6 +1,7 @@
 "use server"
 
 import { cookies } from "next/headers"
+import { initializeStorePresentation } from "@/server/store-presentation"
 import {
   SetupError,
   SETUP_FIELDS,
@@ -62,7 +63,15 @@ export async function completeSetup(form: FormData) {
       ...setupCookieOptions(),
       maxAge: 0,
     })
-    return { ok: true } as const
+    // Ownership is already committed. A presentation/cache failure must never
+    // ask the owner to repeat account creation; admin can explicitly resume it.
+    let presentationPending = true
+    try {
+      presentationPending = (await initializeStorePresentation()) !== "saved"
+    } catch {
+      /* Resume from admin /themes. */
+    }
+    return { ok: true, presentationPending } as const
   } catch (error) {
     return failure(error)
   }

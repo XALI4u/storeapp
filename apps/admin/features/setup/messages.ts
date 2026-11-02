@@ -27,6 +27,7 @@ export async function getSetupLabels(
     linkRequired: t("linkRequired"),
     closed: t("closed"),
     done: t("done"),
+    presentationPending: t("presentationPending"),
     login: t("login"),
     errors: {
       CLOSED: t("errors.CLOSED"),

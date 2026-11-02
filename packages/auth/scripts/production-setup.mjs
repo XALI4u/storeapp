@@ -35,7 +35,11 @@ export async function issueProductionSetup(envFile, workspace = root) {
     )
   const config = readAuthConfig(
     { ...env, NODE_ENV: "production" },
-    { originKey: "ADMIN_URL", cookiePrefix: ADMIN_SESSION_AUDIENCE }
+    {
+      originKey: "ADMIN_URL",
+      cookiePrefix: ADMIN_SESSION_AUDIENCE,
+      usage: "setup-issuer",
+    }
   )
   const policy = readSetupPolicy(env)
   const directory = path.join(privateRoot, "setup-links")

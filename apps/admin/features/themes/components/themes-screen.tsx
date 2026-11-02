@@ -14,7 +14,12 @@ import { AdminShell } from "@/components/shell/shell"
 import { redirect } from "@/i18n/navigation"
 import { routes } from "@/config/routes"
 import { getThemeState } from "../server"
-import { ThemeForm, RevalidationForm, type ThemeLabels } from "./theme-form"
+import {
+  ThemeForm,
+  RevalidationForm,
+  InitializeThemeForm,
+  type ThemeLabels,
+} from "./theme-form"
 export async function ThemesScreen() {
   const access = await getAdminAccess()
   const locale = await getLocale()
@@ -23,7 +28,6 @@ export async function ThemesScreen() {
   if (access.status !== "authorized") return <AccessDenied />
   const t = await getTranslations("Themes")
   const state = await getThemeState()
-  getThemeEntry(state.activeTheme)
   const labels: ThemeLabels = {
     activate: t("activate"),
     pending: t("pending"),
@@ -33,6 +37,17 @@ export async function ThemesScreen() {
     failed: t("failed"),
     retry: t("retry"),
   }
+  if (state.status === "initialization-required")
+    return (
+      <AdminShell>
+        <section className="grid gap-6">
+          <h2 className="text-xl font-semibold">{t("title")}</h2>
+          <p>{t("initializationRequired")}</p>
+          <InitializeThemeForm label={t("initialize")} labels={labels} />
+        </section>
+      </AdminShell>
+    )
+  getThemeEntry(state.activeTheme)
   return (
     <AdminShell>
       <section className="grid gap-6">

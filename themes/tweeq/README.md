@@ -1,0 +1,22 @@
+# tweeq
+
+هوية تحريرية مستوحاة من تضاريس طويق. الاسم المعروض وحالة المتجر يأتيان من الكور؛
+النصوص التحريرية الافتراضية يملكها messages.ts، واللوحة البصرية داخل styles.css،
+واللون البارز قابل للتغيير من إعداد الثيم في الإدارة.
+
+التقسيم: layout.ts لتخطيط مناطق الكور، pages/home.tsx لتركيب الأقسام، وcomponents/
+للرسم الجبلي والخطوط الطبوغرافية والعنوان. الرسوم SVG أصلية وزخرفية، بلا طلبات
+صور خارجية أو JavaScript عميل إضافي. الحركة CSS فقط وتحترم تفضيل تقليل الحركة.
+التصميم يدعم RTL/LTR والوضع الداكن، وتبقى قواعده محصورة في هوية tweeq.
+
+العقد الحالي يوفر هوية المتجر والمحتوى العام؛ المنتجات والسلة والشراء لا تملك
+عقوداً منفذة بعد. لهذا لا يحتوي الثيم منتجات أو أسعاراً أو أزرار شراء وهمية.
+
+Edit layout.ts, pages/ and components/. theme.tsx composes them. Contract: @workspace/theme-contract.
+Core owns header, main, skip link, cache and request slots. layout.ts defines Tailwind classes for these regions; Home receives only public store/content.
+manifest.ts owns the identifier, translated metadata and default accent setting. Keep id equal to this directory name.
+styles.css is imported automatically. Scope custom CSS under [data-store-theme="tweeq"] or use CSS Modules. Use complete Tailwind classes.
+Do not import storefront internals, DB, auth, next/headers or runtime APIs. Core owns data fetching and cache. Interactive client components belong under components/, not page entries. Build/dev checks these boundaries. Consume public page DTOs only.
+Run pnpm themes:sync, pnpm --filter @workspace/themes typecheck, pnpm --filter storefront typecheck.
+New code needs a build/deployment; activation and saved settings do not.
+Only layout/Home are currently required; product and checkout contracts will be added with their services.

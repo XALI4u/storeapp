@@ -14,8 +14,8 @@
     "test:theme": "node --test tests/theme.test.mjs",
     "theme:create": "node scripts/themes.mjs create",
     "themes:sync": "node scripts/themes.mjs sync",
-    "theme:init": "node --conditions=react-server --env-file=apps/admin/.env.local scripts/initialize-themes.mjs",
-    "test:themes": "node --conditions=react-server --test tests/store-themes.test.mjs tests/prerender-artifacts.test.mjs",
+    "theme:init": "node --conditions=react-server scripts/initialize-themes.mjs",
+    "test:themes": "node --conditions=react-server --test tests/store-themes.test.mjs tests/prerender-artifacts.test.mjs tests/theme-initialization.test.mjs",
     "test:themes:prerender": "node scripts/check-storefront-prerender.mjs",
     "setup:issue": "node --conditions=react-server packages/auth/scripts/production-setup.mjs"
   },

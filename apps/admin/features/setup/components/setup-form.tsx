@@ -9,6 +9,7 @@ import { SetupDetailsForm } from "./setup-details-form"
 
 export function SetupForm({ status, ...view }: SetupView) {
   const [done, setDone] = useState(false)
+  const [presentationPending, setPresentationPending] = useState(false)
   const { labels } = view
   return (
     <section
@@ -24,6 +25,9 @@ export function SetupForm({ status, ...view }: SetupView) {
       {done || status === "closed" ? (
         <div className="grid gap-4">
           <p role="status">{done ? labels.done : labels.closed}</p>
+          {done && presentationPending && (
+            <p role="status">{labels.presentationPending}</p>
+          )}
           <Link href={routes.login} className={buttonVariants()}>
             {labels.login}
           </Link>
@@ -31,7 +35,13 @@ export function SetupForm({ status, ...view }: SetupView) {
       ) : status === "token-required" ? (
         <SetupStart labels={labels} />
       ) : (
-        <SetupDetailsForm {...view} onComplete={() => setDone(true)} />
+        <SetupDetailsForm
+          {...view}
+          onComplete={(pending) => {
+            setPresentationPending(pending)
+            setDone(true)
+          }}
+        />
       )}
     </section>
   )

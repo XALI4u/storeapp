@@ -92,7 +92,8 @@
       "PASSWORD_TOO_LONG": "Your password must not exceed {max} characters.",
       "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL": "This email is already in use. Use another email for the owner account.",
       "UNAVAILABLE": "This operation is currently unavailable. Please try again later."
-    }
+    },
+    "presentationPending": "The owner account was created successfully. Sign in and open Themes to finish presentation setup or retry the storefront cache refresh."
   },
   "Themes": {
     "title": "Store themes",
@@ -104,6 +105,8 @@
     "saved": "Store updated.",
     "savedPending": "Selection saved, but store cache could not be updated. Retry the cache update.",
     "failed": "The operation failed. Check connection, configuration and access, then retry.",
-    "retry": "Retry store cache update"
+    "retry": "Retry store cache update",
+    "initialize": "Initialize store theme",
+    "initializationRequired": "Owner setup is complete. Initialize the first theme to publish the storefront."
   }
 }

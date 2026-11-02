@@ -8,7 +8,9 @@ import { SetupFields } from "./setup-fields"
 export function SetupDetailsForm({
   onComplete,
   ...view
-}: Omit<SetupView, "status"> & { onComplete: () => void }) {
+}: Omit<SetupView, "status"> & {
+  onComplete: (presentationPending: boolean) => void
+}) {
   const [pending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
   function finish(event: FormEvent<HTMLFormElement>) {
@@ -19,7 +21,7 @@ export function SetupDetailsForm({
       setError(null)
       try {
         const result = await completeSetup(data)
-        if (result.ok) onComplete()
+        if (result.ok) onComplete(result.presentationPending)
         else
           setError(
             view.labels.errors[result.code] ?? view.labels.errors.UNAVAILABLE

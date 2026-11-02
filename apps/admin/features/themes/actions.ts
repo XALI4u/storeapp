@@ -1,8 +1,23 @@
 "use server"
 import { revalidatePath } from "next/cache"
 import { routes } from "@/config/routes"
-import { activateTheme, retryThemeRevalidation } from "./server"
+import {
+  activateTheme,
+  retryThemeRevalidation,
+  initializeTheme,
+} from "./server"
 export type ThemeActionState = "idle" | "saved" | "savedPending" | "failed"
+export async function initializeThemes(
+  _previous: ThemeActionState
+): Promise<ThemeActionState> {
+  try {
+    const result = await initializeTheme()
+    revalidatePath(routes.themes)
+    return result
+  } catch {
+    return "failed"
+  }
+}
 export async function saveTheme(
   _previous: ThemeActionState,
   form: FormData

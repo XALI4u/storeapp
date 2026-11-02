@@ -55,3 +55,35 @@ test("explicit production configuration preserves the operator's policy", () => 
   assert.equal(config.rateLimit.trustedIpHeader, "x-real-ip")
   assert.equal(config.rateLimit.signInMax, 5)
 })
+
+test("setup issuer does not require an HTTP ingress header or a test database", () => {
+  const production = {
+    ...fixture,
+    NODE_ENV: "production",
+    ADMIN_URL: "https://admin.example.test",
+    MONGODB_TEST_URI: "",
+  }
+  for (const header of [undefined, ""]) {
+    const env = { ...production, AUTH_TRUSTED_IP_HEADER: header }
+    assert.equal(
+      readAuthConfig(env, { ...options, usage: "setup-issuer" }).rateLimit
+        .trustedIpHeader || undefined,
+      undefined
+    )
+    assert.throws(() => readAuthConfig(env, options), AuthConfigurationError)
+  }
+  for (const invalid of [
+    { ADMIN_URL: "http://admin.example.test" },
+    { AUTH_SECRET: "short" },
+    { AUTH_TRUSTED_IP_HEADER: "invalid header" },
+  ]) {
+    assert.throws(
+      () =>
+        readAuthConfig(
+          { ...production, ...invalid },
+          { ...options, usage: "setup-issuer" }
+        ),
+      AuthConfigurationError
+    )
+  }
+})
