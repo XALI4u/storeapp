@@ -54,6 +54,18 @@ export function AppSidebar() {
         <SidebarGroup>
           <SidebarGroupContent>
             <SidebarMenu>
+              {(["users", "apiKeys", "account"] as const).map((key) => (
+                <SidebarMenuItem key={key}>
+                  <SidebarMenuButton
+                    isActive={pathname.startsWith(routes[key])}
+                    tooltip={t(key)}
+                    render={<Link href={routes[key]} />}
+                    onClick={closeMobile}
+                  >
+                    <span className="admin-sidebar-label">{t(key)}</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
               <SidebarMenuItem>
                 <SidebarMenuButton
                   isActive={pathname === routes.dashboard}
@@ -66,7 +78,12 @@ export function AppSidebar() {
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
-                <SidebarMenuButton isActive={pathname === routes.themes} tooltip={t("themes")} render={<Link href={routes.themes} />} onClick={closeMobile}>
+                <SidebarMenuButton
+                  isActive={pathname === routes.themes}
+                  tooltip={t("themes")}
+                  render={<Link href={routes.themes} />}
+                  onClick={closeMobile}
+                >
                   <span className="admin-sidebar-label">{t("themes")}</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>

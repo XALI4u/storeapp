@@ -6,5 +6,5 @@ export default createMiddleware(routing)
 
 export const config = {
   // Pages only: exclude service routes, framework assets, and static files.
-  matcher: "/((?!api|trpc|_next|_vercel|.*\\..*).*)",
+  matcher: "/((?!(?:api|trpc|_next|_vercel)(?:/|$)|.*\\..*).*)",
 }

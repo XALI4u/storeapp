@@ -1,5 +1,5 @@
 import {
-  validateDatabaseConfig,
+  readDatabaseConfig,
   type DatabaseConfig,
 } from "@workspace/database/config"
 
@@ -10,6 +10,12 @@ export type AuthConfig = {
   cookiePrefix: string
   session: { expiresIn: number; updateAge: number }
   password: { minLength: number; maxLength: number }
+  localization?: {
+    locales: readonly string[]
+    defaultLocale: string
+    cookieName: string
+  }
+  apiKeys?: { expiresIn: number; rateWindow: number; rateMax: number }
   rateLimit: {
     window: number
     max: number
@@ -91,11 +97,23 @@ export function readAuthConfig(
   if (trustedIpHeader && !/^[a-z0-9-]+$/.test(trustedIpHeader))
     throw new AuthConfigurationError("AUTH_TRUSTED_IP_HEADER")
 
+  const keyPolicyFields = [
+    "AUTH_API_KEY_EXPIRES_IN_SECONDS",
+    "AUTH_API_KEY_RATE_WINDOW_MS",
+    "AUTH_API_KEY_RATE_MAX",
+  ] as const
+  const hasKeyPolicy = keyPolicyFields.some((key) => env[key] !== undefined)
+  if (hasKeyPolicy) for (const key of keyPolicyFields) integer(key)
+
   return {
-    database: validateDatabaseConfig({
-      uri: required("MONGODB_URI"),
-      name: required("MONGODB_DATABASE"),
-    }),
+    database: readDatabaseConfig(env),
+    apiKeys: !hasKeyPolicy
+      ? undefined
+      : {
+          expiresIn: integer("AUTH_API_KEY_EXPIRES_IN_SECONDS"),
+          rateWindow: integer("AUTH_API_KEY_RATE_WINDOW_MS"),
+          rateMax: integer("AUTH_API_KEY_RATE_MAX"),
+        },
     origin: origin.origin,
     secret,
     cookiePrefix,

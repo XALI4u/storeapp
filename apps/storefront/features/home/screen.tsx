@@ -7,16 +7,16 @@ import { localeInfo, type Locale } from "@/i18n/config"
 import { LocaleSwitcher } from "@/components/locale-switcher"
 import { StoreLayout } from "@/components/store-layout"
 import { getStorePresentation } from "@/server/presentation"
+import { CustomerMenu } from "@/features/auth/components/customer-menu"
 
 export async function HomeScreen() {
   const locale = await getLocale()
   // Request-dependent controls are opaque composition slots, never awaited here.
-  // Customer sessions are not wired yet. This slot never uses an admin session.
   return (
     <CachedHomePage
       locale={locale}
       headerActions={<LocaleSwitcher />}
-      customer={null}
+      customer={<CustomerMenu />}
     />
   )
 }

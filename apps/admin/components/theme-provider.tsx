@@ -47,11 +47,7 @@ function ThemeHotkey() {
         return
       }
 
-      if (
-        event.isComposing ||
-        typeof event.key !== "string" ||
-        event.key.toLowerCase() !== "d"
-      ) {
+      if (event.isComposing || (event.key !== "d" && event.key !== "D")) {
         return
       }
 

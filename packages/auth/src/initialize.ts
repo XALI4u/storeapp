@@ -5,10 +5,11 @@ import { getDatabase } from "@workspace/database/server"
 import type { AuthConfig } from "./config.ts"
 import { createAdminAuth } from "./server.ts"
 import { RATE_LIMIT_COLLECTION } from "./rate-limit.ts"
+import { identityDatabase, migrateIdentityIndexes } from "./identity-indexes.ts"
 
 /** Explicit deployment operation: never called from rendering or module import. */
 export async function initializeAuthDatabase(config: AuthConfig) {
-  const { db } = getDatabase(config.database)
+  const db = identityDatabase(getDatabase(config.database).db)
   const topology = await db.admin().command({ hello: 1 })
   if (!topology.setName && topology.msg !== "isdbgrid")
     throw new Error("DATABASE_TRANSACTIONS_REQUIRED")
@@ -24,6 +25,7 @@ export async function initializeAuthDatabase(config: AuthConfig) {
       if (!(error instanceof Error) || !("code" in error) || error.code !== 48)
         throw error
     }
+    if (name === "user") await migrateIdentityIndexes(db)
     // getSchema 1.7.14 keeps field-level index/unique metadata in fields,
     // separate from table.indexes. MongoDB generates these single-field names.
     for (const [field, attributes] of Object.entries(table.fields)) {

@@ -28,6 +28,8 @@ test("missing policy values and insecure production origins are rejected", () =>
       AUTH_SESSION_UPDATE_AGE_SECONDS: fixture.AUTH_SESSION_EXPIRES_IN_SECONDS,
     },
     { AUTH_PASSWORD_MAX_LENGTH: "8" },
+    { AUTH_API_KEY_RATE_MAX: "5" },
+    { AUTH_API_KEY_EXPIRES_IN_SECONDS: "" },
     { ADMIN_URL: "https://example.test/login" },
     { ADMIN_URL: "https://user:password@example.test" },
     { NODE_ENV: "production" },
@@ -38,6 +40,28 @@ test("missing policy values and insecure production origins are rejected", () =>
       AuthConfigurationError
     )
   }
+})
+
+test("MongoDB environment options are forwarded and invalid budgets fail closed", () => {
+  const config = readAuthConfig(
+    {
+      ...fixture,
+      MONGODB_MAX_POOL_SIZE: "12",
+      MONGODB_MIN_POOL_SIZE: "2",
+      MONGODB_WAIT_QUEUE_TIMEOUT_MS: "2000",
+    },
+    options
+  )
+  assert.deepEqual(config.database.options, {
+    maxPoolSize: 12,
+    minPoolSize: 2,
+    waitQueueTimeoutMS: 2000,
+  })
+  for (const values of [
+    { MONGODB_MAX_POOL_SIZE: "" },
+    { MONGODB_MAX_POOL_SIZE: "2", MONGODB_MIN_POOL_SIZE: "3" },
+  ])
+    assert.throws(() => readAuthConfig({ ...fixture, ...values }, options))
 })
 
 test("explicit production configuration preserves the operator's policy", () => {

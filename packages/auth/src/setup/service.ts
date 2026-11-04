@@ -5,7 +5,7 @@ import { betterAuth } from "better-auth"
 import { getCurrentAdapter } from "@better-auth/core/context"
 import { getDatabase } from "@workspace/database/server"
 import { createAdminAuth } from "../server.ts"
-import { ADMIN_ACCESS } from "../access.ts"
+import { OWNER_CAPABILITIES } from "../access.ts"
 import { createRateLimitStorage } from "../rate-limit.ts"
 import type { AuthConfig } from "../config.ts"
 import type { SetupPolicy } from "./policy.ts"
@@ -189,6 +189,8 @@ export function createSetupService(
       // This documented database hook uses the current public transaction adapter.
       const bootstrap = betterAuth({
         ...auth.options,
+        // Private instance; the transaction below is the sole registration entry.
+        hooks: undefined,
         emailAndPassword: {
           ...auth.options.emailAndPassword,
           disableSignUp: false,
@@ -221,7 +223,7 @@ export function createSetupService(
                   model: "accessGrant",
                   data: {
                     userId: account.userId,
-                    capabilities: [ADMIN_ACCESS],
+                    capabilities: [...OWNER_CAPABILITIES],
                     disabled: false,
                   },
                 })

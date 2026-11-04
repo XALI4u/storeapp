@@ -4,6 +4,9 @@ import { SETUP_PATH } from "@workspace/auth/paths"
 export const routes = {
   dashboard: "/",
   themes: "/themes",
+  users: "/users",
+  apiKeys: "/api-keys",
+  account: "/account",
   login: "/login",
   setup: SETUP_PATH,
 } as const

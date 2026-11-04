@@ -2,11 +2,26 @@ import type { BetterAuthPlugin } from "better-auth"
 import { ACCESS_GRANTS_COLLECTION } from "../access.ts"
 import { INSTALLATION_COLLECTION } from "@workspace/database/store-contract"
 
-export { INSTALLATION_COLLECTION, INSTALLATION_KEY } from "@workspace/database/store-contract"
+export {
+  INSTALLATION_COLLECTION,
+  INSTALLATION_KEY,
+} from "@workspace/database/store-contract"
 
 export const storeSchemaPlugin = {
   id: "store-installation-schema",
   schema: {
+    // Reserved phone identity schema. No sending/verification endpoint is mounted.
+    user: {
+      fields: {
+        phoneNumber: {
+          type: "string",
+          required: false,
+          unique: true,
+          input: false,
+        },
+        phoneNumberVerified: { type: "boolean", required: false, input: false },
+      },
+    },
     accessGrant: {
       modelName: ACCESS_GRANTS_COLLECTION,
       fields: {

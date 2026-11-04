@@ -24,7 +24,9 @@
         "SETUP_RATE_LIMIT_MAX_REQUESTS",
         "STOREFRONT_URL",
         "THEME_REVALIDATION_SECRET",
-        "THEME_REVALIDATION_TIMEOUT_MS"
+        "THEME_REVALIDATION_TIMEOUT_MS",
+        "AUTH_*",
+        "MONGODB_*"
       ]
     }
   }

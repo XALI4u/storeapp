@@ -5,6 +5,7 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   transpilePackages: [
+    "@workspace/auth",
     "@workspace/ui",
     "@workspace/i18n",
     "@workspace/database",

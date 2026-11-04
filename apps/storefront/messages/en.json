@@ -16,5 +16,26 @@
     "skipContent": "Skip to content",
     "notConfiguredTitle": "The store is being set up",
     "notConfiguredDescription": "The store is being prepared for visitors. Please check back later."
+  },
+  "Account": {
+    "name": "Name",
+    "email": "Email address",
+    "identifier": "Email or username",
+    "username": "Username",
+    "usernameHint": "Optional. Leave blank to keep your current username.",
+    "password": "Password",
+    "save": "Save changes",
+    "pending": "Please wait…",
+    "saved": "Saved.",
+    "loading": "Loading…",
+    "title": "My account",
+    "home": "Back to store",
+    "signIn": "Sign in",
+    "signUp": "Create account",
+    "signOut": "Sign out",
+    "invalid": "Unable to complete the request. Check your details or try signing into your existing account.",
+    "unavailable": "The service is currently unavailable. Try again later.",
+    "rateLimited": "Too many attempts. Wait and try again.",
+    "lastMethod": "Last sign-in method: {method}"
   }
 }

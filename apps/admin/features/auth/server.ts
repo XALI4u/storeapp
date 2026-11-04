@@ -13,7 +13,7 @@ export function getSessionRefreshInterval() {
   return getAdminAuth().sessionRefreshInterval
 }
 
-export function getAdminAuth() {
+export function getAdminAuth(): ReturnType<typeof createAdminAuth> {
   return (service ??= createAdminAuth(getAuthConfig()))
 }
 

@@ -24,6 +24,30 @@ export class DatabaseConfigurationError extends Error {
   }
 }
 
+/** Environment ownership stays with the caller; omitted options use driver defaults. */
+export function readDatabaseConfig(
+  env: Readonly<Record<string, string | undefined>>
+): DatabaseConfig {
+  const names = {
+    maxPoolSize: "MONGODB_MAX_POOL_SIZE",
+    minPoolSize: "MONGODB_MIN_POOL_SIZE",
+    maxIdleTimeMS: "MONGODB_MAX_IDLE_TIME_MS",
+    waitQueueTimeoutMS: "MONGODB_WAIT_QUEUE_TIMEOUT_MS",
+    serverSelectionTimeoutMS: "MONGODB_SERVER_SELECTION_TIMEOUT_MS",
+  } as const
+  const options: NonNullable<DatabaseConfig["options"]> = {}
+  for (const [option, key] of Object.entries(names)) {
+    if (env[key] === undefined) continue
+    if (!/^\d+$/.test(env[key]!)) throw new DatabaseConfigurationError(key)
+    options[option as keyof typeof names] = Number(env[key])
+  }
+  return validateDatabaseConfig({
+    uri: env.MONGODB_URI!,
+    name: env.MONGODB_DATABASE!,
+    options,
+  })
+}
+
 /** The caller owns environment loading; credentials never appear in errors. */
 export function validateDatabaseConfig(config: DatabaseConfig): DatabaseConfig {
   if (

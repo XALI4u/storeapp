@@ -32,10 +32,10 @@ export function LoginForm({ labels }: { labels: LoginLabels }) {
         <TextField
           label={labels.email}
           id="login-email"
-          name="email"
+          name="identifier"
           value={email}
           onChange={(event) => setEmail(event.target.value)}
-          type="email"
+          type="text"
           autoComplete="username"
           dir="ltr"
           required

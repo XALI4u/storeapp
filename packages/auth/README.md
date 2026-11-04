@@ -1,9 +1,13 @@
 # Store identity and administration access
 
 This server package owns the shared identity implementation. The current adapter
-exposes only the administration sign-in, sign-out and session HTTP operations;
-there is no public administration registration endpoint. Storefront integration
-will use the same identities with its own explicitly scoped session surface.
+exposes email/username sign-in, sign-out, session and explicitly authorized Admin
+operations; there is no public administration registration endpoint.
+`createCustomerAuth` shares identity storage but denies administration operations
+and uses a separate configured cookie namespace plus a customer session surface.
+Storefront login, registration, account editing and sign-out are mounted. Customer
+registration is allowed only after installation completes, accepts explicit profile
+fields only, and never creates administration grants.
 
 The admin UI changes sessions through its app-owned Server Actions. This package's
 `signIn`/`signOut` methods dispatch an in-process `Request` to the same Better Auth
@@ -25,11 +29,13 @@ are not available inside Actions in Next 16.4.3.
 `capabilities` and `disabled`. A missing or disabled grant denies access. The
 administration reads it after validating the current database-backed session;
 neither a browser role nor a cached session user grants administration access.
-This contract is for entering administration, not a complete commerce role system.
+`CAPABILITIES` also separates user reads/bans, session reads/revocation, grants,
+and API key issuance/revocation. It is an identity contract, not a commerce role system.
+See [the implementation and activation boundaries](../../docs/auth-identity-implementation.md).
 
 The current session namespace is `storeapp-admin`. Its cookie is host-only;
-session records also carry an input-disabled audience field. Creating an auth
-instance for storefront later must use a different namespace/audience.
+session records also carry an input-disabled audience field. Storefront uses
+`storeapp-customer`; neither surface accepts the other's session.
 
 ## Local configuration
 
@@ -48,9 +54,10 @@ pnpm --filter @workspace/auth db:initialize
 This explicit operation checks replica set/sharded topology and creates the
 collections/indexes from Better Auth's public `getSchema` export, plus the
 rate-limit cleanup index. It does not create an owner or issue a setup link.
-In 1.7.14, `getSchema` keeps field-level `unique`/`index` metadata in `fields`,
+In 1.7.16, `getSchema` keeps field-level `unique`/`index` metadata in `fields`,
 separate from `indexes`; initialization processes both. Single-field indexes use
-MongoDB-generated names and explicit table indexes preserve their schema names.
+MongoDB-generated names and explicit table indexes preserve their schema names,
+except optional identity indexes governed by `identity-indexes.ts`.
 The MongoDB adapter itself also ensures model indexes on first use; this command
 prepares them before transactional operations and avoids depending on request-time
 index creation. Duplicate data/index conflicts must be resolved rather than hidden.
@@ -73,14 +80,14 @@ pnpm --filter admin typecheck
 ```
 
 For live integration tests, set `MONGODB_TEST_URI` to a test-only connection
-allowed to create/drop random `storeapp_auth_test_*` and `storeapp_setup_test_*` databases. The tests
+allowed to create/drop random `storeapp_auth_test_*`, `storeapp_identity_test_*` and `storeapp_setup_test_*` databases. The tests
 seed only that namespace and remove it afterward. Without this explicit setting
 the integration test is reported as skipped; unit/surface tests still run.
 
 Native TypeScript test/scripts require Node 22.18+; application runtime needs
 Node 20.19+ because of the MongoDB driver. No browser is started by these commands.
 
-Verified against Better Auth and MongoDB adapter 1.7.14, MongoDB driver 7.8.0,
+Verified against Better Auth and MongoDB adapter 1.7.16, MongoDB driver 7.8.0,
 Next.js 16.4.3 and next-intl 4.14.9. References:
 
 - [Better Auth MongoDB adapter](https://better-auth.com/docs/adapters/mongo)
@@ -200,5 +207,10 @@ and [database hooks](https://better-auth.com/docs/concepts/database).
 MongoDB driver 7.8.0's installed `connection_string.ts` marks `timeoutMS` ignored
 and deprecated; configuration therefore uses supported connection timeouts.
 
-Permission-management UI, recovery/email delivery and production deployment
-wiring remain separate work. Their absence does not activate a registration bypass.
+Admin now exposes permission-gated user search, bans, grants, session revocation,
+own profile editing and own API key issuance/revocation. Session tokens and stored
+key hashes are excluded from view models; a new key's secret is returned once.
+The approved API key policy is seven days and 30 requests per minute, configured
+through validated environment values. Existing users are not automatically upgraded.
+Recovery/email delivery, OTP, MCP and production deployment wiring remain closed
+or separate work as described in the implementation guide.

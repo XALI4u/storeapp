@@ -47,7 +47,7 @@ function ThemeHotkey() {
         return
       }
 
-      if (event.key.toLowerCase() !== "d") {
+      if (event.isComposing || (event.key !== "d" && event.key !== "D")) {
         return
       }
 

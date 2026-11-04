@@ -1,0 +1,183 @@
+import assert from "node:assert/strict"
+import { readFileSync } from "node:fs"
+import { createRequire } from "node:module"
+import vm from "node:vm"
+import test from "node:test"
+
+const require = createRequire(
+  new URL("../apps/admin/package.json", import.meta.url)
+)
+const ts = require("typescript")
+const {
+  unstable_doesMiddlewareMatch,
+} = require("next/experimental/testing/server")
+
+test("admin session gates the shell and rechecks grants", async () => {
+  const source = readFileSync(
+    new URL(
+      "../apps/admin/features/auth/components/admin-session.tsx",
+      import.meta.url
+    ),
+    "utf8"
+  )
+  let status = "forbidden"
+  const denied = () => null
+  const redirectSignal = new Error("redirect")
+  const modules = {
+    "react/jsx-runtime": require("react/jsx-runtime"),
+    "../server": {
+      getAdminAccess: async () => ({ status }),
+      getSessionRefreshInterval: () => 3600,
+    },
+    "@workspace/i18n/server": { getLocale: async () => "ar" },
+    "@/i18n/navigation": {
+      redirect: ({ href }) => {
+        assert.equal(href, "/login")
+        throw redirectSignal
+      },
+    },
+    "@/config/routes": { routes: { login: "/login" } },
+    "./session-refresh": { SessionRefresh: () => null },
+    "./access-denied": { AccessDenied: denied },
+  }
+  const context = {
+    exports: {},
+    require: (name) => {
+      assert.ok(name in modules, name)
+      return modules[name]
+    },
+  }
+  vm.runInNewContext(
+    ts.transpileModule(source, {
+      compilerOptions: {
+        module: ts.ModuleKind.CommonJS,
+        jsx: ts.JsxEmit.ReactJSX,
+      },
+    }).outputText,
+    context
+  )
+  const shell = require("react").createElement("aside", null, "protected-shell")
+  const render = () => context.exports.AdminSession({ children: shell })
+  assert.equal((await render()).type, denied)
+  assert.equal((await render()).props.children, undefined)
+  status = "authorized"
+  assert.equal((await render()).props.children[1], shell)
+  status = "forbidden"
+  assert.equal((await render()).type, denied)
+  status = "unauthenticated"
+  await assert.rejects(render(), (error) => error === redirectSignal)
+})
+
+test("locale proxy includes API key pages but excludes service segments", () => {
+  for (const app of ["admin", "storefront"]) {
+    const source = readFileSync(
+      new URL(`../apps/${app}/proxy.ts`, import.meta.url),
+      "utf8"
+    )
+    const matcher = JSON.parse(
+      source.match(/matcher:\s*("(?:\\.|[^"\\])*")/)[1]
+    )
+    for (const url of [
+      "/",
+      "/api-keys",
+      "/api-keys?offset=20",
+      "/users",
+      "/users/account-id",
+    ]) {
+      assert.equal(
+        unstable_doesMiddlewareMatch({
+          config: { matcher },
+          nextConfig: {},
+          url,
+        }),
+        true,
+        `${app}: ${url}`
+      )
+    }
+    for (const url of [
+      "/api",
+      "/api/auth/get-session",
+      "/trpc/query",
+      "/_next/static/file.js",
+      "/favicon.ico",
+    ]) {
+      assert.equal(
+        unstable_doesMiddlewareMatch({
+          config: { matcher },
+          nextConfig: {},
+          url,
+        }),
+        false,
+        `${app}: ${url}`
+      )
+    }
+  }
+})
+
+for (const app of ["admin", "storefront"]) {
+  test(`${app}: theme shortcut ignores incomplete/composing events and editable targets`, () => {
+    const source = readFileSync(
+      new URL(`../apps/${app}/components/theme-provider.tsx`, import.meta.url),
+      "utf8"
+    )
+    const compiled = ts.transpileModule(source + "\nexport { ThemeHotkey }", {
+      compilerOptions: {
+        module: ts.ModuleKind.CommonJS,
+        jsx: ts.JsxEmit.ReactJSX,
+      },
+    }).outputText
+    let listener, cleanup
+    const changes = []
+    class HTMLElement {}
+    const context = {
+      exports: {},
+      HTMLElement,
+      require(name) {
+        if (name === "react")
+          return {
+            useEffect(effect) {
+              cleanup = effect()
+            },
+          }
+        if (name === "next-themes")
+          return {
+            useTheme: () => ({
+              resolvedTheme: "light",
+              setTheme: (value) => changes.push(value),
+            }),
+          }
+        if (name === "react/jsx-runtime") return {}
+        throw new Error(`Unexpected import ${name}`)
+      },
+      window: {
+        addEventListener(name, callback) {
+          assert.equal(name, "keydown")
+          listener = callback
+        },
+        removeEventListener(name, callback) {
+          assert.equal(name, "keydown")
+          assert.equal(callback, listener)
+        },
+      },
+    }
+    vm.runInNewContext(compiled, context)
+    context.exports.ThemeHotkey()
+    const input = Object.assign(new HTMLElement(), { tagName: "INPUT" })
+    for (const event of [
+      {},
+      { key: null },
+      { key: 1 },
+      { key: "x" },
+      { key: "d", isComposing: true },
+      { key: "d", repeat: true },
+      { key: "d", ctrlKey: true },
+      { key: "d", target: input },
+    ])
+      listener(event)
+    assert.deepEqual(changes, [])
+    listener({ key: "d" })
+    listener({ key: "D" })
+    assert.deepEqual(changes, ["dark", "dark"])
+    cleanup()
+  })
+}

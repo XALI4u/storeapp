@@ -25,13 +25,13 @@ export async function signInAction(
   form: FormData
 ): Promise<AuthActionState> {
   if (!hasLocale(locales, locale)) return { error: "unavailable" }
-  const email = form.get("email")
+  const identifier = form.get("identifier")
   const password = form.get("password")
-  if (typeof email !== "string" || typeof password !== "string")
+  if (typeof identifier !== "string" || typeof password !== "string")
     return { error: "invalid" }
   try {
-    const response = await getAdminAuth().signIn(await headers(), {
-      email,
+    const response = await getAdminAuth().signInIdentifier(await headers(), {
+      identifier,
       password,
     })
     if (!response.ok)

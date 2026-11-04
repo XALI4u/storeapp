@@ -3,12 +3,17 @@ import { getLocale, getTranslations } from "@workspace/i18n/server"
 import { redirect } from "@/i18n/navigation"
 import { getAdminAccess } from "@/features/auth/server"
 import { LoginForm } from "@/features/auth/components/login-form"
+import { cookies } from "next/headers"
+import { ADMIN_SESSION_AUDIENCE } from "@workspace/auth/paths"
 
 export async function LoginScreen() {
   const access = await getAdminAccess()
   if (access.status !== "unauthenticated")
     redirect({ href: routes.dashboard, locale: await getLocale() })
   const t = await getTranslations("Auth")
+  const lastMethod = (await cookies()).get(
+    `${ADMIN_SESSION_AUDIENCE}.last-login-method`
+  )?.value
   return (
     <section
       className="grid w-full max-w-sm gap-6"
@@ -22,7 +27,7 @@ export async function LoginScreen() {
       </div>
       <LoginForm
         labels={{
-          email: t("email"),
+          email: t("identifier"),
           password: t("password"),
           submit: t("submit"),
           pending: t("pending"),
@@ -31,6 +36,13 @@ export async function LoginScreen() {
           unavailable: t("unavailable"),
         }}
       />
+      {(lastMethod === "email" || lastMethod === "username") && (
+        <p className="text-sm text-muted-foreground">
+          {t("lastMethod", {
+            method: lastMethod === "email" ? t("email") : t("username"),
+          })}
+        </p>
+      )}
     </section>
   )
 }

@@ -11,7 +11,10 @@
     "metrics": "Store metrics",
     "overview": "Overview",
     "toggleSidebar": "Toggle sidebar",
-    "themes": "Store themes"
+    "themes": "Store themes",
+    "users": "Users and access",
+    "apiKeys": "API keys",
+    "account": "My account"
   },
   "ThemeSwitcher": {
     "label": "Dark mode"
@@ -48,7 +51,7 @@
     "password": "Password",
     "submit": "Sign in",
     "pending": "Signing in...",
-    "invalid": "Unable to sign in. Check your email address and password.",
+    "invalid": "Unable to sign in. Check your identifier and password.",
     "rateLimited": "Too many attempts. Wait a moment and try again.",
     "unavailable": "Sign-in is currently unavailable. Please try again later.",
     "deniedTitle": "Access not granted",
@@ -58,7 +61,10 @@
     "signingOut": "Signing out...",
     "signOutUnavailable": "Sign-out is currently unavailable. Please try again.",
     "loadError": "This page could not be loaded right now.",
-    "retry": "Try again"
+    "retry": "Try again",
+    "identifier": "Email or username",
+    "username": "Username",
+    "lastMethod": "Last sign-in method: {method}"
   },
   "Setup": {
     "title": "Set up your store",
@@ -108,5 +114,58 @@
     "retry": "Retry store cache update",
     "initialize": "Initialize store theme",
     "initializationRequired": "Owner setup is complete. Initialize the first theme to publish the storefront."
+  },
+  "Identity": {
+    "name": "Name",
+    "email": "Email address",
+    "identifier": "Email or username",
+    "username": "Username",
+    "usernameHint": "Optional. Leave blank to keep your current username.",
+    "password": "Password",
+    "save": "Save changes",
+    "pending": "Please wait…",
+    "saved": "Saved.",
+    "invalid": "Check the entered details. The username may be unavailable.",
+    "failed": "The operation could not be completed. Check your permissions and try again.",
+    "users": "Users and access",
+    "user": "Manage user",
+    "keys": "API keys",
+    "account": "My account",
+    "search": "Search by email",
+    "total": "{count} users",
+    "empty": "No records found.",
+    "active": "Active",
+    "banned": "Banned",
+    "manage": "Manage",
+    "pages": "Pagination",
+    "previous": "Previous",
+    "next": "Next",
+    "back": "Back to users",
+    "grantDisabled": "Administrative access is disabled for this account.",
+    "permissions": "Permissions",
+    "sessions": "Sessions",
+    "created": "Created (UTC)",
+    "expires": "Expires (UTC)",
+    "ban": "Ban account",
+    "unban": "Unban account",
+    "revoke": "Revoke",
+    "issue": "Create key",
+    "secret": "Copy this secret now. It will not be displayed again after leaving this page.",
+    "keysDescription": "Keys belong to your account and can only use the selected scopes while you retain their permissions.",
+    "keysDisabled": "API key creation has not been configured for this store.",
+    "cannotIssue": "You do not have permission to create a key with an available scope.",
+    "keyId": "Key identifier",
+    "noExpiry": "No expiration",
+    "loading": "Loading…",
+    "capabilities": {
+      "admin:access": "Enter administration",
+      "users:read": "Read users",
+      "users:ban": "Ban and unban accounts",
+      "sessions:read": "Read sessions",
+      "sessions:revoke": "Revoke sessions",
+      "grants:write": "Manage permissions",
+      "api-keys:issue": "Issue API keys",
+      "api-keys:revoke": "Revoke own API keys"
+    }
   }
 }
