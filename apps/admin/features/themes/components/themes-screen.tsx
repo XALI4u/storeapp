@@ -1,3 +1,4 @@
+import { Suspense, cache } from "react"
 import { getLocale, getTranslations } from "@workspace/i18n/server"
 import { getThemeEntry, themeCatalog } from "@workspace/themes/catalog"
 import { parseThemeSettings } from "@workspace/theme-contract"
@@ -8,9 +9,9 @@ import {
   CardDescription,
   CardContent,
 } from "@workspace/ui/components/card"
+import { Skeleton } from "@workspace/ui/components/skeleton"
 import { getAdminAccess } from "@/features/auth/server"
 import { AccessDenied } from "@/features/auth/components/access-denied"
-import { AdminShell } from "@/components/shell/shell"
 import { redirect } from "@/i18n/navigation"
 import { routes } from "@/config/routes"
 import { getThemeState } from "../server"
@@ -20,15 +21,21 @@ import {
   InitializeThemeForm,
   type ThemeLabels,
 } from "./theme-form"
-export async function ThemesScreen() {
+
+// Deduplicate within this RSC request only. Authorization never enters shared cache.
+const getViewState = cache(async () => {
   const access = await getAdminAccess()
-  const locale = await getLocale()
   if (access.status === "unauthenticated")
-    redirect({ href: routes.login, locale })
-  if (access.status !== "authorized") return <AccessDenied />
-  const t = await getTranslations("Themes")
+    redirect({ href: routes.login, locale: await getLocale() })
+  if (access.status !== "authorized") return { status: "forbidden" } as const
   const state = await getThemeState()
-  const labels: ThemeLabels = {
+  if (state.status === "ready") getThemeEntry(state.activeTheme)
+  return state
+})
+
+async function getLabels(): Promise<ThemeLabels> {
+  const t = await getTranslations("Themes")
+  return {
     activate: t("activate"),
     pending: t("pending"),
     accent: t("accent"),
@@ -37,58 +44,93 @@ export async function ThemesScreen() {
     failed: t("failed"),
     retry: t("retry"),
   }
+}
+
+function SettingsSkeleton() {
+  return (
+    <div className="grid gap-4" aria-hidden="true">
+      <Skeleton className="h-4 w-24" />
+      <Skeleton className="h-9 w-full" />
+      <Skeleton className="h-9 w-full" />
+    </div>
+  )
+}
+
+async function ThemeSettings({ id }: { id: string }) {
+  const state = await getViewState()
+  if (state.status !== "ready") return null
+  const t = await getTranslations("Themes")
+  const entry = getThemeEntry(id)
+  const settings = parseThemeSettings(
+    state.settings[id] ?? entry.defaultSettings
+  )
+  return (
+    <div className="grid gap-4">
+      {state.activeTheme === id && (
+        <p className="text-sm font-medium">{t("active")}</p>
+      )}
+      <ThemeForm id={id} accent={settings.accent} labels={await getLabels()} />
+    </div>
+  )
+}
+
+async function ThemeStatus() {
+  const state = await getViewState()
+  if (state.status === "forbidden") return <AccessDenied />
+  const t = await getTranslations("Themes")
   if (state.status === "initialization-required")
     return (
-      <AdminShell>
-        <section className="grid gap-6">
-          <h2 className="text-xl font-semibold">{t("title")}</h2>
-          <p>{t("initializationRequired")}</p>
-          <InitializeThemeForm label={t("initialize")} labels={labels} />
-        </section>
-      </AdminShell>
+      <div className="grid gap-4">
+        <p>{t("initializationRequired")}</p>
+        <InitializeThemeForm
+          label={t("initialize")}
+          labels={await getLabels()}
+        />
+      </div>
     )
-  getThemeEntry(state.activeTheme)
+  return state.revalidationPending ? (
+    <div className="grid gap-3">
+      <p role="status">{t("savedPending")}</p>
+      <RevalidationForm labels={await getLabels()} />
+    </div>
+  ) : null
+}
+
+export async function ThemesScreen() {
+  const [t, locale] = await Promise.all([
+    getTranslations("Themes"),
+    getLocale(),
+  ])
   return (
-    <AdminShell>
-      <section className="grid gap-6">
-        <div>
-          <h2 className="text-xl font-semibold">{t("title")}</h2>
-          <p className="mt-2 text-sm text-muted-foreground">
-            {t("description")}
-          </p>
-        </div>
-        {state.revalidationPending && <p role="status">{t("savedPending")}</p>}
-        <div className="grid gap-4 lg:grid-cols-2">
-          {themeCatalog.map(({ manifest, defaultSettings }) => {
-            const message = manifest.messages[locale]
-            if (!message) throw new Error("THEME_LOCALE_NOT_SUPPORTED")
-            const settings = parseThemeSettings(
-              state.settings[manifest.id] ?? defaultSettings
-            )
-            return (
-              <Card key={manifest.id}>
-                <CardHeader>
-                  <CardTitle>
-                    {message.name}
-                    {state.activeTheme === manifest.id
-                      ? ` · ${t("active")}`
-                      : ""}
-                  </CardTitle>
-                  <CardDescription>{message.description}</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <ThemeForm
-                    id={manifest.id}
-                    accent={settings.accent}
-                    labels={labels}
-                  />
-                </CardContent>
-              </Card>
-            )
-          })}
-        </div>
-        <RevalidationForm labels={labels} />
-      </section>
-    </AdminShell>
+    <section className="grid gap-6" aria-labelledby="themes-title">
+      <div>
+        <h2 id="themes-title" className="text-xl font-semibold">
+          {t("title")}
+        </h2>
+        <p className="mt-2 text-sm text-muted-foreground">{t("description")}</p>
+      </div>
+      <Suspense fallback={null}>
+        <ThemeStatus />
+      </Suspense>
+      <div className="grid gap-4 lg:grid-cols-2">
+        {themeCatalog.map(({ manifest }) => {
+          const message = manifest.messages[locale]
+          if (!message) throw new Error("THEME_LOCALE_NOT_SUPPORTED")
+          return (
+            <Card key={manifest.id}>
+              <CardHeader>
+                <CardTitle>{message.name}</CardTitle>
+                <CardDescription>{message.description}</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Suspense fallback={<SettingsSkeleton />}>
+                  <ThemeSettings id={manifest.id} />
+                </Suspense>
+              </CardContent>
+            </Card>
+          )
+        })}
+      </div>
+    </section>
   )
 }

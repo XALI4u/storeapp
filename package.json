@@ -12,6 +12,7 @@
     "test:i18n": "node --test tests/i18n.test.mjs",
     "test:i18n:unit": "node --test packages/i18n/tests/*.test.mjs",
     "test:theme": "node --test tests/theme.test.mjs",
+    "test:admin:prerender": "node --test tests/admin-prerender.test.mjs",
     "theme:create": "node scripts/themes.mjs create",
     "themes:sync": "node scripts/themes.mjs sync",
     "theme:init": "node scripts/themes.mjs sync && node --conditions=react-server scripts/initialize-themes.mjs",
