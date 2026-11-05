@@ -5,7 +5,9 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./compatibility": "./src/compatibility.mjs"
+    "./compatibility": "./src/compatibility.mjs",
+    "./v3": "./src/v3/index.ts",
+    "./routing": "./src/routing/index.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"

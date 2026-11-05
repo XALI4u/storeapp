@@ -42,11 +42,11 @@ async function writeThemeRegistry(workspace) {
   const imports = entries
     .map(
       (entry, i) =>
-        `import { manifest as m${i}, defaultSettings as s${i} } from "@workspace/custom-themes/${entry.name}/manifest"`
+        `import * as m${i} from "@workspace/custom-themes/${entry.name}/manifest"`
     )
     .join("\n")
   const outputs = {
-    "catalog.ts": `${imports}\n${entries.map((entry, i) => `if (m${i}.id !== ${JSON.stringify(entry.name)}) throw new Error("THEME_DIRECTORY_ID_MISMATCH")`).join("\n")}\nexport const customCatalog = [${entries.map((_, i) => `{ manifest: m${i}, defaultSettings: s${i} }`).join(",")} ]\n`,
+    "catalog.ts": `import { registerTheme, themeId } from "../registration.ts"\n${imports}\n${entries.map((entry, i) => `const e${i} = registerTheme(m${i})\nif (themeId(e${i}) !== ${JSON.stringify(entry.name)}) throw new Error("THEME_DIRECTORY_ID_MISMATCH")`).join("\n")}\nexport const customCatalog = [${entries.map((_, i) => `e${i}`).join(",")} ]\n`,
     "loaders.ts": `export const customLoaders = {${entries.map((entry) => `${JSON.stringify(entry.name)}: () => import("@workspace/custom-themes/${entry.name}/theme")`).join(",\n")}}\n`,
     "styles.css":
       entries

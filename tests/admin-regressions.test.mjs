@@ -68,6 +68,56 @@ test("admin session gates the shell and rechecks grants", async () => {
   await assert.rejects(render(), (error) => error === redirectSignal)
 })
 
+test("permission choices remain visible after a grant is removed", () => {
+  const { CAPABILITIES } = require("@workspace/auth/access")
+  const source = readFileSync(
+    new URL(
+      "../apps/admin/features/identity/components/permission-fields.tsx",
+      import.meta.url
+    ),
+    "utf8"
+  )
+  const modules = {
+    "react/jsx-runtime": require("react/jsx-runtime"),
+    "@workspace/auth/access": { CAPABILITIES },
+    "@workspace/i18n": { useTranslations: () => (key) => key },
+    "@workspace/ui/components/checkbox": { Checkbox: () => null },
+    "@workspace/ui/components/label": { Label: () => null },
+  }
+  const context = {
+    exports: {},
+    require: (name) => {
+      assert.ok(name in modules, name)
+      return modules[name]
+    },
+  }
+  vm.runInNewContext(
+    ts.transpileModule(source, {
+      compilerOptions: {
+        module: ts.ModuleKind.CommonJS,
+        jsx: ts.JsxEmit.ReactJSX,
+      },
+    }).outputText,
+    context
+  )
+  const all = Object.values(CAPABILITIES)
+  for (const editable of [all, [CAPABILITIES.access], []]) {
+    const rows = context.exports.PermissionFields({
+      granted: [CAPABILITIES.access],
+      editable,
+    })
+    assert.equal(rows.length, all.length)
+    for (const row of rows) {
+      const checkbox = row.props.children[0].props
+      assert.equal(
+        checkbox.defaultChecked,
+        checkbox.value === CAPABILITIES.access
+      )
+      assert.equal(checkbox.disabled, !editable.includes(checkbox.value))
+    }
+  }
+})
+
 test("locale proxy includes API key pages but excludes service segments", () => {
   for (const app of ["admin", "storefront"]) {
     const source = readFileSync(

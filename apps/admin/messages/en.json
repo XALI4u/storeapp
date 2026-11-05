@@ -64,7 +64,8 @@
     "retry": "Try again",
     "identifier": "Email or username",
     "username": "Username",
-    "lastMethod": "Last sign-in method: {method}"
+    "lastMethod": "Last sign-in method: {method}",
+    "checkingAccess": "Checking access…"
   },
   "Setup": {
     "title": "Set up your store",
@@ -166,6 +167,7 @@
       "grants:write": "Manage permissions",
       "api-keys:issue": "Issue API keys",
       "api-keys:revoke": "Revoke own API keys"
-    }
+    },
+    "permissionsHint": "All permissions are shown. You can only edit permissions you are allowed to grant."
   }
 }

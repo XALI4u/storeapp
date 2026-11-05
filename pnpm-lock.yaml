@@ -296,6 +296,15 @@ importers:
         specifier: ^5
         version: 5.9.3
 
+  packages/storage:
+    devDependencies:
+      '@workspace/typescript-config':
+        specifier: workspace:*
+        version: link:../typescript-config
+      typescript:
+        specifier: ^5
+        version: 5.9.3
+
   packages/theme-contract:
     dependencies:
       react:

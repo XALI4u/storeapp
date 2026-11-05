@@ -33,7 +33,14 @@ export async function checkThemeSources(workspace = root) {
       if (entry.isDirectory()) folders.push(path.join(parent, entry.name))
     }
   }
-  for (const folder of folders) await inspect(folder, folder)
+  for (const folder of folders) {
+    await inspect(folder, folder)
+    await inspectManifestData(
+      path.join(folder, "manifest.ts"),
+      folder,
+      new Set()
+    )
+  }
 }
 
 async function inspect(directory, themeRoot) {
@@ -65,8 +72,11 @@ async function inspect(directory, themeRoot) {
     if (
       client &&
       (relative === "theme.tsx" ||
+        relative === "manifest.ts" ||
         relative === "layout.ts" ||
-        relative.startsWith("pages/"))
+        relative.startsWith("pages/") ||
+        relative.startsWith("layouts/") ||
+        relative.startsWith("fragments/"))
     )
       fail(
         "page entry points must remain Server Components; put interactive client components under components/"
@@ -84,7 +94,7 @@ async function inspect(directory, themeRoot) {
       if (
         value.startsWith("node:") ||
         builtins.has(value) ||
-        /^(next\/(headers|server|cache)|@workspace\/(auth|database|themes)(\/|$))/.test(
+        /^(next\/(headers|server|cache)|@workspace\/(auth|database|themes|storage)(\/|$)|mongodb(\/|$)|better-auth(\/|$)|@aws-sdk\/)/.test(
           value
         ) ||
         value.startsWith("@/")
@@ -153,4 +163,181 @@ async function inspect(directory, themeRoot) {
     }
     visit(source)
   }
+}
+
+// Catalog imports execute in admin and tooling. Only literal data, local data
+// modules and the contract's validation helper may be reachable from a manifest.
+async function inspectManifestData(file, themeRoot, seen) {
+  if (seen.has(file)) return
+  seen.add(file)
+  const content = await readFile(file, "utf8")
+  const fail = (reason) => {
+    throw new Error(
+      `Theme boundary violation in ${file}: manifest must contain only data (${reason})`
+    )
+  }
+  if (file.endsWith(".json")) {
+    try {
+      JSON.parse(content)
+    } catch {
+      fail("invalid JSON")
+    }
+    return
+  }
+  const source = ts.createSourceFile(
+    file,
+    content,
+    ts.ScriptTarget.Latest,
+    true
+  )
+  const helpers = new Set()
+  const values = new Set()
+  const dependencies = []
+  const pure = (node) => {
+    if (
+      ts.isStringLiteralLike(node) ||
+      ts.isNumericLiteral(node) ||
+      [
+        ts.SyntaxKind.TrueKeyword,
+        ts.SyntaxKind.FalseKeyword,
+        ts.SyntaxKind.NullKeyword,
+      ].includes(node.kind)
+    )
+      return true
+    if (ts.isIdentifier(node)) return values.has(node.text)
+    if (
+      ts.isParenthesizedExpression(node) ||
+      ts.isAsExpression(node) ||
+      ts.isSatisfiesExpression(node) ||
+      ts.isTypeAssertionExpression(node)
+    )
+      return pure(node.expression)
+    if (
+      ts.isPrefixUnaryExpression(node) &&
+      [ts.SyntaxKind.MinusToken, ts.SyntaxKind.PlusToken].includes(
+        node.operator
+      )
+    )
+      return ts.isNumericLiteral(node.operand)
+    if (ts.isArrayLiteralExpression(node)) return node.elements.every(pure)
+    if (ts.isObjectLiteralExpression(node))
+      return node.properties.every((property) =>
+        ts.isPropertyAssignment(property)
+          ? !ts.isComputedPropertyName(property.name) &&
+            pure(property.initializer)
+          : ts.isShorthandPropertyAssignment(property)
+            ? values.has(property.name.text)
+            : ts.isSpreadAssignment(property) && pure(property.expression)
+      )
+    return (
+      ts.isCallExpression(node) &&
+      ts.isIdentifier(node.expression) &&
+      helpers.has(node.expression.text) &&
+      node.arguments.length === 1 &&
+      pure(node.arguments[0])
+    )
+  }
+  for (const statement of source.statements) {
+    if (ts.isImportDeclaration(statement)) {
+      const clause = statement.importClause
+      if (clause?.isTypeOnly) continue
+      const bindings = clause?.namedBindings
+      const elements =
+        bindings && ts.isNamedImports(bindings)
+          ? bindings.elements.filter((element) => !element.isTypeOnly)
+          : []
+      if (
+        clause &&
+        !clause.name &&
+        bindings &&
+        ts.isNamedImports(bindings) &&
+        !elements.length
+      )
+        continue
+      const target = statement.moduleSpecifier.text
+      if (
+        target === "@workspace/theme-contract/v3" &&
+        elements.length &&
+        !clause.name
+      ) {
+        for (const element of elements) {
+          if (
+            (element.propertyName?.text ?? element.name.text) !== "defineTheme"
+          )
+            fail("non-data helper")
+          helpers.add(element.name.text)
+        }
+        continue
+      }
+      if (
+        !target.startsWith(".") ||
+        !clause ||
+        (bindings && !ts.isNamedImports(bindings))
+      )
+        fail("runtime import")
+      const resolved = path.resolve(path.dirname(file), target)
+      const relative = path.relative(themeRoot, resolved)
+      if (
+        relative === ".." ||
+        relative.startsWith(`..${path.sep}`) ||
+        path.isAbsolute(relative)
+      )
+        fail("data import outside theme")
+      let dependency
+      for (const candidate of [
+        resolved,
+        `${resolved}.ts`,
+        `${resolved}.json`,
+      ]) {
+        try {
+          await readFile(candidate)
+          dependency = candidate
+          break
+        } catch (error) {
+          if (!["ENOENT", "EISDIR"].includes(error.code)) throw error
+        }
+      }
+      if (!dependency) fail("missing data import")
+      dependencies.push(dependency)
+      if (clause.name) values.add(clause.name.text)
+      for (const element of elements) values.add(element.name.text)
+      continue
+    }
+    if (
+      ts.isTypeAliasDeclaration(statement) ||
+      ts.isInterfaceDeclaration(statement) ||
+      ts.isEmptyStatement(statement)
+    )
+      continue
+    if (ts.isExportDeclaration(statement) && statement.isTypeOnly) continue
+    if (
+      ts.isVariableStatement(statement) &&
+      statement.declarationList.flags & ts.NodeFlags.Const
+    ) {
+      for (const declaration of statement.declarationList.declarations) {
+        if (
+          !ts.isIdentifier(declaration.name) ||
+          !declaration.initializer ||
+          !pure(declaration.initializer)
+        )
+          fail("non-literal value")
+        values.add(declaration.name.text)
+      }
+      continue
+    }
+    if (ts.isExportAssignment(statement) && pure(statement.expression)) continue
+    if (
+      ts.isExportDeclaration(statement) &&
+      !statement.moduleSpecifier &&
+      statement.exportClause &&
+      ts.isNamedExports(statement.exportClause) &&
+      statement.exportClause.elements.every((element) =>
+        values.has(element.propertyName?.text ?? element.name.text)
+      )
+    )
+      continue
+    fail("executable statement")
+  }
+  for (const dependency of dependencies)
+    await inspectManifestData(dependency, themeRoot, seen)
 }

@@ -18,6 +18,7 @@
     "theme:init": "node scripts/themes.mjs sync && node --conditions=react-server scripts/initialize-themes.mjs",
     "test:themes": "node scripts/themes.mjs sync && node --conditions=react-server --test tests/store-themes.test.mjs tests/prerender-artifacts.test.mjs tests/theme-initialization.test.mjs",
     "test:themes:prerender": "node scripts/check-storefront-prerender.mjs",
+    "test:themes:contracts": "node --test tests/theme-contract-v3.test.mjs tests/theme-v3-tooling.test.mjs",
     "setup:issue": "node --conditions=react-server packages/auth/scripts/production-setup.mjs",
     "postinstall": "node scripts/themes.mjs sync",
     "themes:check": "node --conditions=react-server scripts/check-theme-compatibility.mjs",

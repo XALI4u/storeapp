@@ -18,6 +18,8 @@ for (const locale of locales) {
           "utf8"
         )
       ).replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "")
+      assert.match(html, /data-slot="access-loading"/, page)
+      assert.match(html, /data-slot="access-spinner"/, page)
       assert.doesNotMatch(
         html,
         /data-slot="sidebar"|<header\b|id="overview-title"|id="themes-title"/,

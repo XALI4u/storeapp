@@ -1,7 +1,6 @@
+import { PermissionFields } from "./permission-fields"
 import { getTranslations } from "@workspace/i18n/server"
 import { CAPABILITIES as C } from "@workspace/auth/access"
-import { Checkbox } from "@workspace/ui/components/checkbox"
-import { Label } from "@workspace/ui/components/label"
 import { ActionForm } from "@workspace/ui/compositions/action-form"
 import { getAdminAuth } from "@/features/auth/server"
 import { AccessDenied } from "@/features/auth/components/access-denied"
@@ -44,6 +43,7 @@ export async function UserScreen({
       )}
       <section className="grid gap-3">
         <h2 className="text-lg font-semibold">{t("permissions")}</h2>
+        <p className="text-sm text-muted-foreground">{t("permissionsHint")}</p>
         {capabilities.includes(C.grantsWrite) &&
         user.capabilities.every((c) => capabilities.includes(c)) ? (
           <ActionForm
@@ -51,26 +51,15 @@ export async function UserScreen({
             action={updateGrants.bind(null, id)}
             labels={await actionLabels("save")}
           >
-            {capabilities.map((capability) => (
-              <div key={capability} className="flex items-center gap-2">
-                <Checkbox
-                  id={`grant-${capability}`}
-                  name="capabilities"
-                  value={capability}
-                  defaultChecked={user.capabilities.includes(capability)}
-                />
-                <Label htmlFor={`grant-${capability}`}>
-                  {t(`capabilities.${capability}`)}
-                </Label>
-              </div>
-            ))}
+            <PermissionFields
+              granted={user.capabilities}
+              editable={capabilities}
+            />
           </ActionForm>
         ) : (
-          <ul>
-            {user.capabilities.map((capability) => (
-              <li key={capability}>{t(`capabilities.${capability}`)}</li>
-            ))}
-          </ul>
+          <div className="grid gap-3">
+            <PermissionFields granted={user.capabilities} editable={[]} />
+          </div>
         )}
       </section>
       {capabilities.includes(C.sessionsRead) && (
