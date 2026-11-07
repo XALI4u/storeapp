@@ -134,34 +134,37 @@ export async function mutateTheme(
     selected.length === 0
       ? await changePresentation(db, id, revision, change)
       : await db.client.withSession((session) =>
-          session.withTransaction(async () => {
-            if (entry.kind !== "defined") return "invalid" as const
-            const media = new Map(
-              (await readReadyMedia(db, ids, session)).map((item) => [
-                item._id,
-                item,
-              ])
-            )
-            for (const [key, mediaId] of selected) {
-              const item = media.get(mediaId)
-              const field = entry.definition.settings.fields[key]
-              if (
-                !item?.key ||
-                field?.kind !== "image" ||
-                !imageAssetFits(field, item)
+          session.withTransaction(
+            async () => {
+              if (entry.kind !== "defined") return "invalid" as const
+              const media = new Map(
+                (await readReadyMedia(db, ids, session)).map((item) => [
+                  item._id,
+                  item,
+                ])
               )
-                return "invalid" as const
-            }
-            // Touch referenced rows so a concurrent deletion must retry its reference check.
-            await mediaRecords(db).updateMany(
-              { _id: { $in: ids }, state: "ready" },
-              {
-                $inc: { referenceRevision: 1 },
-              },
-              { session }
-            )
-            return changePresentation(db, id, revision, change, session)
-          })
+              for (const [key, mediaId] of selected) {
+                const item = media.get(mediaId)
+                const field = entry.definition.settings.fields[key]
+                if (
+                  !item?.key ||
+                  field?.kind !== "image" ||
+                  !imageAssetFits(field, item)
+                )
+                  return "invalid" as const
+              }
+              // Touch referenced rows so a concurrent deletion must retry its reference check.
+              await mediaRecords(db).updateMany(
+                { _id: { $in: ids }, state: "ready" },
+                {
+                  $inc: { referenceRevision: 1 },
+                },
+                { session }
+              )
+              return changePresentation(db, id, revision, change, session)
+            },
+            { readPreference: "primary" }
+          )
         )
   if (changed === "invalid") return "invalid"
   if (!changed) return "conflict"

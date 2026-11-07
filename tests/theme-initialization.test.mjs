@@ -1,8 +1,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { readFile, writeFile, unlink, mkdir } from "node:fs/promises"
 import { randomUUID } from "node:crypto"
-import { parseEnv, promisify } from "node:util"
+import { promisify } from "node:util"
 import { execFile } from "node:child_process"
 import { createRequire } from "node:module"
 import { pathToFileURL } from "node:url"
@@ -13,8 +12,11 @@ const load = (id) => import(pathToFileURL(require.resolve(id)).href)
 const run = promisify(execFile)
 
 test("completed installations can initialize missing presentation and safely retry after cache failure", async () => {
-  const env = parseEnv(
-    await readFile(new URL("../apps/admin/.env.local", import.meta.url), "utf8")
+  const uri = process.env.MONGODB_TEST_URI
+  assert.match(
+    uri ?? "",
+    /^mongodb:\/\/(?:localhost|127\.0\.0\.1):\d+\/$/,
+    "Use a local MONGODB_TEST_URI from the development environment"
   )
   const { getDatabase } = await load("@workspace/database/server")
   const { readPresentation, activatePresentation } = await load(
@@ -28,27 +30,29 @@ test("completed installations can initialize missing presentation and safely ret
   )
   const id = randomUUID().replaceAll("-", "")
   const name = `storeapp_theme_test_${id}`
-  const file = new URL(`../.local/theme-init-test-${id}.env`, import.meta.url)
   const { client, db } = getDatabase({
-    uri: env.MONGODB_TEST_URI || env.MONGODB_URI,
+    uri,
     name,
   })
-  await mkdir(new URL("../.local/", import.meta.url), { recursive: true })
-  await writeFile(
-    file,
-    `NODE_ENV=production\nMONGODB_URI=${JSON.stringify(env.MONGODB_TEST_URI || env.MONGODB_URI)}\nMONGODB_DATABASE=${name}\n`
-  )
   async function initialize() {
     try {
       await run(
         process.execPath,
-        [
-          "--conditions=react-server",
-          "scripts/initialize-themes.mjs",
-          "--env-file",
-          `.local/theme-init-test-${id}.env`,
-        ],
-        { cwd: new URL("../", import.meta.url), timeout: 30000 }
+        ["--conditions=react-server", "scripts/initialize-themes.mjs"],
+        {
+          cwd: new URL("../", import.meta.url),
+          timeout: 30000,
+          // Keep the child local and deliberately leave its cache target unset.
+          env: {
+            ...process.env,
+            NODE_ENV: "development",
+            MONGODB_URI: uri,
+            MONGODB_DATABASE: name,
+            STOREFRONT_URL: "",
+            THEME_REVALIDATION_SECRET: "",
+            THEME_REVALIDATION_TIMEOUT_MS: "",
+          },
+        }
       )
       assert.fail("Missing cache target must report a pending refresh")
     } catch (error) {
@@ -86,6 +90,5 @@ test("completed installations can initialize missing presentation and safely ret
   } finally {
     await db.dropDatabase()
     await client.close()
-    await unlink(file)
   }
 })

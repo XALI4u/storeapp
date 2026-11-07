@@ -26,6 +26,40 @@ import {
   siteFixture,
 } from "./fixtures/theme-v3.mjs"
 
+test("category bindings validate their source-specific arguments and resource requirements", () => {
+  const definition = definitionFixture()
+  definition.pages.home.bindings.category = { source: "category", params: {} }
+  definition.pages.home.bindings.children = {
+    source: "category-list",
+    params: { parent: "current", pageId: "home", cursorQuery: "after" },
+  }
+  assert.equal(validateThemeDefinition(definition), definition)
+  const requirements = {
+    ...siteFixture(),
+    availableSources: [
+      ...siteFixture().availableSources,
+      "category",
+      "category-list",
+    ],
+    resources: { home: "category" },
+  }
+  assert.equal(
+    validateThemeForSite(definition, requirements, defaultSettings(definition))
+      .ok,
+    true
+  )
+  assert.equal(
+    validateThemeForSite(
+      definition,
+      { ...requirements, resources: {} },
+      defaultSettings(definition)
+    ).ok,
+    false
+  )
+  definition.pages.home.bindings.children.params.filter = { $where: "bad" }
+  assert.throws(() => validateThemeDefinition(definition), ThemeValidationError)
+})
+
 test("v3 definitions, settings and implementations keep authored values", () => {
   const definition = definitionFixture()
   assert.equal(defineTheme(definition), definition)

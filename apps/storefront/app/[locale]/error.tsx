@@ -1,7 +1,7 @@
 "use client"
 import { useTranslations } from "@workspace/i18n"
 import { Button } from "@workspace/ui/components/button"
-export default function ErrorPage({ reset }: { reset: () => void }) {
+export default function ErrorPage({ retry }: { retry: () => void }) {
   const t = useTranslations("Store")
   return (
     <main
@@ -9,7 +9,7 @@ export default function ErrorPage({ reset }: { reset: () => void }) {
       role="alert"
     >
       <p>{t("unavailable")}</p>
-      <Button onClick={reset}>{t("retry")}</Button>
+      <Button onClick={retry}>{t("retry")}</Button>
     </main>
   )
 }

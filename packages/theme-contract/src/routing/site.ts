@@ -25,7 +25,7 @@ function validatePatternObject(
   keys(
     pattern,
     route ? ["path", "indexing"] : ["path"],
-    ["localizedPaths"],
+    route ? ["localizedPaths", "resource"] : ["localizedPaths"],
     path
   )
   const base = parsePattern(pattern.path, `${path}.path`)
@@ -54,6 +54,16 @@ function validatePatternObject(
     }
   if (route && pattern.indexing !== "index" && pattern.indexing !== "noindex")
     fail("INVALID_INDEXING", `${path}.indexing`)
+  if (route && pattern.resource !== undefined) {
+    const resource = record(pattern.resource, `${path}.resource`)
+    keys(resource, ["source", "param"], [], `${path}.resource`)
+    if (
+      resource.source !== "category" ||
+      names.length !== 1 ||
+      resource.param !== names[0]
+    )
+      fail("INVALID_ROUTE_RESOURCE", `${path}.resource`)
+  }
 }
 
 export function validateSiteDefinition(value: unknown): SiteDefinition {

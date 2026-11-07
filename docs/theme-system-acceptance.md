@@ -10,7 +10,7 @@
 | عزل جلستين ولغتين، الحساب المجهول، تجديد الجلسة مع إخفاء القائمة، والخروج    | `tests/theme-session-isolation.mjs --admin` داخل نسخة اختبار مستقلة                                                                      |
 | حفظ غير النشط، التعارض والنموذج القديم، فشل الإبطال وإعادته والإقرار المتأخر | مشغل عزل الجلسات نفسه؛ يستعمل خدمات التعديل ونقطة الإبطال الفعلية                                                                        |
 | رفض القيم والخطوط والقدرات أو الصفحات المفقودة وتوافق v2                     | `test:themes:contracts` و`test:themes` و`test:upstream`                                                                                  |
-| الصور المخالفة والرفع المتزامن وpending والاسترداد بعد فشل DB والنشر والحذف  | `test:media` مع `STOREAPP_MEDIA_R2_ENV=apps/admin/.env.local`؛ قاعدة اختبار ومفاتيح مستقلة وتنظيف في النهاية                             |
+| الصور المخالفة وحدودها، ونقل الملفات وأخطاء النقل والإلغاء                   | `pnpm test:media` و`pnpm --filter @workspace/storage test`؛ فك صور وخادم S3 محلي دون مخزن حي                                             |
 | المولّد والسجل الغائب والتزامن وملكية الفورك بعد دمج تحديث                   | `test:themes:authoring` و`test:upstream`؛ تشمل قراءة الكتالوج المولد وتحميل العقدين وفحص توافق الموقع                                    |
 | التوليد المسبق وmetadata وCSS والموارد                                       | بناء الإنتاج في مشغلي HTTP والعزل؛ `check-storefront-prerender.mjs` وفحص موارد العميل الموضح أدناه                                       |
 
@@ -30,26 +30,20 @@ pnpm lint
 
 لتجربة التأليف والإنتاج المعزولة اتبع [دليل المؤلف](theme-authoring.md). تغطي التجربة الآن المعاملات العادية وUnicode وpercent تلقائياً. يفك محول صفحة العرض الترميز مرة واحدة؛ ويكمل Proxy توجيه URL ذي بادئة اللغة عندما يكون مقصد next-intl هو URL نفسه، مع إبقاء ترويساته وكوكيزه. لا حاجة لإعادة كتابة الرابط إلى نفسه. المرجع المثبت: Next.js 16.4.3، `next/dist/server/web/spec-extension/response.js` و`next/dist/shared/lib/router/utils/get-dynamic-param.js`؛ [واجهة NextResponse الرسمية](https://nextjs.org/docs/app/api-reference/functions/next-response).
 
-لإنشاء نسخة اختبار عزل الجلسات من التغييرات الحالية دون تغيير ملفات التطبيق:
+لتشغيل قبول التأليف وعزل الجلسات محلياً:
 
 ```powershell
-$sessionWorkspace = node tests/theme-authoring-http.mjs --prepare --copy-dependencies --session-isolation
-Push-Location -LiteralPath $sessionWorkspace
-try {
-  node --conditions=react-server tests/theme-session-isolation.mjs --admin
-} finally {
-  Pop-Location
-}
+pnpm test:themes:isolated
 ```
 
-خيار نسخ الاعتماديات يحافظ على وصلات workspace داخل النسخة المعزولة. لا تثبت أو تحدث الحزم في هذه النسخة. يلزم MongoDB replica set المحلي نفسه؛ ينشئ المشغل قاعدة عشوائية خاصة به ويغلق خوادمه ويحذف قاعدته في النهاية. لا يقرأ أسرار R2 ولا يفتح متصفحاً. أبقِ الاختبارات التي تبني التطبيقين متتابعة عند محدودية الذاكرة.
+ينفذ المشغّل البناء وHTTP بالتتابع في نسخ مؤقتة، ويغلق الخوادم ويحذف قواعد الاختبار والنسخ بعد الانتهاء أو الفشل. يحتاج replica set المحلي، ولا يقرأ أسرار الإنتاج أو R2 ولا يفتح متصفحاً.
 
 ## موارد العميل والخطوط
 
-بعد بناء تجربة التأليف، نفّذ من جذر المشروع مع مسار ناتج النسخة المؤقتة:
+لفحص ناتج بناء محلي قائم، نفّذ من جذر المشروع مع مساره وعلامة من تنفيذ التخطيط الخادمي:
 
 ```powershell
-node scripts/check-theme-client-artifacts.mjs <workspace>/apps/storefront/.next data-story-layout
+node scripts/check-theme-client-artifacts.mjs <local-build-output> <server-layout-marker>
 ```
 
 يتحقق الأمر من غياب علامة تنفيذ التخطيط الخادمي عن JavaScript المنشور للعميل، ويحصي JavaScript وCSS والخطوط وحجمها وحجم gzip. هذه مجموع موارد البناء المتاحة؛ ليست حجم التنزيل لزيارة صفحة، ولا ميزانية أداء معتمدة. تحقق CSS في مشغل التأليف يثبت وجود مورد الصفحة المتداخلة في المتجر وغيابه عن الإدارة. اختيار خطوط Canvas يستهلك الخطوط المجهزة في البناء؛ لا يُنزّل خط جديد بناءً على نص يدخله التاجر.

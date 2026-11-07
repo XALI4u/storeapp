@@ -41,12 +41,18 @@ importers:
       '@workspace/auth':
         specifier: workspace:*
         version: link:../../packages/auth
+      '@workspace/catalog':
+        specifier: workspace:*
+        version: link:../../packages/catalog
       '@workspace/database':
         specifier: workspace:*
         version: link:../../packages/database
       '@workspace/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
+      '@workspace/revalidation':
+        specifier: workspace:*
+        version: link:../../packages/revalidation
       '@workspace/storage':
         specifier: workspace:*
         version: link:../../packages/storage
@@ -120,12 +126,18 @@ importers:
       '@workspace/auth':
         specifier: workspace:*
         version: link:../../packages/auth
+      '@workspace/catalog':
+        specifier: workspace:*
+        version: link:../../packages/catalog
       '@workspace/database':
         specifier: workspace:*
         version: link:../../packages/database
       '@workspace/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
+      '@workspace/revalidation':
+        specifier: workspace:*
+        version: link:../../packages/revalidation
       '@workspace/seo':
         specifier: workspace:*
         version: link:../../packages/seo
@@ -225,6 +237,31 @@ importers:
         specifier: ^5
         version: 5.9.3
 
+  packages/catalog:
+    dependencies:
+      '@workspace/auth':
+        specifier: workspace:*
+        version: link:../auth
+      '@workspace/database':
+        specifier: workspace:*
+        version: link:../database
+      mongodb:
+        specifier: 7.8.0
+        version: 7.8.0(socks@2.8.10)
+      server-only:
+        specifier: 0.0.1
+        version: 0.0.1
+    devDependencies:
+      '@types/node':
+        specifier: ^20
+        version: 20.19.43
+      '@workspace/typescript-config':
+        specifier: workspace:*
+        version: link:../typescript-config
+      typescript:
+        specifier: ^5
+        version: 5.9.3
+
   packages/database:
     dependencies:
       '@workspace/theme-contract':
@@ -305,6 +342,22 @@ importers:
         specifier: ^5
         version: 5.9.3
 
+  packages/revalidation:
+    dependencies:
+      server-only:
+        specifier: 0.0.1
+        version: 0.0.1
+    devDependencies:
+      '@types/node':
+        specifier: ^20
+        version: 20.19.43
+      '@workspace/typescript-config':
+        specifier: workspace:*
+        version: link:../typescript-config
+      typescript:
+        specifier: ^5
+        version: 5.9.3
+
   packages/seo:
     devDependencies:
       '@workspace/typescript-config':
@@ -354,6 +407,9 @@ importers:
       '@workspace/custom-themes':
         specifier: workspace:*
         version: link:../../themes
+      '@workspace/revalidation':
+        specifier: workspace:*
+        version: link:../revalidation
       '@workspace/theme-contract':
         specifier: workspace:*
         version: link:../theme-contract

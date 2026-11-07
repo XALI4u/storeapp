@@ -5,6 +5,7 @@ export const routes = {
   dashboard: "/",
   themes: "/themes",
   media: "/media",
+  categories: "/categories",
   users: "/users",
   apiKeys: "/api-keys",
   account: "/account",

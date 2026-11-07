@@ -168,7 +168,23 @@ export function validateThemeDefinition(value: unknown): ThemeDefinition {
       const entryPath = `${path}.${key}`
       const binding = record(raw, entryPath)
       keys(binding, ["source", "params"], [], entryPath)
-      if (binding.source !== "store-profile")
+      if (binding.source === "category-list") {
+        const params = record(binding.params, `${entryPath}.params`)
+        keys(
+          params,
+          ["parent", "pageId"],
+          ["cursorQuery"],
+          `${entryPath}.params`
+        )
+        if (params.parent !== "root" && params.parent !== "current")
+          fail("INVALID_CATEGORY_PARENT", entryPath)
+        if (params.pageId !== null)
+          id(params.pageId, `${entryPath}.params.pageId`)
+        if (params.cursorQuery !== undefined)
+          id(params.cursorQuery, `${entryPath}.params.cursorQuery`)
+        continue
+      }
+      if (binding.source !== "store-profile" && binding.source !== "category")
         fail("UNKNOWN_PUBLIC_SOURCE", entryPath)
       keys(
         record(binding.params, `${entryPath}.params`),
@@ -250,7 +266,12 @@ export function validateThemeDefinition(value: unknown): ThemeDefinition {
       } else if (source.kind === "data") {
         keys(source, ["kind", "binding", "field"], [], sourcePath)
         id(source.binding, `${sourcePath}.binding`)
-        if (!Object.hasOwn(sources, source.binding) || source.field !== "name")
+        if (
+          !Object.hasOwn(sources, source.binding) ||
+          source.field !== "name" ||
+          record(sources[source.binding as string], sourcePath).source ===
+            "category-list"
+        )
           fail("INVALID_METADATA_SOURCE", sourcePath)
       } else fail("INVALID_METADATA_SOURCE", sourcePath)
     }

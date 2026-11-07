@@ -31,10 +31,9 @@ const { storage, close } = createR2Storage(process.env)
 ```powershell
 pnpm --filter @workspace/storage typecheck
 pnpm --filter @workspace/storage test
-pnpm --filter @workspace/storage test:r2 -- ../../apps/admin/.env.local
 ```
 
-يتطلب مشغل الاختبارات Node.js 22.18+ لقراءة ملفات TypeScript مباشرة. الاختبار المحلي يشغّل SDK الحقيقي أمام خادم S3 محلي ويغطي أخطاء النقل والإلغاء. الاختبار الحي يقرأ إعدادات التطوير من `.env.local` في الإدارة ويكتب كائناً بمفتاح عشوائي داخل `_storeapp-integration/`. يتحقق من القراءة والخصائص والفقد والحذف المتكرر، ثم ينظف كائن الاختبار. اترك ملف الإعداد خارج Git.
+يتطلب مشغل الاختبارات Node.js 22.18+ لقراءة ملفات TypeScript مباشرة. الاختبار يشغّل SDK الحقيقي أمام خادم S3 محلي ويغطي القراءة والكتابة والحذف وأخطاء النقل والإلغاء. لا يقرأ أسرار R2 ولا يتصل بمخزن حي.
 
 المراجع: [توافق واجهة S3 في R2](https://developers.cloudflare.com/r2/api/s3/api/)، [اعتمادات وواجهات R2](https://developers.cloudflare.com/r2/api/tokens/)، [AWS SDK مع R2](https://developers.cloudflare.com/r2/examples/aws/aws-sdk-js-v3/)، [الوصول العام](https://developers.cloudflare.com/r2/buckets/public-buckets/).
 

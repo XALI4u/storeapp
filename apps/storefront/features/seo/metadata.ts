@@ -14,6 +14,9 @@ import { getSeoConfig } from "@/server/seo-config"
 import { getRegisteredTheme } from "@workspace/themes/catalog"
 import { metadataText, publicBindings } from "../pages/view-data"
 import { createSeoUrls } from "./urls"
+import { CATEGORY_CACHE_TAG } from "@workspace/catalog/categories"
+import { pageResource, resourceLanguageParams } from "../pages/resources"
+import { publicQueries, type PageSearchParams } from "../pages/public-data"
 
 function seoUrls(config: ReturnType<typeof getSeoConfig>) {
   return createSeoUrls(site, config.origin, (locale, href) => {
@@ -25,13 +28,35 @@ function seoUrls(config: ReturnType<typeof getSeoConfig>) {
 export async function pageMetadata(
   pageId: string,
   locale: Locale,
-  params: Readonly<Record<string, string>>
+  params: Readonly<Record<string, string>>,
+  searchParams?: PageSearchParams
 ): Promise<Metadata> {
+  const presentation = await getStorePresentation()
+  // Resolve absence before touching URL data, matching the page's notFound path.
+  const resource =
+    presentation.status === "ready"
+      ? await pageResource(pageId, locale, params)
+      : null
+  let paginated = false
+  if (presentation.status === "ready" && presentation.kind === "defined") {
+    const entry = getRegisteredTheme(presentation.themeId)
+    if (entry.kind !== "defined") throw new Error("THEME_SNAPSHOT_MISMATCH")
+    const page = entry.definition.pages[pageId]
+    if (page)
+      paginated = Object.values(
+        await publicQueries(
+          [page.bindings, entry.definition.layouts[page.layoutId]!.bindings],
+          searchParams
+        )
+      ).some(Boolean)
+  }
   return cachedPageMetadata(
     pageId,
     locale,
     params,
-    await getStorePresentation()
+    presentation,
+    paginated,
+    resource
   )
 }
 
@@ -39,10 +64,13 @@ async function cachedPageMetadata(
   pageId: string,
   locale: Locale,
   params: Readonly<Record<string, string>>,
-  presentation: Awaited<ReturnType<typeof getStorePresentation>>
+  presentation: Awaited<ReturnType<typeof getStorePresentation>>,
+  paginated: boolean,
+  resource: Awaited<ReturnType<typeof pageResource>>
 ): Promise<Metadata> {
   "use cache"
-  cacheLife("max")
+  if (site.definition.routes[pageId]?.resource) cacheLife("minutes")
+  else cacheLife("max")
   cacheTag(THEME_CACHE_TAG)
   const config = getSeoConfig()
   if (
@@ -63,6 +91,35 @@ async function cachedPageMetadata(
       robots: { index: false, follow: false },
     }
   }
+  if (resource) {
+    cacheTag(CATEGORY_CACHE_TAG)
+    const index =
+      site.definition.routes[pageId]!.indexing === "index" && !paginated
+    return pageSeo(
+      {
+        title: resource.seoTitle || resource.name,
+        description:
+          resource.seoDescription || resource.description || undefined,
+        index,
+        image: resource.image
+          ? {
+              url: resource.image.src,
+              width: resource.image.width,
+              height: resource.image.height,
+            }
+          : undefined,
+      },
+      config.index,
+      index && config.index
+        ? seoUrls(config).alternates(
+            pageId,
+            locale,
+            params,
+            resourceLanguageParams(pageId, resource)
+          )
+        : undefined
+    )
+  }
   let title: string
   let description: string | undefined
   let image: { url: string; width: number; height: number } | undefined
@@ -71,7 +128,19 @@ async function cachedPageMetadata(
     if (entry.kind !== "defined") throw new Error("THEME_SNAPSHOT_MISMATCH")
     const page = entry.definition.pages[pageId]
     if (!page) throw new Error(`THEME_PAGE_NOT_IMPLEMENTED: ${pageId}`)
-    const data = publicBindings(page.bindings, presentation.store)
+    const metadataBindings = new Set(
+      [page.metadata.title, page.metadata.description].flatMap((source) =>
+        source.kind === "data" ? [source.binding] : []
+      )
+    )
+    const data = publicBindings(
+      Object.fromEntries(
+        Object.entries(page.bindings).filter(([key]) =>
+          metadataBindings.has(key)
+        )
+      ),
+      presentation.store
+    )
     const messages = entry.definition.messages[locale]!.strings
     title = metadataText(page.metadata.title, messages, data)
     description = metadataText(page.metadata.description, messages, data)
@@ -93,7 +162,8 @@ async function cachedPageMetadata(
   } else {
     throw new Error(`THEME_PAGE_NOT_IMPLEMENTED: ${pageId}`)
   }
-  const index = site.definition.routes[pageId]!.indexing === "index"
+  const index =
+    site.definition.routes[pageId]!.indexing === "index" && !paginated
   return pageSeo(
     { title, description, image, index },
     config.index,

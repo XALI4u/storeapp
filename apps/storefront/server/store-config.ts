@@ -1,11 +1,8 @@
 import "server-only"
-import { validateDatabaseConfig } from "@workspace/database/config"
-import { readRevalidationSecret } from "@workspace/themes/revalidation"
+import { readDatabaseConfig } from "@workspace/database/config"
+import { readRevalidationSecret } from "@workspace/revalidation/server"
 export function getStoreDatabaseConfig() {
-  return validateDatabaseConfig({
-    uri: process.env.MONGODB_URI ?? "",
-    name: process.env.MONGODB_DATABASE ?? "",
-  })
+  return readDatabaseConfig(process.env)
 }
 export function getRevalidationSecret() {
   return readRevalidationSecret(process.env)

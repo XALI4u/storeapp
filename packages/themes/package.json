@@ -15,6 +15,7 @@
     "typecheck": "node ../../scripts/themes.mjs sync && tsc --noEmit"
   },
   "dependencies": {
+    "@workspace/revalidation": "workspace:*",
     "@workspace/theme-contract": "workspace:*",
     "react": "19.3.1",
     "server-only": "0.0.1",

@@ -30,7 +30,7 @@ export async function readStoreProfile(db: Db) {
     .collection(INSTALLATION_COLLECTION)
     .findOne(
       { key: INSTALLATION_KEY, status: "complete" },
-      { projection: { storeName: 1 } }
+      { projection: { _id: 0, storeName: 1 } }
     )
   if (!store) throw new StoreNotReadyError("installation")
   if (typeof store.storeName !== "string" || !store.storeName.trim())
@@ -41,7 +41,18 @@ export async function readStoreProfile(db: Db) {
 export async function readPresentation(db: Db, session?: ClientSession) {
   const data = await db
     .collection<Presentation>(PRESENTATION_COLLECTION)
-    .findOne({ _id: INSTALLATION_KEY }, { session })
+    .findOne(
+      { _id: INSTALLATION_KEY },
+      {
+        session,
+        projection: {
+          activeTheme: 1,
+          settings: 1,
+          revision: 1,
+          revalidationPending: 1,
+        },
+      }
+    )
   if (!data) throw new StoreNotReadyError("theme")
   if (
     typeof data.activeTheme !== "string" ||

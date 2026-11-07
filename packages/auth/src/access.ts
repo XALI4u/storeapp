@@ -9,6 +9,10 @@ export const CAPABILITIES = {
   grantsWrite: "grants:write",
   keysIssue: "api-keys:issue",
   keysRevoke: "api-keys:revoke",
+  categoriesRead: "categories:read",
+  categoriesWrite: "categories:write",
+  categoriesPublish: "categories:publish",
+  categoriesDelete: "categories:delete",
 } as const
 export type Capability = (typeof CAPABILITIES)[keyof typeof CAPABILITIES]
 export const OWNER_CAPABILITIES: Capability[] = Object.values(CAPABILITIES)

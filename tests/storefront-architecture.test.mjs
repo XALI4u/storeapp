@@ -3,7 +3,44 @@ import test from "node:test"
 import { readFile, readdir } from "node:fs/promises"
 import { createRequire } from "node:module"
 import path from "node:path"
+import vm from "node:vm"
+import { readDatabaseConfig } from "../packages/database/src/config.ts"
 const ts = createRequire(import.meta.url)("typescript")
+
+test("storefront data reads preserve the shared database connection budgets", async () => {
+  const env = {
+    MONGODB_URI: "mongodb://localhost:27017/",
+    MONGODB_DATABASE: "config_fixture",
+    MONGODB_MAX_POOL_SIZE: "4",
+    MONGODB_MAX_CONNECTING: "2",
+    MONGODB_MAX_IDLE_TIME_MS: "5000",
+    MONGODB_CONNECT_TIMEOUT_MS: "1000",
+  }
+  const modules = {
+    "server-only": {},
+    "@workspace/database/config": { readDatabaseConfig },
+    "@workspace/revalidation/server": {},
+  }
+  const context = {
+    exports: {},
+    process: { env },
+    require: (name) => {
+      assert.ok(Object.hasOwn(modules, name), name)
+      return modules[name]
+    },
+  }
+  vm.runInNewContext(
+    ts.transpileModule(
+      await readFile("apps/storefront/server/store-config.ts", "utf8"),
+      { compilerOptions: { module: ts.ModuleKind.CommonJS } }
+    ).outputText,
+    context
+  )
+  assert.deepEqual(
+    context.exports.getStoreDatabaseConfig(),
+    readDatabaseConfig(env)
+  )
+})
 
 async function modules(folder) {
   return (await readdir(folder, { recursive: true }))

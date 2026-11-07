@@ -6,10 +6,13 @@ import { resolvePage, type SitePageProps } from "@/features/pages/resolve"
 import { SiteScreen } from "@/features/pages/screen"
 import { pageMetadata } from "@/features/seo/metadata"
 
-export async function generateMetadata({ params }: SitePageProps) {
+export async function generateMetadata({
+  params,
+  searchParams,
+}: SitePageProps) {
   const match = await resolvePage(params)
   if (match.kind === "redirect") return { robots: { index: false } }
-  return pageMetadata(match.pageId, match.locale, match.params)
+  return pageMetadata(match.pageId, match.locale, match.params, searchParams)
 }
 
 export function generateStaticParams({
@@ -50,6 +53,7 @@ async function ResolvedPage({ params, searchParams }: SitePageProps) {
       pageId={match.pageId}
       locale={match.locale}
       params={match.params}
+      searchParams={searchParams}
     />
   )
 }

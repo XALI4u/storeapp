@@ -48,7 +48,10 @@ export async function readReadyMedia(
 ) {
   if (ids.length === 0) return []
   return mediaRecords(db)
-    .find({ _id: { $in: [...ids] }, state: "ready" }, { session })
+    .find<Pick<MediaRecord, "_id" | "key" | "width" | "height">>(
+      { _id: { $in: [...ids] }, state: "ready" },
+      { session, projection: { _id: 1, key: 1, width: 1, height: 1 } }
+    )
     .toArray()
 }
 

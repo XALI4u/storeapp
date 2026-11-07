@@ -116,6 +116,49 @@ export function StoryLayout({
 
 ## البيانات والخصائص والموارد
 
+### التصنيفات وروابط المورد
+
+خدمة التصنيفات مشتركة بين الإدارة والمتجر. لإتاحة صفحة تصنيف، يضيف المطور وصف المورد إلى مسار يملكه في `themes/site.ts`؛ الكور لا ينشئ هذا الملف أو يعدله تلقائياً. مثال إضافة داخل `routes` القائمة، مع حرية اختيار النمط واسم المعامل:
+
+```ts
+category: {
+  path: "/browse/:handle",
+  localizedPaths: { ar: "/تصفح/:handle" },
+  indexing: "index",
+  resource: { source: "category", param: "handle" },
+}
+```
+
+يدعم `canvas` الرسمي renderer اسمه `category`. الثيم الخاص يضيف renderer للمعرف المنشور الذي اختاره مطوره؛ التفعيل يرفض الثيم الذي لا يخدم الصفحة. وجود renderer في الثيم لا ينشر مساراً من تلقاء نفسه. لا تحتاج إضافة ملف مسار في تطبيق storefront.
+
+مصادر البيانات المعلنة في `PageDefinition.bindings`:
+
+```ts
+bindings: {
+  category: { source: "category", params: {} },
+  children: {
+    source: "category-list",
+    params: { parent: "current", pageId: "category", cursorQuery: "after" },
+  },
+}
+```
+
+- `category` يحل المورد من وصف الموقع، لا من اسم ثابت مثل slug أو من الثيم. النتيجة `id/name/slug/description/image/target`، دون حقول التدقيق أو مفاتيح التخزين.
+- `category-list` يرجع `items` و`next`. `parent: "root"` للقائمة الرئيسية على أي صفحة؛ `current` لأبناء المورد الحالي فقط. `pageId` يحدد صفحة المورد التي تستهدفها روابط البطاقات؛ `null` يطلب عرضاً بلا روابط. يتحقق التفعيل من وجود الصفحة ووصف موردها.
+- `cursorQuery` اختياري، ويحدد مفتاح query للصفحات التالية. عندما يغيب، ترجع الدفعة الأولى فقط. يطبع الكور المؤشر ويتحقق منه، ولا يمرر query عشوائياً إلى MongoDB أو مفتاح الكاش. حد الصفحة من عقد catalog، وليس مرشحاً حراً من الثيم.
+- لكل بطاقة `image` محلولة أو `null` و`target` صالح لـ`PageLink` أو `null` إذا لم ينشر الموقع رابطاً صالحاً لها. استعمل `<PageLink {...item.target}>` عند وجوده؛ لا تركب URLs بنفسك.
+- يوجد `PageLocaleSwitcher` في `@workspace/theme-contract/navigation` كتحكم مضيف يمكن وضعه في أي مكان. ويمكن استعمال `usePageTranslations` لبناء تحكم خاص حول معاملات الترجمات الفعلية. تبقى اللغة ذات الترجمة المفقودة غير متاحة؛ لا نسخ slug ولا تحويل إلى الرئيسية. تبديل اللغة يحفظ query المكرر وhash.
+
+العنوان والوصف وOG للتصنيف ينتجها الكور من محتواه: حقلا SEO الاختياريان، ثم الاسم/الوصف المعلنان عند فراغهما. canonical وhreflang يستعملان وصف المورد نفسه والترجمات المرئية فعلياً، بما فيها رؤية الأسلاف. المسودات والفروع المخفية لا تدخل العرض أو sitemap. صفحات المؤشر اللاحقة `noindex` وفق سياسة هذا المصدر؛ لا تُنشأ لها canonical أو alternates تخمينية.
+
+خريطة الصفحات الثابتة تبقى في `/sitemap.xml`. خرائط التصنيفات تحت `/sitemaps/categories/sitemap/<id>.xml`، يكتشفها `/robots.txt` وتُقسم حسب حد 50,000 URL مع احتساب اللغات والمسارات. الاستعلامات محدودة الدفعة وتقرأ حقول الروابط والتوقيت فقط. مساحة `/sitemaps` تقنية محجوزة وليست مسار صفحة ثيم.
+
+الكور يملك كاش التصنيفات والنتائج السلبية ووسم `store:categories`؛ يستخدم profile `minutes` في Next 16.4.3 مع إبطال فوري بعد الحفظ. الإبطال مستقل عن اختيار الثيم. عند تعذر الاتصال بعد commit تظهر في الإدارة حالة محفوظة تنتظر تحديث المتجر، مع إعادة محاولة لا تكرر الكتابة. مفاتيح الاتصال القائمة `THEME_REVALIDATION_*` ما زالت عقد النشر للموصل المشترك؛ لا إعدادات أسرار جديدة لهذه المرحلة.
+
+تفاصيل التنفيذ وحالة التحقق في [قائمة التصنيفات](category-system-tasks.md).
+
+### بيانات العرض المشتركة
+
 - الصفحة تحصل على DTO من `bindings`، و`store` و`locale/direction` و`settings` و`messages` و`params` و`images`. البيانات ليست استعلامات MongoDB أو جلسات خاماً.
 - `slots` عناصر React يجهزها الكور داخل حدود الانتظار والطلب. ضعها كما هي؛ لا تفحص محتواها أو تنسخ خدماتها. مصادر الهوية الحالية: `customer-menu` و`customer-login` و`customer-register` و`customer-account`.
 - `accent` يضبط `--theme-accent` تحت هوية الثيم. `show-menu` يتحكم في القائمة الاختيارية فقط؛ تجديد الجلسة يبقى مسؤولية الكور. قوالب `classic/studio` الأصلية تحتفظ بحقل `accent` وحده لقبول قيمها المحفوظة سابقاً؛ المولّد يضيف خيار القائمة إلى النسخة الجديدة.
@@ -144,19 +187,10 @@ pnpm build
 ينفذ الاختبار مثال الصفحة السابقة مع ثيمين ولغتين وخصائص محفوظة، ويبني الإدارة والمتجر ويختبر الروابط وmetadata وCSS والتوليد المسبق واكتشاف الثيمين في الإدارة. يستخدم MongoDB replica set محلياً وقاعدة عشوائية مستقلة، ويغلق خوادمه ويحذف قاعدته في النهاية. لا يفتح متصفحاً ولا يقرأ أسرار البيئة المحلية ولا يستخدم R2.
 
 ```powershell
-$authoringWorkspace = node tests/theme-authoring-http.mjs --prepare
-Push-Location -LiteralPath $authoringWorkspace
-try {
-  pnpm install --offline --frozen-lockfile --ignore-scripts
-  node --conditions=react-server tests/theme-authoring-http.mjs
-} finally {
-  Pop-Location
-}
+pnpm test:themes:isolated
 ```
 
-`--prepare` ينسخ مساحة العمل بما فيها التغييرات غير الملتزمة، ويستبعد الأسرار والسجلات وملفات البناء والاعتماديات. يحتاج مخزن pnpm المحلي الكامل عند استعمال `--offline`. إذا كانت الاعتماديات مثبتة محلياً وتعذر تجهيز المخزن أو تنزيل الحزم، استعمل `--prepare --copy-dependencies` بدلاً من `--prepare` وتجاوز أمر `pnpm install`. يعيد هذا الخيار بناء وصلات الحزم داخل النسخة المؤقتة وينسخ الملفات (أو يربطها على القرص نفسه). لا تشغّل تثبيتاً أو تحديثاً للحزم داخل نسخة أُنشئت بهذا الخيار.
-
-تبقى النسخة المؤقتة لفحص ناتج البناء ويمكن حذف مسارها المحدد بعد المراجعة. يرفض الاختبار العمل خارج مجلد النظام المؤقت ذي الاسم المخصص. إذا كان لديك `site.ts` أو ثيمان باسمَي الاختبار في نسختك، استخدم نسخة اختبار خالية منهما؛ الاختبار يرفض الاستبدال.
+يشغّل الأمر تجربتي التأليف وعزل الجلسات بالتتابع، ويعيد استعمال الاعتماديات المثبتة داخل نسخ مؤقتة مستقلة، ثم يحذفها حتى عند فشل الاختبار. لا تثبّت أو تحدّث الحزم داخل هذه النسخ. دليل الأوامر في [README](../README.md#tests).
 
 مرجع الاستيرادات: دليل Next.js **16.4.3** المثبت `apps/storefront/node_modules/next/dist/docs/01-app/01-getting-started/05-server-and-client-components.md`. مرجع CSS: [اكتشاف مصادر Tailwind v4.3](https://tailwindcss.com/docs/detecting-classes-in-source-files). إعداد المصادر المشتركة يتبع [allowImportingTsExtensions](https://www.typescriptlang.org/tsconfig/allowImportingTsExtensions.html) مع `noEmit` في TypeScript **5.9.3**. نتائج القبول الفعلية في [قائمة المهام](theme-system-tasks.md).
 

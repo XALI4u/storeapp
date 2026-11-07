@@ -12,11 +12,13 @@
 العقد الحالي يوفر هوية المتجر والمحتوى العام؛ المنتجات والسلة والشراء لا تملك
 عقوداً منفذة بعد. لهذا لا يحتوي الثيم منتجات أو أسعاراً أو أزرار شراء وهمية.
 
-Edit layout.ts, pages/ and components/. theme.tsx composes them. Contract: @workspace/theme-contract.
-Core owns header, main, skip link, cache and request slots. layout.ts defines Tailwind classes for these regions; Home receives only public store/content.
-manifest.ts owns the identifier, translated metadata and default accent setting. Keep id equal to this directory name.
+العقد الحالي `@workspace/theme-contract/definition`. يعلن manifest.ts الصفحات ومصادر البيانات والإعدادات؛ يركب theme.tsx التخطيط والصفحات. بقي إعداد accent نفسه لقبول اللون المحفوظ.
+
+تعرض الرئيسية التصنيفات الرئيسية المنشورة، وصفحة category تعرض الوصف والصورة والأبناء. يملك themes/site.ts المسارات: `/ar/تصفح/:handle` و`/en/browse/:handle`. تستعمل الروابط PageLink والترجمات الفعلية؛ البيانات وSEO والكاش والجلسات ملك الكور. لا تعرض الترجمة المفقودة أو فرعاً أخفي أحد أسلافه.
+
+layout.ts يملك كلاسات الغلاف والترويسة؛ خصائص main ورابط التجاوز في تعريف التخطيط في manifest.ts. يحتفظ الكور بعنصر main واللغة وحدود الطلب، ويستهلك الثيم عناصر الجلسة الجاهزة.
 styles.css is imported automatically. Scope custom CSS under [data-store-theme="tweeq"] or use CSS Modules. Use complete Tailwind classes.
 Do not import storefront internals, DB, auth, next/headers or runtime APIs. Core owns data fetching and cache. Interactive client components belong under components/, not page entries. Build/dev checks these boundaries. Consume public page DTOs only.
 Run pnpm themes:sync, pnpm --filter @workspace/themes typecheck, pnpm --filter storefront typecheck.
 New code needs a build/deployment; activation and saved settings do not.
-Only layout/Home are currently required; product and checkout contracts will be added with their services.
+صفحات الثيم: home وcategory وlogin وregister وaccount. يرفض فحص التوافق غياب أي صفحة منشورة في خريطة الموقع.

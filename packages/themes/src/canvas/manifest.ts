@@ -50,6 +50,10 @@ export const definition = defineTheme({
         artwork: "صورة الواجهة",
         "artwork-description": "اختر رسماً مضمناً أو صورة من مكتبة الوسائط.",
         menu: "قائمة الحساب في الترويسة",
+        children: "التصنيفات الفرعية",
+        categories: "تصفح التصنيفات",
+        "empty-categories": "لا توجد تصنيفات فرعية منشورة.",
+        next: "المزيد من التصنيفات",
       },
     },
     en: {
@@ -72,6 +76,10 @@ export const definition = defineTheme({
         "artwork-description":
           "Choose bundled artwork or an image from the media library.",
         menu: "Account menu in the header",
+        children: "Subcategories",
+        categories: "Browse categories",
+        "empty-categories": "No published subcategories.",
+        next: "More categories",
       },
     },
   },
@@ -104,10 +112,35 @@ export const definition = defineTheme({
   pages: {
     home: {
       layoutId: "editorial",
-      bindings: { profile },
+      bindings: {
+        profile,
+        categories: {
+          source: "category-list",
+          params: { parent: "root", pageId: "category", cursorQuery: "after" },
+        },
+      },
       slots: {},
       metadata: {
         title: { kind: "data", binding: "profile", field: "name" },
+        description,
+      },
+    },
+    category: {
+      layoutId: "editorial",
+      bindings: {
+        category: { source: "category", params: {} },
+        children: {
+          source: "category-list",
+          params: {
+            parent: "current",
+            pageId: "category",
+            cursorQuery: "after",
+          },
+        },
+      },
+      slots: {},
+      metadata: {
+        title: { kind: "data", binding: "category", field: "name" },
         description,
       },
     },

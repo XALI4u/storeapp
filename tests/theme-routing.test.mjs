@@ -10,6 +10,17 @@ import {
   translatedPageHref,
 } from "../packages/theme-contract/src/routing/index.ts"
 
+test("category resource routes keep arbitrary author paths and validate parameter ownership", () => {
+  const definition = fixture()
+  definition.routes.article.resource = { source: "category", param: "slug" }
+  const site = compileSite(definition, policy)
+  assert.equal(site.definition.routes.article.resource.param, "slug")
+  definition.routes.article.resource.param = "not-present"
+  assert.throws(() => compileSite(definition, policy))
+  definition.routes.article.resource = { source: "unknown", param: "slug" }
+  assert.throws(() => compileSite(definition, policy))
+})
+
 test("language changes use translated resource parameters and preserve query/hash without guessing missing translations", () => {
   const site = compileSite(fixture(), policy)
   const current = {

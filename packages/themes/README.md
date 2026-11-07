@@ -7,6 +7,8 @@
 
 خريطة مسؤوليات المضيف والتوسعة والفحوص في [دليل storefront](../../apps/storefront/README.md). تملك [حزمة SEO](../seo/README.md) السياسة العامة، ويصلها المضيف بخريطة الموقع دون تكرارها في الثيمات.
 
+مصادر `category` و`category-list` تربط بيانات التصنيفات بالثيم دون استيراد الخدمة. يقدم canvas صفحة تصنيف اختيارية؛ يقرر المطور نشرها ومسارها في موقعه. [دليل التأليف](../../docs/theme-authoring.md#التصنيفات-وروابط-المورد) يوضح المورد والترجمة وSEO والكاش. نقل الإبطال المشترك في `@workspace/revalidation` مستقل عن الثيم، مع الحفاظ على export التوافق `@workspace/themes/revalidation`.
+
 ## تعريف الثيم والموقع
 
 يصدر `@workspace/theme-contract/definition` أدوات `defineTheme` و`defineImplementation` لتعريف الصفحات والتخطيطات والخصائص. يختار storefront تنفيذ الصفحة بمعرفها ويجهز البيانات العامة ومناطق الهوية. مثال مختبر في [عقد التأليف](../../tests/fixtures/theme-contract-v3.tsx).

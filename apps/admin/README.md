@@ -83,7 +83,7 @@ features/
 
 مكتبة الوسائط في `/media` وتفتح أيضاً من حقول الصور في `/themes`. يرفع خادم الإدارة الصور الثابتة إلى `R2_BUCKET` بعد التحقق منها. يحتفظ المتجر بإعداد `ADMIN_URL` لعرض الصور الجاهزة المرتبطة بالثيم النشط، وتبقى بيانات اعتماد R2 في الإدارة. يظل الحذف مرفوضاً ما دامت الصورة مستخدمة في أي ثيم محفوظ.
 
-`pnpm test:media` يفحص سياسة الصور. لتشغيل فحص MongoDB وR2 أيضاً، اضبط `STOREAPP_MEDIA_R2_ENV` على `apps/admin/.env.local` قبل تشغيل الأمر من جذر المشروع. يستخدم الاختبار قاعدة مؤقتة ومفاتيح ملفات اختبار مستقلة.
+`pnpm test:media` يفحص فك الصور وحدودها محلياً. يفحص `pnpm --filter @workspace/storage test` نقل الملفات عبر SDK وخادم S3 محلي، دون الاتصال بمخزن حي.
 
 ```powershell
 pnpm --filter admin typecheck
@@ -107,7 +107,6 @@ pnpm --filter admin lint
 أدلة Next المحلية: `node_modules/next/dist/docs/01-app/01-getting-started/`،
 خصوصاً Server and Client Components وProject Structure. تبقى مهارات المشروع
 المصدر لتفاصيل الأمان والكاش وnext-intl وshadcn، وهذا الدليل يحدد مواضعها في admin.
-
 
 ## أسلوب الانتظار والميزات الجديدة — اعتماد 2026-11-05
 

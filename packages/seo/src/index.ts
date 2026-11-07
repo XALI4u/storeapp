@@ -1,4 +1,6 @@
 /** Public SEO policy. No React, framework, theme, environment or database imports. */
+// https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap
+export const MAX_SITEMAP_URLS = 50000
 export function seoOrigin(value: string): string {
   let origin: URL
   try {
@@ -72,11 +74,21 @@ export function createSeoUrls({
     alternates(
       pageId: string,
       locale: string,
-      params: SeoParams
+      params: SeoParams,
+      translations?: Readonly<Record<string, SeoParams>>
     ): SeoAlternates {
       return {
         canonical: url(pageId, locale, params),
-        languages: Object.keys(params).length ? undefined : languages(pageId),
+        languages: translations
+          ? Object.fromEntries(
+              Object.entries(translations).map(([language, translated]) => [
+                language,
+                url(pageId, language, translated),
+              ])
+            )
+          : Object.keys(params).length
+            ? undefined
+            : languages(pageId),
       }
     },
     sitemap() {

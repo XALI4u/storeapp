@@ -77,7 +77,7 @@ options; the validated locale always remains authoritative.
 From the repository root:
 
 ```sh
-pnpm test:i18n:unit
+pnpm test:i18n
 pnpm typecheck
 pnpm lint
 pnpm build

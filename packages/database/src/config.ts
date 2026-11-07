@@ -4,17 +4,21 @@ import type { MongoClientOptions } from "mongodb"
 // https://www.mongodb.com/docs/manual/reference/limits/#naming-restrictions
 const MAX_DATABASE_NAME_BYTES = 63
 
+const optionNames = {
+  maxPoolSize: "MONGODB_MAX_POOL_SIZE",
+  minPoolSize: "MONGODB_MIN_POOL_SIZE",
+  maxConnecting: "MONGODB_MAX_CONNECTING",
+  maxIdleTimeMS: "MONGODB_MAX_IDLE_TIME_MS",
+  waitQueueTimeoutMS: "MONGODB_WAIT_QUEUE_TIMEOUT_MS",
+  serverSelectionTimeoutMS: "MONGODB_SERVER_SELECTION_TIMEOUT_MS",
+  connectTimeoutMS: "MONGODB_CONNECT_TIMEOUT_MS",
+  socketTimeoutMS: "MONGODB_SOCKET_TIMEOUT_MS",
+} as const
+
 export type DatabaseConfig = {
   uri: string
   name: string
-  options?: Pick<
-    MongoClientOptions,
-    | "maxPoolSize"
-    | "minPoolSize"
-    | "maxIdleTimeMS"
-    | "waitQueueTimeoutMS"
-    | "serverSelectionTimeoutMS"
-  >
+  options?: Pick<MongoClientOptions, keyof typeof optionNames>
 }
 
 export class DatabaseConfigurationError extends Error {
@@ -28,18 +32,11 @@ export class DatabaseConfigurationError extends Error {
 export function readDatabaseConfig(
   env: Readonly<Record<string, string | undefined>>
 ): DatabaseConfig {
-  const names = {
-    maxPoolSize: "MONGODB_MAX_POOL_SIZE",
-    minPoolSize: "MONGODB_MIN_POOL_SIZE",
-    maxIdleTimeMS: "MONGODB_MAX_IDLE_TIME_MS",
-    waitQueueTimeoutMS: "MONGODB_WAIT_QUEUE_TIMEOUT_MS",
-    serverSelectionTimeoutMS: "MONGODB_SERVER_SELECTION_TIMEOUT_MS",
-  } as const
   const options: NonNullable<DatabaseConfig["options"]> = {}
-  for (const [option, key] of Object.entries(names)) {
+  for (const [option, key] of Object.entries(optionNames)) {
     if (env[key] === undefined) continue
     if (!/^\d+$/.test(env[key]!)) throw new DatabaseConfigurationError(key)
-    options[option as keyof typeof names] = Number(env[key])
+    options[option as keyof typeof optionNames] = Number(env[key])
   }
   return validateDatabaseConfig({
     uri: env.MONGODB_URI!,
@@ -66,11 +63,23 @@ export function validateDatabaseConfig(config: DatabaseConfig): DatabaseConfig {
     throw new DatabaseConfigurationError("name")
   }
 
+  if (
+    config.options !== undefined &&
+    (!config.options ||
+      typeof config.options !== "object" ||
+      Array.isArray(config.options))
+  )
+    throw new DatabaseConfigurationError("options")
   for (const [name, value] of Object.entries(config.options ?? {})) {
+    if (!Object.hasOwn(optionNames, name))
+      throw new DatabaseConfigurationError("options")
     if (!Number.isSafeInteger(value) || value < 0) {
       throw new DatabaseConfigurationError(name)
     }
   }
+  // The driver permits zero for the other budgets, but not maxConnecting.
+  if (config.options?.maxConnecting === 0)
+    throw new DatabaseConfigurationError("maxConnecting")
   const { minPoolSize, maxPoolSize } = config.options ?? {}
   // MongoDB defines maxPoolSize=0 as unlimited.
   if (

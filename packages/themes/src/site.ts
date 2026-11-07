@@ -23,7 +23,7 @@ export const storefrontSite = compileSite(
     requiredPages: Object.keys(storefrontPaths),
     privatePages,
     rootPageId: "home",
-    reservedPrefixes: ["/api", "/trpc", "/_next", "/_vercel"],
+    reservedPrefixes: ["/api", "/trpc", "/_next", "/_vercel", "/sitemaps"],
     reservedPaths: [
       "/favicon.ico",
       "/sitemap.xml",
@@ -48,6 +48,8 @@ export const themeSiteRequirements = {
   locales: storefrontLocales,
   availableSources: [
     "store-profile",
+    "category",
+    "category-list",
     "customer-menu",
     "customer-login",
     "customer-register",
@@ -58,4 +60,9 @@ export const themeSiteRequirements = {
     register: ["customer-register"],
     account: ["customer-account"],
   },
+  resources: Object.fromEntries(
+    Object.entries(storefrontSite.definition.routes)
+      .filter(([, route]) => route.resource)
+      .map(([pageId]) => [pageId, "category" as const])
+  ),
 } satisfies SiteRequirements

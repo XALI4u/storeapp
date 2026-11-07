@@ -4,6 +4,58 @@ import { readSeoConfig } from "../apps/storefront/features/seo/config.ts"
 import { createSeoUrls } from "../apps/storefront/features/seo/urls.ts"
 import { compileSite } from "../packages/theme-contract/src/routing/index.ts"
 
+test("resource SEO accepts only real translated parameters rather than copying the current slug", () => {
+  const site = compileSite(
+    {
+      routes: {
+        home: { path: "/", indexing: "index" },
+        category: {
+          path: "/browse/:slug",
+          indexing: "index",
+          resource: { source: "category", param: "slug" },
+        },
+      },
+      redirects: [],
+    },
+    {
+      locales: ["ar", "en"],
+      requiredPages: ["home"],
+      privatePages: [],
+      rootPageId: "home",
+      reservedPrefixes: [],
+      reservedPaths: [],
+      redirectQueryKeys: [],
+    }
+  )
+  const urls = createSeoUrls(
+    site,
+    "https://store.example.test",
+    (locale, path) => `/${locale}${path}`
+  )
+  const resolved = urls.alternates(
+    "category",
+    "en",
+    { slug: "books" },
+    { en: { slug: "books" }, ar: { slug: "كتب" } }
+  )
+  assert.equal(resolved.canonical, "https://store.example.test/en/browse/books")
+  assert.equal(
+    decodeURI(resolved.languages.ar),
+    "https://store.example.test/ar/browse/كتب"
+  )
+  assert.deepEqual(
+    Object.keys(
+      urls.alternates(
+        "category",
+        "en",
+        { slug: "books" },
+        { en: { slug: "books" } }
+      ).languages
+    ),
+    ["en"]
+  )
+})
+
 test("canonical, language alternates and sitemap agree on published paths", () => {
   const site = compileSite(
     {

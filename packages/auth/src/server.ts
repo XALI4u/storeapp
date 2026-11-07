@@ -44,15 +44,18 @@ export function createCustomerAuth(config: AuthConfig) {
 }
 
 function createIdentityAuth(config: AuthConfig, surface: "admin" | "customer") {
-  const { client } = getDatabase(config.database)
+  const { client, db: database } = getDatabase(config.database)
   // Authorization reads must not inherit a secondary read preference from the URI.
-  const db = identityDatabase(
-    client.db(config.database.name, { readPreference: "primary" })
-  )
+  const db = identityDatabase(database)
   // This authority is closure-local; no header/body can opt into privileged calls.
   const keyOperation = new AsyncLocalStorage<boolean>()
   const readGrant = (userId: string) =>
-    db.collection<AccessGrant>(ACCESS_GRANTS_COLLECTION).findOne({ userId })
+    db
+      .collection<AccessGrant>(ACCESS_GRANTS_COLLECTION)
+      .findOne(
+        { userId },
+        { projection: { _id: 0, userId: 1, capabilities: 1, disabled: 1 } }
+      )
   const publicPaths: string[] = [
     AUTH_ROUTES.signIn,
     AUTH_ROUTES.signOut,

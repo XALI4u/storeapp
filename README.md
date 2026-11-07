@@ -10,7 +10,7 @@ An independent store built with Next.js, pnpm workspaces, Turborepo, and shadcn/
 
 Both applications use Next.js 16.4.3 and React 19.3.1. Shared UI and tooling live in `packages`; applications do not import from one another.
 
-Administration identity uses `@workspace/auth` (Better Auth 1.7.14), backed by
+Administration identity uses `@workspace/auth` (Better Auth 1.7.16), backed by
 `@workspace/database` (MongoDB driver 7.8.0). Copy `apps/admin/.env.example` to
 `.env.local` in that directory before connecting. See [authentication setup and
 verification](packages/auth/README.md) for index initialization, session isolation,
@@ -82,6 +82,80 @@ declaration that becomes visible when a deployment injects environment variables
 Verified with Turbo 2.11.10 and its bundled
 `docs/crafting-your-repository/using-environment-variables.mdx` and
 `docs/reference/package-configurations.mdx`.
+
+## Database access
+
+`@workspace/database` owns the MongoDB **7.8.0** client registry and validated
+connection settings. Apps read all database settings through `readDatabaseConfig`;
+data entry points use `connectDatabase`. Identity and setup services retain the
+same client and await its public `connect()` before real database operations.
+Construction performs no I/O. The driver coordinates concurrent connection
+attempts and clears failed connection locks; application code does not retry
+writes or close shared clients after requests. Only standalone operator commands
+and isolated test teardown close the clients they use.
+
+The registry reuses a client per URI/options inside one Node.js process, including
+development reloads. Different database names can share its pool. Admin and
+storefront deployments still have independent instances and pools; this is not
+cross-process pooling. Connection limits must account for both apps, replica
+members, monitoring connections and the number of warm instances.
+
+Optional `MONGODB_*` budgets are listed in each app's `.env.example`. They control
+pool size, concurrent connection creation, idle lifetime, queue wait, server
+selection, TCP connect and socket inactivity. Omitted budgets use driver defaults;
+empty or invalid values fail. Select values from deployment load and database
+limits, not copied example constants. `timeoutMS` is intentionally unavailable:
+the installed driver's `connection_string.ts` marks it ignored and deprecated.
+Query execution budgets belong to their domain's operations, not a guessed global
+deadline. See [MongoDB pool guidance](https://www.mongodb.com/docs/drivers/node/current/connect/connection-options/connection-pools/).
+
+Queries return explicit projections where only view fields are needed. The core
+client explicitly selects `primary`, including when a URI suggests another read
+preference: identity authorization and bootstrap transactions are authoritative.
+An eventual-consistency reader would need its own reviewed service policy.
+Transactions involving media references
+explicitly select `primary` and share one session. Index initialization and schema
+maintenance remain explicit operator work; requests do not run application
+migrations. Keep domain validation and permissions at service entry points rather
+than introducing a generic repository that accepts arbitrary filters.
+
+The current connection lifetime targets Node.js, including Vercel Functions.
+Vercel's [pool attachment guide](https://vercel.com/kb/guide/connection-pooling-with-functions)
+addresses relational drivers; it is not evidence for wrapping MongoClient with
+that helper. Cloudflare Workers have a separate connection lifetime: its
+[MongoDB guide](https://developers.cloudflare.com/workers/databases/third-party-integrations/mongodb/)
+describes per-invocation connections or Durable Objects for reuse. A Durable
+Object must run the database operations itself, not return driver objects over
+RPC. A Workers/Next adapter and its service boundaries require a separate reviewed
+deployment design; this Node registry alone does not establish Workers support.
+
+## Tests
+
+Run `pnpm test` for the local package, application, theme and upstream suites.
+MongoDB integration uses a local replica set and a randomly named database for
+each suite. Set `MONGODB_TEST_URI` in the existing `apps/admin/.env.local`; no
+separate test environment file or application database reset is needed.
+
+| Command                     | Scope                                                          |
+| --------------------------- | -------------------------------------------------------------- |
+| `pnpm test:packages`        | i18n, database, SEO, local S3 transport and identity           |
+| `pnpm test:app`             | application regressions, UI theme, image policy and boundaries |
+| `pnpm test:themes`          | theme storage, routing, contracts and authoring tools          |
+| `pnpm test:upstream`        | core ownership and fork compatibility                          |
+| `pnpm test:themes:isolated` | optional local Next builds, HTTP and session isolation         |
+
+The isolated runner executes its suites sequentially, closes child servers and
+removes its temporary copies and databases, including on test failure. It does
+not read production settings or contact published stores or live R2 buckets.
+`test:admin:prerender` and `test:themes:prerender` inspect existing local build
+output; run them after a local build. The storefront build also runs its artifact
+check automatically. CI runs the connection-free suites; full MongoDB integration
+remains a local check requiring the replica set.
+
+Keep assertions beside their owning package or under `tests/`, and use code
+fixtures for isolated data. Keep deployment secrets in `.local/production.env`
+and development settings in the apps' `.env.local` files; do not save test
+credentials, reports or additional environment profiles in the source tree.
 
 ## Adding components
 

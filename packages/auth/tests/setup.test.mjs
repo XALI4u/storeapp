@@ -6,7 +6,10 @@ import { once } from "node:events"
 import { getDatabase } from "@workspace/database/server"
 import { initializeAuthDatabase } from "../src/initialize.ts"
 import { createSetupService } from "../src/setup/service.ts"
-import { INSTALLATION_COLLECTION } from "../src/setup/schema.ts"
+import {
+  INSTALLATION_COLLECTION,
+  INSTALLATION_KEY,
+} from "../src/setup/schema.ts"
 import { ACCESS_GRANTS_COLLECTION } from "../src/access.ts"
 
 const policy = {
@@ -64,6 +67,44 @@ const live = {
 }
 
 test(
+  "setup remains authoritative when the URI requests secondary reads",
+  live,
+  async () => {
+    await fixture(async (config, db) => {
+      const uri = new URL(config.database.uri)
+      uri.searchParams.set("readPreference", "secondaryPreferred")
+      const authoritativeConfig = {
+        ...config,
+        database: { ...config.database, uri: uri.href },
+      }
+      const { client } = getDatabase(authoritativeConfig.database)
+      assert.equal(client.readPreference.mode, "primary")
+      clients.add(client)
+      try {
+        const setup = createSetupService(authoritativeConfig, policy, {
+          supportedLocales: ["ar", "en"],
+        })
+        const { session } = await setup.exchange(
+          await setup.issue(),
+          "primary-fixture"
+        )
+        await setup.complete(session, input, "primary-fixture")
+        assert.equal(
+          (
+            await db
+              .collection(INSTALLATION_COLLECTION)
+              .findOne({ key: INSTALLATION_KEY })
+          ).status,
+          "complete"
+        )
+      } finally {
+        await client.close()
+      }
+    })
+  }
+)
+
+test(
   "setup recovers on the same service after an initial MongoDB connection failure",
   live,
   async (t) => {
@@ -105,6 +146,8 @@ test(
         }
         const { client } = getDatabase(gatedConfig.database)
         clients.add(client)
+        let topologies = 0
+        client.on("topologyOpening", () => topologies++)
         const setup = createSetupService(gatedConfig, policy, {
           supportedLocales: ["ar", "en"],
         })
@@ -112,10 +155,16 @@ test(
           setup.status(),
           (error) => error.name === "MongoServerSelectionError"
         )
+        assert.equal(topologies, 1)
         available = true
         assert.deepEqual(
           await Promise.all([setup.status(), setup.status(), setup.status()]),
           ["closed", "closed", "closed"]
+        )
+        assert.equal(
+          topologies,
+          2,
+          "Concurrent recovery shares one new topology"
         )
         await client.close()
       })

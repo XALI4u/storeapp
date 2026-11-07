@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from "react"
 import type {
   ThemeImplementation,
   ViewContext,
+  PublicBindingValues,
 } from "@workspace/theme-contract/definition"
 
 import { publicBindings } from "./view-data"
@@ -13,12 +14,16 @@ export function ThemeView({
   context,
   pageSlots,
   layoutSlots,
+  pageData,
+  layoutData,
 }: {
   theme: ThemeImplementation
   pageId: string
   context: ViewContext
   pageSlots: Readonly<Record<string, ReactNode>>
   layoutSlots: Readonly<Record<string, ReactNode>>
+  pageData?: PublicBindingValues
+  layoutData?: PublicBindingValues
 }) {
   const definition = theme.definition.pages[pageId]
   const Page = theme.pages[pageId]
@@ -48,7 +53,7 @@ export function ThemeView({
       </a>
       <Layout
         {...context}
-        data={publicBindings(layout.bindings, context.store)}
+        data={publicBindings(layout.bindings, context.store, layoutData)}
         slots={layoutSlots}
         content={
           <main
@@ -58,7 +63,11 @@ export function ThemeView({
           >
             <Page
               {...context}
-              data={publicBindings(definition.bindings, context.store)}
+              data={publicBindings(
+                definition.bindings,
+                context.store,
+                pageData
+              )}
               slots={pageSlots}
             />
           </main>

@@ -11,6 +11,33 @@ import {
   RATE_LIMIT_COLLECTION,
 } from "../src/rate-limit.ts"
 
+test("database clients share pools across database names and option ordering", async () => {
+  const database = {
+    uri: "mongodb://localhost:27017/",
+    name: "pool_fixture_a",
+    options: { maxPoolSize: 3, maxConnecting: 1 },
+  }
+  const first = getDatabase(database)
+  const second = getDatabase({
+    ...database,
+    name: "pool_fixture_b",
+    options: { maxConnecting: 1, maxPoolSize: 3 },
+  })
+  const different = getDatabase({
+    ...database,
+    options: { ...database.options, maxPoolSize: 4 },
+  })
+  try {
+    assert.equal(first.client, second.client)
+    assert.equal(first.client.readPreference.mode, "primary")
+    assert.notEqual(first.db.databaseName, second.db.databaseName)
+    assert.notEqual(first.client, different.client)
+  } finally {
+    await first.client.close()
+    await different.client.close()
+  }
+})
+
 test(
   "real MongoDB: session audience, fresh grants and concurrent request limits",
   {

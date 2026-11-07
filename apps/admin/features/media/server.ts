@@ -1,4 +1,9 @@
 import "server-only"
+import {
+  categoryUsesMedia,
+  publicCategoryUsesMedia,
+} from "@workspace/catalog/categories/server"
+import { storefrontLocales } from "@workspace/themes/site"
 import { createHash, randomUUID } from "node:crypto"
 import { connectDatabase } from "@workspace/database/server"
 import {
@@ -19,7 +24,11 @@ import { validateImage } from "./image"
 
 const pageSize = 24
 const mediaDb = async () => (await connectDatabase(getAuthConfig().database)).db
-const item = (record: MediaRecord): MediaItem => ({
+type ListedMedia = Pick<
+  MediaRecord,
+  "_id" | "name" | "width" | "height" | "state"
+>
+const item = (record: ListedMedia): MediaItem => ({
   id: record._id,
   name: record.name,
   width: record.width,
@@ -29,10 +38,13 @@ const item = (record: MediaRecord): MediaItem => ({
 
 export async function listMedia(after: string | null): Promise<MediaPage> {
   const records = await mediaRecords(await mediaDb())
-    .find({
-      state: { $in: ["ready", "deleting"] },
-      ...(after ? { _id: { $gt: after } } : {}),
-    })
+    .find<ListedMedia>(
+      {
+        state: { $in: ["ready", "deleting"] },
+        ...(after ? { _id: { $gt: after } } : {}),
+      },
+      { projection: { _id: 1, name: 1, width: 1, height: 1, state: 1 } }
+    )
     .sort({ _id: 1 })
     .limit(pageSize + 1)
     .toArray()
@@ -106,35 +118,39 @@ export async function removeMedia(id: string) {
   const db = await mediaDb()
   const records = mediaRecords(db)
   const result = await db.client.withSession((session) =>
-    session.withTransaction(async () => {
-      const record = await records.findOne({ _id: id }, { session })
-      if (!record || record.state === "deleted")
-        return { status: "deleted" } as const
-      if (record.state === "pending") return { status: "conflict" } as const
-      if (record.state === "deleting")
-        return { status: "deleting", record } as const
-      const presentation = await readPresentation(db, session).catch(
-        (error: unknown) => {
-          if (error instanceof StoreNotReadyError && error.reason === "theme")
-            return null
-          throw error
-        }
-      )
-      if (
-        presentation &&
-        Object.values(presentation.settings).some((settings) =>
-          mediaIds(settings).includes(id)
+    session.withTransaction(
+      async () => {
+        const record = await records.findOne({ _id: id }, { session })
+        if (!record || record.state === "deleted")
+          return { status: "deleted" } as const
+        if (record.state === "pending") return { status: "conflict" } as const
+        if (record.state === "deleting")
+          return { status: "deleting", record } as const
+        const presentation = await readPresentation(db, session).catch(
+          (error: unknown) => {
+            if (error instanceof StoreNotReadyError && error.reason === "theme")
+              return null
+            throw error
+          }
         )
-      )
-        return { status: "inUse" } as const
-      // Settings writes lock this same record inside their presentation transaction.
-      await records.updateOne(
-        { _id: id, state: "ready" },
-        { $set: { state: "deleting" } },
-        { session }
-      )
-      return { status: "deleting", record } as const
-    })
+        if (
+          (await categoryUsesMedia(db, id, session)) ||
+          (presentation &&
+            Object.values(presentation.settings).some((settings) =>
+              mediaIds(settings).includes(id)
+            ))
+        )
+          return { status: "inUse" } as const
+        // Theme and category writes lock this same record before referencing it.
+        await records.updateOne(
+          { _id: id, state: "ready" },
+          { $set: { state: "deleting" } },
+          { session }
+        )
+        return { status: "deleting", record } as const
+      },
+      { readPreference: "primary" }
+    )
   )
   if (result.status !== "deleting") return result.status
   const storage = getMediaStorage()
@@ -164,19 +180,23 @@ export async function mediaResponse(
   if (!isMediaId(id)) return missing()
   const db = await mediaDb()
   if (publicView) {
-    let presentation
+    let themeUsesImage = false
     try {
-      presentation = await readPresentation(db)
+      const presentation = await readPresentation(db)
+      const entry = getRegisteredTheme(presentation.activeTheme)
+      const settings = parseRegisteredSettings(
+        entry,
+        presentation.settings[presentation.activeTheme]
+      )
+      themeUsesImage = mediaIds(settings).includes(id)
     } catch (error) {
-      if (error instanceof StoreNotReadyError) return missing()
-      throw error
+      if (!(error instanceof StoreNotReadyError)) throw error
     }
-    const entry = getRegisteredTheme(presentation.activeTheme)
-    const settings = parseRegisteredSettings(
-      entry,
-      presentation.settings[presentation.activeTheme]
+    if (
+      !themeUsesImage &&
+      !(await publicCategoryUsesMedia(db, id, storefrontLocales))
     )
-    if (!mediaIds(settings).includes(id)) return missing()
+      return missing()
   }
   const record = await mediaRecords(db).findOne({ _id: id, state: "ready" })
   if (!record?.key) return missing()

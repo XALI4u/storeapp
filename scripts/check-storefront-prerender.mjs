@@ -17,7 +17,12 @@ const {
 } = require("next/dist/server/normalizers/built/app/app-pathname-normalizer.js")
 const normalizer = new AppPathnameNormalizer()
 
-async function readPrerenderedHtml(output, route, sourceRoute, appPaths) {
+export async function readPrerenderedHtml(
+  output,
+  route,
+  sourceRoute,
+  appPaths
+) {
   const owners = Object.keys(appPaths).filter(
     (entry) =>
       entry.endsWith("/page") && normalizer.normalize(entry) === sourceRoute

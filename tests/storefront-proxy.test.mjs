@@ -168,6 +168,8 @@ test("the configured Proxy matcher excludes technical endpoints but includes dot
     "/favicon.ico",
     "/sitemap.xml",
     "/robots.txt",
+    "/api/categories/revalidate",
+    "/sitemaps/categories/sitemap/0.xml",
   ])
     assert.equal(unstable_doesMiddlewareMatch({ config, url }), false, url)
   for (const url of ["/en/company/v1.0", "/ar/login", "/apiculture"])

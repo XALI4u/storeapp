@@ -13,6 +13,7 @@ import {
   translatedPageHref,
 } from "@workspace/theme-contract/routing"
 import { site } from "@/config/site"
+import { usePageTranslations } from "@workspace/theme-contract/navigation"
 
 const options = locales.map((value) => ({
   value,
@@ -28,25 +29,38 @@ export function LocaleSwitcher() {
   const [isPending, startTransition] = useTransition()
   const segments = decodePathname(pathname)
   const match = segments && resolveSiteRoute(site, locale, segments)
+  const translations = usePageTranslations()
+  const resourceParams =
+    match &&
+    match.kind === "page" &&
+    translations?.pageId === match.pageId &&
+    Object.entries(match.params).every(
+      ([key, value]) => translations.params[locale]?.[key] === value
+    )
+      ? translations.params
+      : null
+  const available = resourceParams
+    ? options.filter((option) => resourceParams[option.value])
+    : options
 
   return (
     <LocaleSelect
       value={locale}
-      options={options}
+      options={available}
       label={t("label")}
       disabled={
         isPending ||
         !match ||
         match.kind !== "page" ||
-        Object.keys(match.params).length > 0
+        (Object.keys(match.params).length > 0 && !resourceParams)
       }
       onValueChange={(nextLocale) => {
         if (isPending || !hasLocale(locales, nextLocale)) return
 
         if (!match || match.kind !== "page") return
-        // No resource source exists yet to translate dynamic resource slugs.
-        // Static pages can switch directly; dynamic sources must supply a map.
-        const params = Object.keys(match.params).length ? null : {}
+        const params = Object.keys(match.params).length
+          ? (resourceParams?.[nextLocale] ?? null)
+          : {}
         const href = translatedPageHref(
           site,
           {

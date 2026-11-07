@@ -1,10 +1,18 @@
-import type { ThemeHomeProps } from "@workspace/theme-contract"
+import type { PageProps } from "@workspace/theme-contract/definition"
+import type { definition } from "../manifest"
+import { Categories } from "./categories"
 import { StoreHeading } from "../components/store-heading"
 import { Landscape } from "../components/landscape"
 import { Contours } from "../components/contours"
 import { getTweeqMessages } from "../messages"
-export function Home({ store, content }: ThemeHomeProps) {
-  const t = getTweeqMessages(store.locale)
+export function Home({
+  store,
+  locale,
+  data,
+  messages,
+  params,
+}: PageProps<typeof definition, "home">) {
+  const t = getTweeqMessages(locale)
   return (
     <>
       <section
@@ -83,6 +91,14 @@ export function Home({ store, content }: ThemeHomeProps) {
           </div>
         </div>
       </section>
+      <Categories
+        list={data.categories}
+        title={messages.categories!}
+        messages={messages}
+        pageId="home"
+        locale={locale}
+        params={params}
+      />
       <section
         id="tweeq-story"
         className="grid scroll-mt-8 gap-8 px-3 py-20 md:px-8 md:py-28 lg:grid-cols-12"
@@ -142,7 +158,7 @@ export function Home({ store, content }: ThemeHomeProps) {
             className="size-1.5 rounded-full bg-[var(--tweeq-muted)]"
             aria-hidden="true"
           />
-          <div className="text-[var(--tweeq-muted)]">{content}</div>
+          <span className="text-[var(--tweeq-muted)]">{store.name}</span>
         </div>
         <p className="text-sm font-medium">{t.closing}</p>
       </div>

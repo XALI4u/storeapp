@@ -1,4 +1,5 @@
 import type { ReactNode } from "react"
+import type { PageTarget } from "../routing/types.ts"
 
 export type ImageRef =
   | Readonly<{ kind: "asset"; id: string }>
@@ -58,11 +59,38 @@ export type SettingsValues<
 
 // The first source takes no parameters. Add a source-specific parameter contract
 // when its core service exists; no arbitrary data-query language is exposed.
-export type PublicBinding = Readonly<{
-  source: "store-profile"
-  params: Readonly<Record<string, never>>
+export type PublicBinding =
+  | Readonly<{
+      source: "store-profile"
+      params: Readonly<Record<string, never>>
+    }>
+  | Readonly<{ source: "category"; params: Readonly<Record<string, never>> }>
+  | Readonly<{
+      source: "category-list"
+      params: Readonly<{
+        parent: "root" | "current"
+        pageId: string | null
+        cursorQuery?: string
+      }>
+    }>
+export type CategoryCard = Readonly<{
+  id: string
+  name: string
+  slug: string
+  image: ImageView | null
+  target: PageTarget | null
 }>
-export type PublicData = { "store-profile": Readonly<{ name: string }> }
+export type PublicData = {
+  "store-profile": Readonly<{ name: string }>
+  category: CategoryCard & Readonly<{ description: string }>
+  "category-list": Readonly<{
+    items: readonly CategoryCard[]
+    next: string | null
+  }>
+}
+export type PublicBindingValues = Readonly<
+  Record<string, PublicData[PublicBinding["source"]]>
+>
 export type RequestSource =
   "customer-menu" | "customer-account" | "customer-login" | "customer-register"
 export type RequestSlot = Readonly<{
@@ -210,4 +238,5 @@ export type SiteRequirements = Readonly<{
   locales: readonly string[]
   availableSources: readonly (PublicBinding["source"] | RequestSource)[]
   requiredSlots: Readonly<Record<string, readonly RequestSource[]>>
+  resources?: Readonly<Record<string, "category">>
 }>

@@ -70,8 +70,7 @@ export function createSetupService(
     ) => void
   }
 ) {
-  const { client } = getDatabase(config.database)
-  const db = client.db(config.database.name, { readPreference: "primary" })
+  const { client, db } = getDatabase(config.database)
   const installations = db.collection<Installation>(INSTALLATION_COLLECTION)
   const limiter = createRateLimitStorage(db, config.secret, "store-setup")
   const { auth } = createAdminAuth(config)

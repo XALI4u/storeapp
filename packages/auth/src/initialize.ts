@@ -26,7 +26,7 @@ export async function initializeAuthDatabase(config: AuthConfig) {
         throw error
     }
     if (name === "user") await migrateIdentityIndexes(db)
-    // getSchema 1.7.14 keeps field-level index/unique metadata in fields,
+    // getSchema 1.7.16 keeps field-level index/unique metadata in fields,
     // separate from table.indexes. MongoDB generates these single-field names.
     for (const [field, attributes] of Object.entries(table.fields)) {
       if (!attributes.unique && !attributes.index) continue

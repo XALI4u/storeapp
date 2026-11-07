@@ -15,5 +15,5 @@ export default createSiteProxy(
 export const config = {
   // Pages only: exclude service routes, framework assets, and static files.
   matcher:
-    "/((?!(?:api|trpc|_next|_vercel)(?:/|$)|(?:favicon\\.ico|sitemap\\.xml|robots\\.txt)$).*)",
+    "/((?!(?:api|trpc|_next|_vercel|sitemaps)(?:/|$)|(?:favicon\\.ico|sitemap\\.xml|robots\\.txt)$).*)",
 }

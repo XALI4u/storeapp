@@ -19,11 +19,15 @@ export function getDatabase(config: DatabaseConfig): {
   db: Db
 } {
   const validated = validateDatabaseConfig(config)
-  const options = Object.fromEntries(
-    Object.entries(validated.options ?? {}).sort(([left], [right]) =>
-      left.localeCompare(right)
-    )
-  )
+  // Core identity, permissions and transactions require authoritative reads.
+  const options = {
+    ...Object.fromEntries(
+      Object.entries(validated.options ?? {}).sort(([left], [right]) =>
+        left.localeCompare(right)
+      )
+    ),
+    readPreference: "primary" as const,
+  }
   const key = JSON.stringify([validated.uri, options])
   const clients = (runtime[registryKey] ??= new Map())
   let client = clients.get(key)

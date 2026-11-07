@@ -3,7 +3,10 @@ import {
   type LayoutProps,
   type PageProps,
 } from "@workspace/theme-contract/definition"
-import { PageLink } from "@workspace/theme-contract/navigation"
+import {
+  PageLink,
+  PageLocaleSwitcher,
+} from "@workspace/theme-contract/navigation"
 import { definition } from "./manifest"
 
 type Canvas = typeof definition
@@ -21,7 +24,10 @@ function Editorial({
           <PageLink pageId="home" locale={locale} className="font-semibold">
             {store.name}
           </PageLink>
-          {slots.menu}
+          <div className="flex items-center gap-4">
+            <PageLocaleSwitcher />
+            {slots.menu}
+          </div>
         </div>
       </header>
       {content}
@@ -50,40 +56,181 @@ function Identity({
   )
 }
 
-function Home({ data, messages, images }: PageProps<Canvas, "home">) {
+function Home({
+  data,
+  messages,
+  images,
+  locale,
+  params,
+}: PageProps<Canvas, "home">) {
   const artwork = images.artwork
   return (
-    <section
-      className={
-        artwork
-          ? "grid items-center gap-10 lg:grid-cols-[1fr_1.15fr]"
-          : "max-w-4xl py-12"
-      }
-    >
-      <div className="space-y-6">
-        <div
-          aria-hidden="true"
-          className="h-1 w-20 rounded-full bg-[var(--theme-accent)]"
-        />
-        <h1 className="text-5xl leading-tight font-semibold break-words sm:text-7xl">
-          {data.profile.name}
-        </h1>
-        <p className="text-xl leading-relaxed text-muted-foreground">
-          {messages.welcome}
-        </p>
-      </div>
-      {artwork && (
-        <img
-          {...artwork}
-          fetchPriority="high"
-          className="h-auto w-full rounded-[2rem] object-cover"
-        />
-      )}
-    </section>
+    <>
+      <section
+        className={
+          artwork
+            ? "grid items-center gap-10 lg:grid-cols-[1fr_1.15fr]"
+            : "max-w-4xl py-12"
+        }
+      >
+        <div className="space-y-6">
+          <div
+            aria-hidden="true"
+            className="h-1 w-20 rounded-full bg-[var(--theme-accent)]"
+          />
+          <h1 className="text-5xl leading-tight font-semibold break-words sm:text-7xl">
+            {data.profile.name}
+          </h1>
+          <p className="text-xl leading-relaxed text-muted-foreground">
+            {messages.welcome}
+          </p>
+        </div>
+        {artwork && (
+          <img
+            {...artwork}
+            fetchPriority="high"
+            className="h-auto w-full rounded-[2rem] object-cover"
+          />
+        )}
+      </section>
+      <section
+        id="canvas-categories"
+        className="grid gap-6 pt-12"
+        aria-label={messages.categories}
+      >
+        <h2 className="text-3xl font-semibold">{messages.categories}</h2>
+        {data.categories.items.length ? (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {data.categories.items.map((item) => (
+              <article
+                key={item.id}
+                className="grid gap-3 rounded-xl border border-border p-5"
+              >
+                {item.image && (
+                  <img
+                    {...item.image}
+                    loading="lazy"
+                    className="aspect-video h-auto w-full rounded-lg object-cover"
+                  />
+                )}
+                <h3 className="text-lg font-medium">
+                  {item.target ? (
+                    <PageLink
+                      {...item.target}
+                      className="underline-offset-4 hover:underline"
+                    >
+                      {item.name}
+                    </PageLink>
+                  ) : (
+                    item.name
+                  )}
+                </h3>
+              </article>
+            ))}
+          </div>
+        ) : (
+          <p className="text-muted-foreground">
+            {messages["empty-categories"]}
+          </p>
+        )}
+        {data.categories.next && (
+          <PageLink
+            pageId="home"
+            locale={locale}
+            params={params}
+            query={[
+              [
+                definition.pages.home.bindings.categories.params.cursorQuery,
+                data.categories.next,
+              ],
+            ]}
+            hash="canvas-categories"
+            className="w-fit underline underline-offset-4"
+          >
+            {messages.next}
+          </PageLink>
+        )}
+      </section>
+    </>
   )
 }
 
 type IdentityPage = "login" | "register" | "account"
+function Category({
+  data,
+  locale,
+  params,
+  messages,
+}: PageProps<Canvas, "category">) {
+  return (
+    <section className="grid gap-8">
+      <div className="grid gap-4">
+        <h1 className="text-4xl font-semibold">{data.category.name}</h1>
+        {data.category.description && (
+          <p className="max-w-3xl leading-relaxed whitespace-pre-line text-muted-foreground">
+            {data.category.description}
+          </p>
+        )}
+        {data.category.image && (
+          <img
+            {...data.category.image}
+            className="h-auto max-h-96 w-full rounded-2xl object-contain"
+          />
+        )}
+      </div>
+      <section className="grid gap-4" aria-labelledby="category-children">
+        <h2 id="category-children" className="text-2xl font-semibold">
+          {messages.children}
+        </h2>
+        {data.children.items.length ? (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {data.children.items.map((item) => (
+              <article
+                key={item.id}
+                className="grid gap-3 rounded-xl border border-border p-5"
+              >
+                {item.image && (
+                  <img
+                    {...item.image}
+                    loading="lazy"
+                    className="aspect-video h-auto w-full rounded-lg object-cover"
+                  />
+                )}
+                <h3 className="text-lg font-medium">
+                  {item.target ? (
+                    <PageLink {...item.target}>{item.name}</PageLink>
+                  ) : (
+                    item.name
+                  )}
+                </h3>
+              </article>
+            ))}
+          </div>
+        ) : (
+          <p className="text-muted-foreground">
+            {messages["empty-categories"]}
+          </p>
+        )}
+      </section>
+      {data.children.next && (
+        <PageLink
+          pageId="category"
+          locale={locale}
+          params={params}
+          query={[
+            [
+              definition.pages.category.bindings.children.params.cursorQuery,
+              data.children.next,
+            ],
+          ]}
+          className="w-fit underline underline-offset-4"
+        >
+          {messages.next}
+        </PageLink>
+      )}
+    </section>
+  )
+}
 function identityPage(id: IdentityPage) {
   return function IdentityContent({
     messages,
@@ -102,6 +249,7 @@ export const theme = defineImplementation({
   definition,
   pages: {
     home: Home,
+    category: Category,
     login: identityPage("login"),
     register: identityPage("register"),
     account: identityPage("account"),

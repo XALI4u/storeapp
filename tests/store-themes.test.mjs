@@ -275,7 +275,12 @@ test("invalidation transport reports failures and permits retry without rewritin
 })
 
 test("MongoDB: selection, retained settings, concurrent updates and revision acknowledgements", async () => {
-  process.loadEnvFile(new URL("../apps/admin/.env.local", import.meta.url))
+  const uri = process.env.MONGODB_TEST_URI
+  assert.match(
+    uri ?? "",
+    /^mongodb:\/\/(?:localhost|127\.0\.0\.1):\d+\/$/,
+    "Use a local MONGODB_TEST_URI from the development environment"
+  )
   const { getDatabase } = await load("@workspace/database/server")
   const {
     readPresentation,
@@ -290,7 +295,7 @@ test("MongoDB: selection, retained settings, concurrent updates and revision ack
   )
   const name = `storeapp_theme_test_${randomUUID().replaceAll("-", "")}`
   const { client, db } = getDatabase({
-    uri: process.env.MONGODB_TEST_URI || process.env.MONGODB_URI,
+    uri,
     name,
   })
   try {
@@ -347,6 +352,56 @@ test("MongoDB: selection, retained settings, concurrent updates and revision ack
     await acknowledgePresentation(db, state.revision)
     state = await readPresentation(db)
     assert.equal(state.revalidationPending, false)
+    const { readReadyMedia } = await load("@workspace/database/media")
+    const readyId = randomUUID(),
+      pendingId = randomUUID()
+    await db.collection("storeMedia").insertMany([
+      {
+        _id: readyId,
+        state: "ready",
+        key: "fixture/image",
+        width: 24,
+        height: 16,
+        createdBy: "private-owner",
+        digest: "private-digest",
+      },
+      {
+        _id: pendingId,
+        state: "pending",
+        key: "fixture/pending",
+        width: 24,
+        height: 16,
+      },
+    ])
+    assert.deepEqual(await readReadyMedia(db, [readyId, pendingId]), [
+      { _id: readyId, key: "fixture/image", width: 24, height: 16 },
+    ])
+    assert.deepEqual(await readReadyMedia(db, []), [])
+    const { mutateTheme } =
+      await import("../apps/admin/features/themes/mutations.ts")
+    const { connectDatabase } = await load("@workspace/database/server")
+    const secondaryUri = new URL(uri)
+    secondaryUri.searchParams.set("readPreference", "secondaryPreferred")
+    const secondary = await connectDatabase({ uri: secondaryUri.href, name })
+    try {
+      const form = new FormData()
+      form.set("theme", "canvas")
+      form.set("revision", String(state.revision))
+      form.set("setting:accent", "#123456")
+      form.set("setting:typography", "sans")
+      form.set("setting:artwork", `media:${readyId}`)
+      form.set("setting:show-menu", "true")
+      assert.equal(
+        await mutateTheme(secondary.db, "save", form, async () => {}),
+        "saved"
+      )
+      assert.deepEqual((await readPresentation(db)).settings.canvas.artwork, {
+        kind: "media",
+        id: readyId,
+      })
+    } finally {
+      await secondary.client.close()
+    }
   } finally {
     // Only the generated temporary database owned by this test is dropped.
     await db.dropDatabase()

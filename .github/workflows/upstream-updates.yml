@@ -27,8 +27,10 @@ jobs:
         run: pnpm upstream:check --base "$BASE_SHA" --repository "$GITHUB_REPOSITORY"
       - run: pnpm test:upstream
       - run: pnpm themes:check
-      - run: pnpm --filter @workspace/seo test
-      - run: pnpm test:storefront:architecture
-      - run: pnpm test:build:env
+      - run: pnpm test:i18n
+      - run: pnpm test:app
+      - run: pnpm --filter @workspace/database --filter @workspace/seo --filter @workspace/storage --workspace-concurrency=1 -r test
+      - name: Check connection-free identity contracts
+        run: node --conditions=react-server --test packages/auth/tests/config.test.mjs packages/auth/tests/access.test.mjs packages/auth/tests/surface.test.mjs
       - run: pnpm test:themes:routing
       - run: pnpm typecheck

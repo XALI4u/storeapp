@@ -6,6 +6,7 @@ import { hasLocale } from "@workspace/i18n"
 import { Link } from "@/i18n/navigation"
 import { locales } from "@/i18n/config"
 import { site } from "@/config/site"
+import { LocaleSwitcher } from "./locale-switcher"
 
 function LocaleLink({
   locale,
@@ -16,7 +17,11 @@ function LocaleLink({
 }
 export function PageNavigation({ children }: { children: ReactNode }) {
   return (
-    <PageNavigationProvider site={site} Link={LocaleLink}>
+    <PageNavigationProvider
+      site={site}
+      Link={LocaleLink}
+      LocaleSwitcher={LocaleSwitcher}
+    >
       {children}
     </PageNavigationProvider>
   )

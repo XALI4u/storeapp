@@ -39,9 +39,23 @@ export function validateThemeForSite(
       ["layouts", layout],
     ] as const) {
       const path = `${kind}.${kind === "pages" ? pageId : page.layoutId}`
-      for (const [key, binding] of Object.entries(descriptor.bindings))
+      for (const [key, binding] of Object.entries(descriptor.bindings)) {
         if (!site.availableSources.includes(binding.source))
           add("UNAVAILABLE_SOURCE", `${path}.bindings.${key}`)
+        if (
+          (binding.source === "category" ||
+            (binding.source === "category-list" &&
+              binding.params.parent === "current")) &&
+          site.resources?.[pageId] !== "category"
+        )
+          add("CATEGORY_RESOURCE_REQUIRED", `${path}.bindings.${key}`)
+        if (
+          binding.source === "category-list" &&
+          binding.params.pageId !== null &&
+          site.resources?.[binding.params.pageId] !== "category"
+        )
+          add("CATEGORY_ROUTE_REQUIRED", `${path}.bindings.${key}`)
+      }
       for (const [key, slot] of Object.entries(descriptor.slots))
         if (!site.availableSources.includes(slot.source))
           add("UNAVAILABLE_SOURCE", `${path}.slots.${key}`)

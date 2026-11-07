@@ -14,8 +14,7 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "node --conditions=react-server --test tests/*.test.mjs",
-    "test:r2": "node --conditions=react-server tests/r2-live.mjs"
+    "test": "node --conditions=react-server --test tests/*.test.mjs"
   },
   "devDependencies": {
     "@types/node": "^20.19.43",

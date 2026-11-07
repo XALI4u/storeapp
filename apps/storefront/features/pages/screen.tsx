@@ -4,6 +4,8 @@ import { isIdentityPage } from "@/config/routes"
 import { Suspense, type ReactNode } from "react"
 import { cacheLife, cacheTag } from "next/cache"
 import { THEME_CACHE_TAG } from "@workspace/theme-contract"
+import { CATEGORY_CACHE_TAG } from "@workspace/catalog/categories"
+import { PageTranslationsProvider } from "@workspace/theme-contract/navigation"
 import type {
   RequestSlot,
   ViewContext,
@@ -14,6 +16,13 @@ import { getStorePresentation } from "@/server/presentation"
 import { localeInfo, type Locale } from "@/i18n/config"
 import { ThemeView } from "./theme-view"
 import { themeImages } from "./view-data"
+import { pageResource, resourceLanguageParams } from "./resources"
+import {
+  publicQueries,
+  resolvePublicBindings,
+  type PageSearchParams,
+  type PublicQueries,
+} from "./public-data"
 import {
   ThemeRequestSlot,
   SlotPending,
@@ -28,10 +37,12 @@ export async function SiteScreen({
   pageId,
   locale,
   params,
+  searchParams,
 }: {
   pageId: string
   locale: Locale
   params: Readonly<Record<string, string>>
+  searchParams?: PageSearchParams
 }) {
   const snapshot = await getStorePresentation()
   if (snapshot.status === "not-ready" || snapshot.kind === "legacy") {
@@ -44,6 +55,11 @@ export async function SiteScreen({
   if (entry.kind !== "defined") throw new Error("THEME_SNAPSHOT_MISMATCH")
   const page = entry.definition.pages[pageId]
   if (!page) throw new Error(`THEME_PAGE_NOT_IMPLEMENTED: ${pageId}`)
+  const resource = await pageResource(pageId, locale, params)
+  const queries = await publicQueries(
+    [page.bindings, entry.definition.layouts[page.layoutId]!.bindings],
+    searchParams
+  )
   const context = {
     locale,
     direction: localeInfo[locale].direction,
@@ -67,19 +83,27 @@ export async function SiteScreen({
       ])
     )
   return (
-    <>
+    <PageTranslationsProvider
+      value={
+        resource
+          ? { pageId, params: resourceLanguageParams(pageId, resource) }
+          : null
+      }
+    >
       <CachedThemePage
         snapshot={snapshot}
         pageId={pageId}
         locale={locale}
         params={params}
+        resource={resource}
+        queries={queries}
         pageSlots={slots(page.slots)}
         layoutSlots={slots(entry.definition.layouts[page.layoutId]!.slots)}
       />
       <Suspense fallback={null}>
         <SessionMaintenance />
       </Suspense>
-    </>
+    </PageTranslationsProvider>
   )
 }
 
@@ -90,6 +114,8 @@ async function CachedThemePage({
   params,
   pageSlots,
   layoutSlots,
+  resource,
+  queries,
 }: {
   snapshot: ReadyPresentation
   pageId: string
@@ -97,12 +123,45 @@ async function CachedThemePage({
   params: Readonly<Record<string, string>>
   pageSlots: Readonly<Record<string, ReactNode>>
   layoutSlots: Readonly<Record<string, ReactNode>>
+  resource: Awaited<ReturnType<typeof pageResource>>
+  queries: PublicQueries
 }) {
   "use cache"
-  cacheLife("max")
   cacheTag(THEME_CACHE_TAG)
   const loaded = await loadRegisteredTheme(snapshot.themeId)
   if (loaded.kind !== "defined") throw new Error("THEME_SNAPSHOT_MISMATCH")
+  const page = loaded.theme.definition.pages[pageId]!
+  const layout = loaded.theme.definition.layouts[page.layoutId]!
+  const usesCategories =
+    Boolean(resource) ||
+    [...Object.values(page.bindings), ...Object.values(layout.bindings)].some(
+      (binding) => binding.source !== "store-profile"
+    )
+  if (usesCategories) cacheLife("minutes")
+  else cacheLife("max")
+  if (
+    resource ||
+    [...Object.values(page.bindings), ...Object.values(layout.bindings)].some(
+      (binding) => binding.source !== "store-profile"
+    )
+  )
+    cacheTag(CATEGORY_CACHE_TAG)
+  const pageData = await resolvePublicBindings(
+    page.bindings,
+    snapshot.store,
+    locale,
+    resource,
+    queries,
+    pageId
+  )
+  const layoutData = await resolvePublicBindings(
+    layout.bindings,
+    snapshot.store,
+    locale,
+    resource,
+    queries,
+    pageId
+  )
   const context: ViewContext = {
     store: snapshot.store,
     locale,
@@ -124,6 +183,8 @@ async function CachedThemePage({
       context={context}
       pageSlots={pageSlots}
       layoutSlots={layoutSlots}
+      pageData={pageData}
+      layoutData={layoutData}
     />
   )
 }

@@ -14,5 +14,6 @@ export async function POST(request: Request) {
   // Expire the prerendered route outputs as well as the shared presentation.
   revalidatePath("/[locale]/[[...path]]", "page")
   revalidatePath("/sitemap.xml")
+  revalidatePath("/robots.txt")
   return new Response(null, { status: 204 })
 }

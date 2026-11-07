@@ -4,17 +4,20 @@ import type {
   PublicBinding,
   ImageView,
   TextSource,
+  PublicBindingValues,
 } from "@workspace/theme-contract/definition"
 
 export function publicBindings(
   bindings: Readonly<Record<string, PublicBinding>>,
-  store: { name: string }
-) {
+  store: { name: string },
+  resolved: PublicBindingValues = {}
+): PublicBindingValues {
   return Object.fromEntries(
     Object.entries(bindings).map(([key, binding]) => {
-      if (binding.source !== "store-profile")
-        throw new Error("UNAVAILABLE_PUBLIC_SOURCE")
-      return [key, { name: store.name }]
+      if (binding.source === "store-profile") return [key, { name: store.name }]
+      const value = resolved[key]
+      if (!value) throw new Error("UNAVAILABLE_PUBLIC_SOURCE")
+      return [key, value]
     })
   )
 }
@@ -63,7 +66,7 @@ export function metadataText(
   const text =
     source.kind === "message"
       ? messages[source.key]
-      : data[source.binding]?.[source.field]
+      : data[source.binding] && Reflect.get(data[source.binding]!, source.field)
   if (typeof text !== "string" || !text)
     throw new Error("MISSING_PAGE_METADATA")
   return text

@@ -3,7 +3,10 @@ export type RoutePattern = Readonly<{
   localizedPaths?: Readonly<Record<string, string>>
 }>
 export type SiteRoute = RoutePattern &
-  Readonly<{ indexing: "index" | "noindex" }>
+  Readonly<{
+    indexing: "index" | "noindex"
+    resource?: Readonly<{ source: "category"; param: string }>
+  }>
 export type RedirectParameter =
   Readonly<{ from: string }> | Readonly<{ literal: string }>
 export type SiteRedirect = Readonly<{
