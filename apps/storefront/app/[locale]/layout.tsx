@@ -7,6 +7,7 @@ import { cn } from "@workspace/ui/lib/utils"
 
 import "../globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
+import { PageNavigation } from "@/components/page-navigation"
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-sans" })
 const arabic = Noto_Sans_Arabic({
@@ -43,7 +44,9 @@ export default async function RootLayout({
       <body>
         <NextIntlClientProvider>
           <DirectionProvider direction={direction}>
-            <ThemeProvider>{children}</ThemeProvider>
+            <ThemeProvider>
+              <PageNavigation>{children}</PageNavigation>
+            </ThemeProvider>
           </DirectionProvider>
         </NextIntlClientProvider>
       </body>

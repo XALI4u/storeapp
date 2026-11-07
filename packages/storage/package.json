@@ -6,13 +6,24 @@
   "exports": {
     "./contract": {
       "types": "./src/contract.ts"
+    },
+    "./r2": {
+      "types": "./src/r2.ts",
+      "node": "./src/r2.ts"
     }
   },
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node --conditions=react-server --test tests/*.test.mjs",
+    "test:r2": "node --conditions=react-server tests/r2-live.mjs"
   },
   "devDependencies": {
+    "@types/node": "^20.19.43",
     "@workspace/typescript-config": "workspace:*",
     "typescript": "^5"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "3.1155.0",
+    "server-only": "0.0.1"
   }
 }

@@ -64,6 +64,16 @@ test("missing artifacts still fail with an actionable error", () =>
     )
   }))
 
+test("v3 keeps accessibility without imposing the legacy header or customer slot", () =>
+  fixture(async (output) => {
+    await writeHtml(
+      output,
+      false,
+      '<div data-store-theme="modern" data-theme-layout="defined"><a href="#store-content">Skip</a><section><main id="store-content"><h1>Authored page</h1></main></section></div>'
+    )
+    assert.equal(await verifyStorefrontPrerender(output), 1)
+  }))
+
 test("adapter output must contain the public content and core request slots", () =>
   fixture(async (output) => {
     await writeHtml(

@@ -5,10 +5,11 @@ import { revalidatePath } from "next/cache"
 import { RedirectType } from "next/navigation"
 import { hasLocale } from "@workspace/i18n"
 import { parseSetCookieHeader, toCookieOptions } from "@workspace/auth/server"
+import type { IdentityResult } from "@workspace/theme-contract/definition"
 import type { IdentityFormState } from "@workspace/ui/compositions/identity-form"
 import { locales } from "@/i18n/config"
-import { redirect } from "@/i18n/navigation"
-import { routes } from "@/config/routes"
+import { getPathname, redirect } from "@/i18n/navigation"
+import { siteHref } from "@/config/site"
 import { getCustomerAuth } from "./server"
 
 async function commit(response: Response) {
@@ -23,7 +24,7 @@ export async function authenticate(
   mode: "login" | "register",
   _state: IdentityFormState,
   form: FormData
-): Promise<IdentityFormState> {
+): Promise<IdentityResult> {
   if (!hasLocale(locales, locale)) return { error: "unavailable" }
   const password = form.get("password")
   if (typeof password !== "string") return { error: "invalid" }
@@ -67,13 +68,16 @@ export async function authenticate(
   } catch {
     return { error: "unavailable" }
   }
-  return redirect({ href: routes.account, locale }, RedirectType.replace)
+  return redirect(
+    { href: siteHref({ pageId: "account", locale }), locale },
+    RedirectType.replace
+  )
 }
 export async function signOut(
   locale: string,
   _state: IdentityFormState,
   _form: FormData
-): Promise<IdentityFormState> {
+): Promise<IdentityResult> {
   if (!hasLocale(locales, locale)) return { error: "unavailable" }
   try {
     const response = await getCustomerAuth().signOut(await headers())
@@ -82,13 +86,16 @@ export async function signOut(
   } catch {
     return { error: "unavailable" }
   }
-  return redirect({ href: routes.home, locale }, RedirectType.replace)
+  return redirect(
+    { href: siteHref({ pageId: "home", locale }), locale },
+    RedirectType.replace
+  )
 }
 export async function saveProfile(
   locale: string,
   _state: IdentityFormState,
   form: FormData
-): Promise<IdentityFormState> {
+): Promise<IdentityResult> {
   if (!hasLocale(locales, locale)) return { error: "unavailable" }
   const name = form.get("name"),
     username = form.get("username")
@@ -102,6 +109,8 @@ export async function saveProfile(
   } catch {
     return { error: "invalid" }
   }
-  revalidatePath("/[locale]/account", "page")
+  revalidatePath(
+    getPathname({ locale, href: siteHref({ pageId: "account", locale }) })
+  )
   return { success: true }
 }

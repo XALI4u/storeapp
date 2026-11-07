@@ -1,5 +1,5 @@
 import "server-only"
-import type { Db } from "mongodb"
+import type { ClientSession, Db } from "mongodb"
 import { isThemeId } from "@workspace/theme-contract"
 import { INSTALLATION_COLLECTION, INSTALLATION_KEY } from "./store-contract.ts"
 
@@ -7,7 +7,7 @@ const PRESENTATION_COLLECTION = "storePresentation"
 type Presentation = {
   _id: string
   activeTheme: string
-  settings: Record<string, { accent: string }>
+  settings: Record<string, unknown>
   revision: number
   revalidationPending: boolean
 }
@@ -38,10 +38,10 @@ export async function readStoreProfile(db: Db) {
   return { name: store.storeName }
 }
 
-export async function readPresentation(db: Db) {
+export async function readPresentation(db: Db, session?: ClientSession) {
   const data = await db
     .collection<Presentation>(PRESENTATION_COLLECTION)
-    .findOne({ _id: INSTALLATION_KEY })
+    .findOne({ _id: INSTALLATION_KEY }, { session })
   if (!data) throw new StoreNotReadyError("theme")
   if (
     typeof data.activeTheme !== "string" ||
@@ -108,12 +108,69 @@ export async function activatePresentation(
 }
 
 export async function acknowledgePresentation(db: Db, revision: number) {
-  await db
+  const result = await db
     .collection<Presentation>(PRESENTATION_COLLECTION)
     .updateOne(
       { _id: INSTALLATION_KEY, revision },
       { $set: { revalidationPending: false } }
     )
+  return result.matchedCount === 1
+}
+
+export type PresentationChange =
+  | { kind: "save"; settings: Readonly<Record<string, unknown>> }
+  | { kind: "activate"; initialSettings?: Readonly<Record<string, unknown>> }
+
+/** Compare the revision and update just the selected theme's fields. */
+export async function changePresentation(
+  db: Db,
+  id: string,
+  expectedRevision: number,
+  change: PresentationChange,
+  session?: ClientSession
+) {
+  if (
+    !isThemeId(id) ||
+    !Number.isSafeInteger(expectedRevision) ||
+    expectedRevision < 0
+  )
+    throw new Error("INVALID_PRESENTATION_CHANGE")
+  const settings =
+    change.kind === "save" ? change.settings : change.initialSettings
+  const changesPublicView = change.kind === "activate"
+  const result = await db
+    .collection<Presentation>(PRESENTATION_COLLECTION)
+    .findOneAndUpdate(
+      { _id: INSTALLATION_KEY, revision: expectedRevision },
+      [
+        {
+          $set: {
+            ...(settings === undefined
+              ? {}
+              : { [`settings.${id}`]: { $literal: settings } }),
+            ...(changesPublicView ? { activeTheme: { $literal: id } } : {}),
+            revision: { $add: ["$revision", 1] },
+            revalidationPending: changesPublicView
+              ? true
+              : {
+                  $or: ["$revalidationPending", { $eq: ["$activeTheme", id] }],
+                },
+          },
+        },
+      ],
+      {
+        returnDocument: "after",
+        session,
+        projection: { revision: 1, activeTheme: 1, revalidationPending: 1 },
+      }
+    )
+  return result
+    ? {
+        revision: result.revision,
+        revalidationPending: result.revalidationPending,
+        changedPublicView: changesPublicView || result.activeTheme === id,
+      }
+    : null
 }
 
 /** Marks an operator-requested refresh without changing the selected theme. */

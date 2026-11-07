@@ -1,6 +1,5 @@
-/** Internal reference. The server maps a logical space to provider configuration. */
+/** Internal object key in the storage instance configured by the server. */
 export type StorageObject = Readonly<{
-  space: string
   key: string
 }>
 
@@ -45,7 +44,7 @@ export type StorageRead = Readonly<{
 }>
 
 /**
- * Server-side object operations. No provider implementation is shipped yet.
+ * Server-side object operations.
  * Authorization, media validation and publishing belong to the calling service.
  */
 export interface ObjectStorage {

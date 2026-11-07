@@ -6,11 +6,12 @@ import {
 import {
   validateThemeImplementation,
   type ThemeImplementation,
-} from "@workspace/theme-contract/v3"
+} from "@workspace/theme-contract/definition"
 import { themeId, type RegisteredTheme } from "./registration.ts"
 
 export type LoadedTheme =
-  { version: 2; theme: StoreTheme } | { version: 3; theme: ThemeImplementation }
+  | { kind: "legacy"; theme: StoreTheme }
+  | { kind: "defined"; theme: ThemeImplementation }
 export type ThemeLoader = () => Promise<{ theme: unknown }>
 
 /** Uses build-time imports supplied by the host; never accepts an import path. */
@@ -23,9 +24,9 @@ export function createThemeLoader(
     if (!entry) throw new Error("UNKNOWN_THEME")
     if (!Object.hasOwn(loaders, id)) throw new Error("THEME_NOT_BUILT")
     const { theme } = await loaders[id]!()
-    if (entry.version === 3)
+    if (entry.kind === "defined")
       return {
-        version: 3,
+        kind: "defined",
         theme: validateThemeImplementation(theme, entry.definition),
       }
     // Preserve the original implementation and its props, without relabelling v2.
@@ -42,6 +43,6 @@ export function createThemeLoader(
     if (legacy.manifest.id !== id || typeof legacy.Home !== "function")
       throw new Error("INVALID_THEME_IMPLEMENTATION")
     validateThemeLayout(legacy.layout)
-    return { version: 2, theme: legacy }
+    return { kind: "legacy", theme: legacy }
   }
 }

@@ -13,11 +13,7 @@ import {
   parseSettings,
   validateThemeForSite,
   ThemeValidationError,
-} from "../packages/theme-contract/src/v3/index.ts"
-import {
-  assertThemeCompatibility,
-  assertSupportedThemeCompatibility,
-} from "../packages/theme-contract/src/compatibility.mjs"
+} from "../packages/theme-contract/src/definition/index.ts"
 import {
   registerTheme,
   checkRegisteredThemeForSite,
@@ -277,19 +273,6 @@ test("renderer loading checks keys, fragment sources, fonts and matching catalog
   assert.equal(validateThemeImplementation(implementation), implementation)
 })
 
-test("new compatibility registry accepts v2 and v3 without changing the v2 default API", () => {
-  assertThemeCompatibility({ id: "old", contractVersion: 2 })
-  assert.throws(() =>
-    assertThemeCompatibility({ id: "new", contractVersion: 3 })
-  )
-  for (const contractVersion of [2, 3])
-    assertSupportedThemeCompatibility({ id: "compatible", contractVersion })
-  for (const contractVersion of [1, 4, "3", NaN, undefined])
-    assert.throws(() =>
-      assertSupportedThemeCompatibility({ id: "invalid", contractVersion })
-    )
-})
-
 test("mixed catalog and loader preserve v2 behavior and reject activation for unsupported site pages", async () => {
   const require = createRequire(
     new URL("../apps/storefront/package.json", import.meta.url)
@@ -333,7 +316,7 @@ test("mixed catalog and loader preserve v2 behavior and reject activation for un
       }),
     })
     const loaded = await load(legacy.manifest.id)
-    assert.equal(loaded.version, 2)
+    assert.equal(loaded.kind, "legacy")
     assert.equal(loaded.theme, legacy)
     const React = require("react")
     const { renderToStaticMarkup } = require("react-dom/server")
@@ -344,7 +327,7 @@ test("mixed catalog and loader preserve v2 behavior and reject activation for un
       })
     )
     assert.match(html, /<h1>Actual store<\/h1>Core content/)
-    assert.equal((await load(definition.id)).version, 3)
+    assert.equal((await load(definition.id)).kind, "defined")
     await assert.rejects(load("missing"), /UNKNOWN_THEME/)
     const site = {
       ...siteFixture(),

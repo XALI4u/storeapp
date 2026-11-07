@@ -1,0 +1,488 @@
+import assert from "node:assert/strict"
+import { spawn } from "node:child_process"
+import { randomBytes, randomUUID } from "node:crypto"
+import {
+  cp,
+  mkdir,
+  readdir,
+  readFile,
+  writeFile,
+  realpath,
+  symlink,
+  lstat,
+  link,
+  copyFile,
+  readlink,
+} from "node:fs/promises"
+import { createRequire } from "node:module"
+import { createServer } from "node:net"
+import { tmpdir } from "node:os"
+import path from "node:path"
+import { once } from "node:events"
+import { setTimeout } from "node:timers/promises"
+import { pathToFileURL } from "node:url"
+import { createTheme, syncThemes } from "../scripts/themes.mjs"
+import { initializeSite } from "../scripts/initialize-site.mjs"
+
+const root = path.resolve(process.cwd())
+if (process.argv.includes("--prepare")) {
+  const destination = path.join(
+    tmpdir(),
+    `${process.argv.includes("--session-isolation") ? "storeapp-phase3" : "storeapp-authoring"}-${randomUUID().replaceAll("-", "")}`
+  )
+  await cp(root, destination, {
+    recursive: true,
+    filter(source) {
+      const name = path.basename(source)
+      return (
+        ![
+          "node_modules",
+          ".git",
+          ".next",
+          ".turbo",
+          ".local",
+          ".themes.lock",
+          "generated",
+        ].includes(name) &&
+        !name.startsWith(".theme-") &&
+        !name.endsWith(".tsbuildinfo") &&
+        !(name.startsWith(".env") && !name.endsWith(".example"))
+      )
+    },
+  })
+  if (process.argv.includes("--copy-dependencies")) {
+    // Reuse installed package files with hard links on the same volume (copy
+    // across volumes). Recreate package junctions INSIDE the isolated root:
+    // Turbopack intentionally refuses dependencies outside its filesystem root.
+    async function copyModules(source, target) {
+      const info = await lstat(source)
+      if (info.isSymbolicLink()) {
+        const resolved = await realpath(source).catch(async (error) => {
+          if (error.code !== "ENOENT") throw error
+          return path.resolve(path.dirname(source), await readlink(source))
+        })
+        const relative = path.relative(root, resolved)
+        assert.ok(
+          relative !== ".." &&
+            !relative.startsWith(`..${path.sep}`) &&
+            !path.isAbsolute(relative),
+          "Installed dependencies must be inside the source workspace"
+        )
+        await symlink(path.join(destination, relative), target, "junction")
+      } else if (info.isDirectory()) {
+        await mkdir(target, { recursive: true })
+        const entries = await readdir(source)
+        for (let index = 0; index < entries.length; index += 16)
+          await Promise.all(
+            entries
+              .slice(index, index + 16)
+              .map((name) =>
+                copyModules(path.join(source, name), path.join(target, name))
+              )
+          )
+      } else {
+        await link(source, target).catch(async (error) => {
+          if (error.code !== "EXDEV") throw error
+          await copyFile(source, target)
+        })
+      }
+    }
+    const workspaces = [".", "themes"]
+    for (const parent of ["apps", "packages"])
+      for (const entry of await readdir(path.join(root, parent), {
+        withFileTypes: true,
+      }))
+        if (entry.isDirectory()) workspaces.push(path.join(parent, entry.name))
+    for (const workspace of workspaces) {
+      const source = path.join(root, workspace, "node_modules")
+      if (
+        await lstat(source).catch((error) => {
+          if (error.code !== "ENOENT") throw error
+        })
+      )
+        await copyModules(
+          source,
+          path.join(destination, workspace, "node_modules")
+        )
+    }
+  }
+  console.log(destination)
+  process.exit(0)
+}
+
+// This suite creates accounts and presentation data only in its own database.
+assert.equal(
+  path.dirname(root).toLowerCase(),
+  path.resolve(tmpdir()).toLowerCase()
+)
+assert.match(path.basename(root), /^storeapp-authoring-[a-f0-9]{32}$/)
+const require = createRequire(path.join(root, "packages/database/package.json"))
+const { MongoClient } = require("mongodb")
+const uri = process.env.MONGODB_THEME_TEST_URI ?? "mongodb://localhost:27017/"
+assert.match(uri, /^mongodb:\/\/(?:localhost|127\.0\.0\.1):\d+\/$/)
+const database = `storeapp_authoring_${randomUUID().replaceAll("-", "")}`
+const client = new MongoClient(uri, { serverSelectionTimeoutMS: 5000 })
+const db = client.db(database)
+const children = []
+async function freePort() {
+  const reservation = createServer().listen(0, "127.0.0.1")
+  await once(reservation, "listening")
+  const { port } = reservation.address()
+  await new Promise((resolve) => reservation.close(resolve))
+  return port
+}
+const port = await freePort(),
+  adminPort = await freePort()
+const origin = `http://127.0.0.1:${port}`
+const adminOrigin = `http://localhost:${adminPort}`
+const secret = randomBytes(32).toString("hex")
+const env = {
+  ...process.env,
+  NODE_ENV: "production",
+  MONGODB_URI: uri,
+  MONGODB_DATABASE: database,
+  STOREFRONT_URL: `https://127.0.0.1:${port}`,
+  ADMIN_URL: `https://localhost:${adminPort}`,
+  STOREFRONT_INDEXING: "enabled",
+  THEME_REVALIDATION_SECRET: secret,
+  THEME_REVALIDATION_TIMEOUT_MS: "10000",
+  AUTH_SECRET: randomBytes(32).toString("hex"),
+  AUTH_SESSION_EXPIRES_IN_SECONDS: "86400",
+  AUTH_SESSION_UPDATE_AGE_SECONDS: "3600",
+  AUTH_PASSWORD_MIN_LENGTH: "12",
+  AUTH_PASSWORD_MAX_LENGTH: "128",
+  AUTH_RATE_LIMIT_WINDOW_SECONDS: "60",
+  AUTH_RATE_LIMIT_MAX_REQUESTS: "60",
+  AUTH_SIGN_IN_WINDOW_SECONDS: "60",
+  AUTH_SIGN_IN_MAX_REQUESTS: "5",
+  AUTH_TRUSTED_IP_HEADER: "x-test-client-ip",
+}
+function child(args, cwd) {
+  const process = spawn(globalThis.process.execPath, args, {
+    cwd,
+    env,
+    stdio: "inherit",
+    windowsHide: true,
+  })
+  children.push(process)
+  return process
+}
+async function run(args, cwd) {
+  assert.equal((await once(child(args, cwd), "exit"))[0], 0, args.join(" "))
+}
+const request = (base, route, options = {}) =>
+  fetch(new URL(route, base), {
+    redirect: "manual",
+    ...options,
+    headers: { "x-test-client-ip": "127.0.0.1", ...options.headers },
+    signal: AbortSignal.timeout(30000),
+  }).catch((error) => {
+    throw new Error(`HTTP failed: ${base}${route}`, { cause: error })
+  })
+async function start(app, port, base) {
+  const next = createRequire(path.join(app, "package.json")).resolve(
+    "next/dist/bin/next"
+  )
+  const server = child(
+    [
+      next,
+      "start",
+      "--hostname",
+      new URL(base).hostname,
+      "--port",
+      String(port),
+    ],
+    app
+  )
+  for (let attempt = 0; ; attempt++) {
+    try {
+      await request(base, "/favicon.ico")
+      return
+    } catch (error) {
+      if (attempt === 60 || server.exitCode !== null) throw error
+      await setTimeout(250)
+    }
+  }
+}
+async function builtCss(app) {
+  const folder = path.join(app, ".next/static")
+  const files = (await readdir(folder, { recursive: true })).filter((file) =>
+    file.endsWith(".css")
+  )
+  return (
+    await Promise.all(
+      files.map((file) => readFile(path.join(folder, file), "utf8"))
+    )
+  ).join("\n")
+}
+
+try {
+  await client.connect()
+  const info = await db.admin().command({ hello: 1 })
+  assert.ok(info.setName, "Authoring acceptance uses a local replica set")
+  for (const [id, starter] of [
+    ["author-one", "classic"],
+    ["author-two", "studio"],
+  ]) {
+    await createTheme(id, root, {
+      starter,
+      categories: ["digital", "services"],
+    })
+    const folder = path.join(root, "themes", id)
+    const { definition: original } = await import(
+      pathToFileURL(path.join(folder, "manifest.ts")).href
+    )
+    const definition = structuredClone(original)
+    definition.messages.en.strings.story = "Our story"
+    definition.messages.ar.strings.story = "قصتنا"
+    definition.layouts.story = {
+      ...definition.layouts.default,
+      slots: {},
+      mainClassName: "mx-auto w-full max-w-3xl p-8",
+    }
+    definition.pages.story = {
+      layoutId: "story",
+      bindings: { profile: { source: "store-profile", params: {} } },
+      slots: {},
+      metadata: {
+        title: { kind: "message", key: "story" },
+        description: { kind: "message", key: "welcome" },
+      },
+    }
+    definition.pages.detail = definition.pages.story
+    await writeFile(
+      path.join(folder, "manifest.ts"),
+      `import { defineTheme } from "@workspace/theme-contract/definition"\nexport const definition = defineTheme(${JSON.stringify(definition, null, 2)} as const)\n`
+    )
+    await mkdir(path.join(folder, "pages/company"), { recursive: true })
+    await writeFile(
+      path.join(folder, "pages/company/story.tsx"),
+      `import type { PageProps } from "@workspace/theme-contract/definition"
+import { PageLink } from "@workspace/theme-contract/navigation"
+import type { definition } from "../../manifest"
+export function Story({ messages, data, locale, params }: PageProps<typeof definition, "story">) {
+  return <article className="grid gap-[37px]">
+    <h1 className="border-s-4 border-[var(--theme-accent)] ps-4">{messages.story}</h1>
+    <p>{data.profile.name}</p><p data-slug>{params.slug}</p><PageLink pageId="home" locale={locale}>{messages.home}</PageLink>
+  </article>
+}\n`
+    )
+    await writeFile(
+      path.join(folder, "layouts/story.tsx"),
+      `import type { LayoutProps } from "@workspace/theme-contract/definition"
+import type { definition } from "../manifest"
+export function StoryLayout({ content }: LayoutProps<typeof definition, "story">) {
+  return <section data-story-layout="${id}">{content}</section>
+}\n`
+    )
+    await writeFile(
+      path.join(folder, "pages/company/art.css"),
+      `[data-store-theme="${id}"] [data-story-layout] { --authoring-resource: 1; }\n`
+    )
+    await writeFile(
+      path.join(folder, "styles.css"),
+      '@import "./pages/company/art.css";\n'
+    )
+    const implementation = await readFile(
+      path.join(folder, "theme.tsx"),
+      "utf8"
+    )
+    await writeFile(
+      path.join(folder, "theme.tsx"),
+      'import { Story } from "./pages/company/story"\nimport { StoryLayout } from "./layouts/story"\n' +
+        implementation
+          .replace("home: Home,", "detail: Story, story: Story, home: Home,")
+          .replace(
+            "default: DefaultLayout",
+            "story: StoryLayout, default: DefaultLayout"
+          )
+    )
+  }
+  // Explicit site initialization, then an author edit; initialization never replaces it.
+  const sitePath = await initializeSite(root)
+  const { site } = await import(pathToFileURL(sitePath).href)
+  const authored = {
+    ...site,
+    routes: {
+      ...site.routes,
+      detail: {
+        path: "/company/story/:slug",
+        localizedPaths: { ar: "/الشركة/قصتنا/:slug" },
+        indexing: "index",
+      },
+      story: {
+        path: "/company/story",
+        localizedPaths: { ar: "/الشركة/قصتنا" },
+        indexing: "index",
+      },
+    },
+  }
+  await writeFile(
+    sitePath,
+    `import { defineSite } from "@workspace/theme-contract/routing"\nexport const site = defineSite(${JSON.stringify(authored, null, 2)} as const)\n`
+  )
+  await assert.rejects(initializeSite(root), { code: "EEXIST" })
+  await syncThemes(root)
+  // Imports above are cached by Node; verify final authored sources in fresh processes.
+  const typescript = createRequire(path.join(root, "package.json")).resolve(
+    "typescript/bin/tsc"
+  )
+  await run([typescript, "--noEmit"], path.join(root, "themes"))
+  await run(
+    ["--conditions=react-server", "scripts/check-theme-compatibility.mjs"],
+    root
+  )
+  for (const id of ["author-one", "author-two"])
+    await run(
+      [
+        "--conditions=react-server",
+        "scripts/check-theme-compatibility.mjs",
+        id,
+      ],
+      root
+    )
+  await db.collection("storeInstallation").insertOne({
+    key: "store",
+    status: "complete",
+    storeName: "Authoring acceptance store",
+  })
+  await db.collection("storePresentation").insertOne({
+    _id: "store",
+    activeTheme: "author-one",
+    revision: 0,
+    revalidationPending: false,
+    settings: {
+      "author-one": { accent: "#123abc", "show-menu": true },
+      "author-two": { accent: "#654321", "show-menu": false },
+    },
+  })
+  const storefront = path.join(root, "apps/storefront"),
+    admin = path.join(root, "apps/admin")
+  for (const app of [storefront, admin]) {
+    const next = createRequire(path.join(app, "package.json")).resolve(
+      "next/dist/bin/next"
+    )
+    await run([next, "build"], app)
+  }
+  const css = await builtCss(storefront)
+  assert.match(css, /gap:\s*37px/)
+  assert.match(css, /--authoring-resource/)
+  assert.doesNotMatch(await builtCss(admin), /--authoring-resource/)
+  const prerender = JSON.parse(
+    await readFile(
+      path.join(storefront, ".next/prerender-manifest.json"),
+      "utf8"
+    )
+  )
+  for (const route of ["/en", "/ar", "/en/company/story", "/ar/الشركة/قصتنا"])
+    assert.ok(prerender.routes[route], `Prerender ${route}`)
+  await start(storefront, port, origin)
+  await start(admin, adminPort, adminOrigin)
+  const readPage = async (route) => {
+    const response = await request(origin, route)
+    assert.equal(response.status, 200, route)
+    const html = await response.text()
+    assert.doesNotMatch(html, /"digest":"\d+"/)
+    return html
+  }
+  for (const [id, accent] of [
+    ["author-one", "#123abc"],
+    ["author-two", "#654321"],
+  ]) {
+    if (id === "author-two") {
+      // The fixture changes only its isolated selection; application revalidation is real.
+      await db
+        .collection("storePresentation")
+        .updateOne(
+          { _id: "store" },
+          { $set: { activeTheme: id }, $inc: { revision: 1 } }
+        )
+      const response = await request(origin, "/api/themes/revalidate", {
+        method: "POST",
+        headers: { authorization: `Bearer ${secret}` },
+      })
+      assert.equal(response.status, 204)
+    }
+    for (const [locale, route, title] of [
+      ["en", "/company/story", "Our story"],
+      ["ar", "/الشركة/قصتنا", "قصتنا"],
+    ]) {
+      const html = await readPage(`/${locale}${route}`)
+      assert.ok(html.includes(`data-store-theme="${id}"`))
+      assert.ok(html.includes(`data-story-layout="${id}"`))
+      assert.ok(
+        html.includes(title) && html.includes("Authoring acceptance store")
+      )
+      assert.ok(html.includes(`--theme-accent:${accent}`))
+      assert.ok(
+        html.includes(`href="/${locale}"`) ||
+          html.includes(`href="/${locale}/"`)
+      )
+      assert.ok(html.includes(`<title>${title}</title>`))
+      for (const slug of ["chapter", "book%2F", "book%", "كتاب"]) {
+        const parameterPage = await readPage(
+          `/${locale}${route}/${encodeURIComponent(slug)}`
+        )
+        assert.ok(
+          parameterPage.includes(`>${slug}</p>`),
+          "Parameter renders after exactly one decode"
+        )
+        assert.ok(
+          parameterPage.includes(`${encodeURIComponent(slug)}"`),
+          "Canonical encodes the original parameter"
+        )
+      }
+      const home = await readPage(`/${locale}`)
+      assert.ok(home.includes(`data-store-theme="${id}"`))
+    }
+  }
+  const password = randomBytes(24).toString("hex"),
+    email = "authoring@example.test"
+  const signup = await request(origin, "/api/auth/sign-up/email", {
+    method: "POST",
+    headers: { origin: env.STOREFRONT_URL, "content-type": "application/json" },
+    body: JSON.stringify({ name: "Authoring tester", email, password }),
+  })
+  assert.equal(signup.status, 200)
+  const { changeAdminAccess } =
+    await import("../packages/auth/scripts/admin-access.mjs")
+  await changeAdminAccess(db, "grant", email)
+  const login = await request(adminOrigin, "/api/auth/sign-in/email", {
+    method: "POST",
+    headers: { origin: env.ADMIN_URL, "content-type": "application/json" },
+    body: JSON.stringify({ email, password }),
+  })
+  assert.equal(login.status, 200)
+  const cookie = login.headers
+    .getSetCookie()
+    .map((value) => value.split(";", 1)[0])
+    .join("; ")
+  assert.match(cookie, /\.session_token=/)
+  const screen = await request(adminOrigin, "/themes", {
+    headers: { cookie: `${cookie}; admin-locale=en` },
+  })
+  assert.equal(screen.status, 200)
+  const html = await screen.text()
+  assert.ok(html.includes("Browse by type") && html.includes("Digital"))
+  assert.ok(html.includes("author-one") && html.includes("author-two"))
+  assert.ok(
+    html.includes('name="setting:accent"'),
+    "Authorized settings forms rendered"
+  )
+  assert.ok(html.includes('aria-pressed="false"'), "Discovery buttons rendered")
+  console.log(
+    "Authoring acceptance passed: generated themes, nested routes, layouts, core DTOs, navigation, properties, both locales, CSS, prerender and admin discovery."
+  )
+} finally {
+  for (const process of children.reverse())
+    if (process.exitCode === null && process.signalCode === null) {
+      const exited = once(process, "exit")
+      process.kill()
+      await exited
+    }
+  try {
+    await db.dropDatabase()
+  } finally {
+    await client.close()
+  }
+}

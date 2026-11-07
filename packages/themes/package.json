@@ -4,6 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./storefront-policy": "./src/storefront-policy.ts",
+    "./site": "./src/site.ts",
     "./catalog": "./src/catalog.ts",
     "./server": "./src/server.ts",
     "./styles.css": "./src/styles.css",

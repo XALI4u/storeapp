@@ -1,0 +1,165 @@
+# دليل مؤلف الثيم
+
+العقد الحالي هو `@workspace/theme-contract/definition` بلا حقول إصدار جديدة. يحتاج تشغيل أدوات TypeScript الخادمية إلى Node.js 22.18 أو أحدث؛ تحقق العمل على Node.js 26.7.0 وTypeScript 5.9.3 وpnpm 11.25.0. الثيم كود موثوق يُضمّن في البناء، و`themes/` ملك صاحب الفورك.
+
+## إنشاء البداية
+
+من جذر المشروع:
+
+```powershell
+pnpm theme:create my-theme --starter classic --category digital --category services
+pnpm theme:create --help
+```
+
+`classic` يبدأ بغلاف أفقي، و`studio` بعمود جانبي. كلاهما يعمل ببيانات المتجر ومناطق الهوية القائمة. حذف الخيارات يستخدم `classic` وتصنيف البداية. التصنيفات المقترحة: `multipurpose` و`digital` و`physical` و`services` و`subscriptions`، ويمكن تكرار `--category`. يستطيع المطور أيضاً تعريف تصنيف خاص بترجماته في `manifest.ts`. هذه أدوات اكتشاف وليست خدمات بيع أو صلاحيات؛ لا توجد حالياً مصادر منتجات أو دفع أو اشتراكات.
+
+```text
+themes/my-theme/
+  manifest.ts                 تعريف الصفحات والخصائص والترجمات والتصنيفات
+  theme.tsx                   ربط التنفيذ بالتعريف
+  layouts/default.tsx         التخطيط الخادمي
+  pages/home.tsx              بيانات store-profile العامة
+  pages/identity.tsx          نماذج login/register/account التي يجهزها الكور
+  components/store-heading.tsx
+  styles.css                 CSS الخاص بالثيم
+  README.md                  أوامر الثيم وحدوده
+```
+
+ينسخ المولّد ملفات البداية من القالب الرسمي. بعد الإنشاء تصبح النسخة ملكك؛ لا يعيد `themes:sync` كتابتها ولا يحدّثها upstream. يرفض المولّد الأسماء غير الآمنة والتعارضات، وينشر الملفات بعد اكتمالها. عند فشل نشر السجل يحذف فقط الثيم الذي أنشأته العملية. لا يغيّر ملف workspace أو الاعتماديات أو خريطة الموقع.
+
+## إضافة صفحة ومسار وتخطيط
+
+أنشئ خريطة الموقع مرة واحدة إن لم تكن موجودة:
+
+```powershell
+pnpm site:init
+```
+
+يرفض الأمر استبدال `themes/site.ts`. عند وجوده حرّره مباشرةً. عدم وجوده يستخدم خريطة صفحات الكور القائمة دون كتابة ملف أو قاعدة بيانات. أضف إلى `routes`:
+
+```ts
+story: {
+  path: "/company/story",
+  localizedPaths: { ar: "/الشركة/قصتنا" },
+  indexing: "index",
+},
+```
+
+المعرف `story` مستقل عن URL وعن الثيم النشط. لكل ثيم تريد تفعيله تنفيذ لهذا المعرف. يرفض التفعيل فقد صفحة منشورة. تحويل رابط قديم يُعرّف في `redirects` في الخريطة نفسها.
+
+في `manifest.ts` أضف `story: "قصتنا"` إلى `messages.ar.strings` و`story: "Our story"` إلى `messages.en.strings`. أضف إلى `layouts`:
+
+```ts
+story: {
+  bindings: {},
+  slots: {},
+  mainClassName: "mx-auto w-full max-w-3xl p-8",
+  skipLinkClassName: "sr-only focus:not-sr-only",
+  skipLinkLabelKey: "skip",
+},
+```
+
+وأضف إلى `pages`:
+
+```ts
+story: {
+  layoutId: "story",
+  bindings: { profile: { source: "store-profile", params: {} } },
+  slots: {},
+  metadata: {
+    title: { kind: "message", key: "story" },
+    description: { kind: "message", key: "welcome" },
+  },
+},
+```
+
+أنشئ `themes/my-theme/pages/company/story.tsx`:
+
+```tsx
+import type { PageProps } from "@workspace/theme-contract/definition"
+import { PageLink } from "@workspace/theme-contract/navigation"
+import type { definition } from "../../manifest"
+
+export function Story({
+  messages,
+  data,
+  locale,
+}: PageProps<typeof definition, "story">) {
+  return (
+    <article className="grid gap-6">
+      <h1 className="border-s-4 border-[var(--theme-accent)] ps-4">
+        {messages.story}
+      </h1>
+      <p>{data.profile.name}</p>
+      <PageLink pageId="home" locale={locale}>
+        {messages.home}
+      </PageLink>
+    </article>
+  )
+}
+```
+
+وأنشئ `themes/my-theme/layouts/story.tsx`:
+
+```tsx
+import type { LayoutProps } from "@workspace/theme-contract/definition"
+import type { definition } from "../manifest"
+
+export function StoryLayout({
+  content,
+}: LayoutProps<typeof definition, "story">) {
+  return <section>{content}</section>
+}
+```
+
+استورد `Story` و`StoryLayout` في `theme.tsx` وأضف `story: Story` إلى `pages` و`story: StoryLayout` إلى `layouts`. يحتفظ الكور بملكية `html/body/main` واللغة والاتجاه ورابط التجاوز. يضع التخطيط `content` مرة واحدة، ولا يحتاج ملفاً جديداً تحت `apps/storefront/app`.
+
+## البيانات والخصائص والموارد
+
+- الصفحة تحصل على DTO من `bindings`، و`store` و`locale/direction` و`settings` و`messages` و`params` و`images`. البيانات ليست استعلامات MongoDB أو جلسات خاماً.
+- `slots` عناصر React يجهزها الكور داخل حدود الانتظار والطلب. ضعها كما هي؛ لا تفحص محتواها أو تنسخ خدماتها. مصادر الهوية الحالية: `customer-menu` و`customer-login` و`customer-register` و`customer-account`.
+- `accent` يضبط `--theme-accent` تحت هوية الثيم. `show-menu` يتحكم في القائمة الاختيارية فقط؛ تجديد الجلسة يبقى مسؤولية الكور. قوالب `classic/studio` الأصلية تحتفظ بحقل `accent` وحده لقبول قيمها المحفوظة سابقاً؛ المولّد يضيف خيار القائمة إلى النسخة الجديدة.
+- الحقول الإضافية تأتي من أنواع العقد المنفذة: لون وخط مجهز وصورة وظهور مكوّن اختياري. عند تغيير مخطط ثيم مستخدم، راجع قيمه المحفوظة صراحةً؛ لا يملأ الكور الحقول الناقصة بصمت. مثال الصور والخطوط الكامل في `packages/themes/src/canvas/`.
+- استخدم `PageLink` ومعرف الصفحة ومعاملاتها؛ الكور يحل URL واللغة. استخدم كلاسات Tailwind كاملة؛ مدخل CSS يكتشف الصفحات والمكونات المتداخلة لجميع الثيمات المضمنة.
+- استورد CSS الموارد المحلي من `styles.css` واحصره تحت `[data-store-theme="my-theme"]`، أو استخدم CSS Modules. لا تضف reset أو قواعد `body/:root` ولا تغيّر مكونات shadcn. موارد `assets.images` المضمنة تستخدم مسارات عامة موجودة في البناء؛ صور المكتبة تُحل عبر الكور، ولا يصل الثيم إلى R2.
+
+## الفحص والتشغيل
+
+```powershell
+pnpm themes:sync
+pnpm --filter @workspace/custom-themes typecheck
+pnpm --filter @workspace/themes typecheck
+pnpm themes:check my-theme
+pnpm --filter storefront typecheck
+pnpm test:themes:authoring
+pnpm build
+```
+
+`themes:check my-theme` يفشل إن لم يتوافق التعريف والخصائص الافتراضية مع خريطة الموقع. دون معرف يعرض حالة كل ثيم؛ يمكن إبقاء قوالب غير متوافقة غير نشطة في الكتالوج. الأنواع والمحمّل يتحققان من تنفيذ renderers؛ خدمة التفعيل تتحقق أيضاً من القيم المحفوظة الفعلية. تغيير بيانات متجر التاجر لا يحدث أثناء الفحص أو البناء.
+
+بعد تضمين الكود في البناء، افتح الثيمات في الإدارة واختر التصنيف ثم الثيم. الحفظ مستقل عن التفعيل. الخصائص المعلنة والتبديل بين ثيمات مبنية يطبّقان بإبطال الكاش دون إعادة بناء. تعديل الكود أو المسارات أو موارد البناء يحتاج بناءً ونشراً جديدين.
+
+## تجربة قبول معزولة عبر HTTP
+
+ينفذ الاختبار مثال الصفحة السابقة مع ثيمين ولغتين وخصائص محفوظة، ويبني الإدارة والمتجر ويختبر الروابط وmetadata وCSS والتوليد المسبق واكتشاف الثيمين في الإدارة. يستخدم MongoDB replica set محلياً وقاعدة عشوائية مستقلة، ويغلق خوادمه ويحذف قاعدته في النهاية. لا يفتح متصفحاً ولا يقرأ أسرار البيئة المحلية ولا يستخدم R2.
+
+```powershell
+$authoringWorkspace = node tests/theme-authoring-http.mjs --prepare
+Push-Location -LiteralPath $authoringWorkspace
+try {
+  pnpm install --offline --frozen-lockfile --ignore-scripts
+  node --conditions=react-server tests/theme-authoring-http.mjs
+} finally {
+  Pop-Location
+}
+```
+
+`--prepare` ينسخ مساحة العمل بما فيها التغييرات غير الملتزمة، ويستبعد الأسرار والسجلات وملفات البناء والاعتماديات. يحتاج مخزن pnpm المحلي الكامل عند استعمال `--offline`. إذا كانت الاعتماديات مثبتة محلياً وتعذر تجهيز المخزن أو تنزيل الحزم، استعمل `--prepare --copy-dependencies` بدلاً من `--prepare` وتجاوز أمر `pnpm install`. يعيد هذا الخيار بناء وصلات الحزم داخل النسخة المؤقتة وينسخ الملفات (أو يربطها على القرص نفسه). لا تشغّل تثبيتاً أو تحديثاً للحزم داخل نسخة أُنشئت بهذا الخيار.
+
+تبقى النسخة المؤقتة لفحص ناتج البناء ويمكن حذف مسارها المحدد بعد المراجعة. يرفض الاختبار العمل خارج مجلد النظام المؤقت ذي الاسم المخصص. إذا كان لديك `site.ts` أو ثيمان باسمَي الاختبار في نسختك، استخدم نسخة اختبار خالية منهما؛ الاختبار يرفض الاستبدال.
+
+مرجع الاستيرادات: دليل Next.js **16.4.3** المثبت `apps/storefront/node_modules/next/dist/docs/01-app/01-getting-started/05-server-and-client-components.md`. مرجع CSS: [اكتشاف مصادر Tailwind v4.3](https://tailwindcss.com/docs/detecting-classes-in-source-files). إعداد المصادر المشتركة يتبع [allowImportingTsExtensions](https://www.typescriptlang.org/tsconfig/allowImportingTsExtensions.html) مع `noEmit` في TypeScript **5.9.3**. نتائج القبول الفعلية في [قائمة المهام](theme-system-tasks.md).
+
+في Next.js 16.4.3 يرمّز `get-dynamic-param.js` قيم معاملات صفحة العرض، بينما تستقبل metadata القيم الأصلية. يفك محول storefront ترميز معاملات العرض مرة واحدة قبل عقد التوجيه؛ لا تفك ترميز `params` داخل الثيم. المرجع المفحوص: `next/dist/shared/lib/router/utils/get-dynamic-param.js`.
+
+عولج فشل المسار الديناميكي ذي معامل percent بإيقاف إعادة كتابة الرابط إلى نفسه في Proxy، مع إبقاء كوكيز وترويسات next-intl. يغطي اختبار التأليف المعاملات العادية وpercent وUnicode تلقائياً. [مصفوفة القبول والمعاينة](theme-system-acceptance.md) توثق بقية الفحوص وحدودها.

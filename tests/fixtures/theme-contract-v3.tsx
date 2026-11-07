@@ -3,11 +3,10 @@ import {
   defineImplementation,
   type PageProps,
   type LayoutProps,
-} from "@workspace/theme-contract/v3"
+} from "@workspace/theme-contract/definition"
 
 const definition = defineTheme({
   id: "typed-consumer",
-  contractVersion: 3,
   messages: {
     en: {
       name: "Fixture",
@@ -22,7 +21,6 @@ const definition = defineTheme({
   },
   categories: [],
   settings: {
-    version: 1,
     fields: {
       accent: { kind: "color", labelKey: "accent", default: "#abcdef" },
     },

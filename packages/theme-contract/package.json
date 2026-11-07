@@ -6,8 +6,9 @@
   "exports": {
     ".": "./src/index.ts",
     "./compatibility": "./src/compatibility.mjs",
-    "./v3": "./src/v3/index.ts",
-    "./routing": "./src/routing/index.ts"
+    "./definition": "./src/definition/index.ts",
+    "./routing": "./src/routing/index.ts",
+    "./navigation": "./src/navigation.tsx"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"

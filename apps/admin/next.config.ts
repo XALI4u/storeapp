@@ -9,6 +9,7 @@ const nextConfig: NextConfig = {
     "@workspace/i18n",
     "@workspace/auth",
     "@workspace/database",
+    "@workspace/storage",
     "@workspace/theme-contract",
     "@workspace/themes",
   ],

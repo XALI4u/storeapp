@@ -23,6 +23,10 @@ const require = createRequire(
 const load = (name) => import(pathToFileURL(require.resolve(name)).href)
 const { parseThemeSettings, validateThemeManifest, validateThemeLayout } =
   await load("@workspace/theme-contract")
+const { defaultSettings, validateThemeForSite } = await load(
+  "@workspace/theme-contract/definition"
+)
+const { themeSiteRequirements } = await load("@workspace/themes/site")
 const {
   isRevalidationAuthorized,
   readRevalidationTarget,
@@ -136,16 +140,46 @@ test("generator creates a complete registered theme without overwriting custom w
       path.join(workspace, "node_modules"),
       "junction"
     )
-    const ts = require("typescript")
-    const program = ts.createProgram([path.join(folder, "theme.tsx")], {
-      noEmit: true,
-      strict: true,
-      skipLibCheck: true,
-      jsx: ts.JsxEmit.ReactJSX,
-      module: ts.ModuleKind.ESNext,
-      moduleResolution: ts.ModuleResolutionKind.Bundler,
-      target: ts.ScriptTarget.ES2022,
+    const { definition } = await import(
+      pathToFileURL(path.join(folder, "manifest.ts")).href
+    )
+    assert.equal(Object.hasOwn(definition, "contractVersion"), false)
+    assert.deepEqual(Object.keys(definition.pages), [
+      "home",
+      "login",
+      "register",
+      "account",
+    ])
+    assert.equal(
+      validateThemeForSite(
+        definition,
+        themeSiteRequirements,
+        defaultSettings(definition)
+      ).ok,
+      true
+    )
+    await assert.rejects(readFile(path.join(workspace, "themes/site.ts")), {
+      code: "ENOENT",
     })
+    const ts = require("typescript")
+    // Use the fork's actual configuration, including the shared core preset.
+    await writeFile(
+      path.join(workspace, "themes/tsconfig.json"),
+      await readFile("themes/tsconfig.json")
+    )
+    const config = ts.getParsedCommandLineOfConfigFile(
+      path.join(workspace, "themes/tsconfig.json"),
+      {},
+      {
+        ...ts.sys,
+        onUnRecoverableConfigFileDiagnostic(error) {
+          throw new Error(
+            ts.flattenDiagnosticMessageText(error.messageText, "\n")
+          )
+        },
+      }
+    )
+    const program = ts.createProgram(config.fileNames, config.options)
     assert.deepEqual(
       ts
         .getPreEmitDiagnostics(program)

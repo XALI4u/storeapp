@@ -57,7 +57,10 @@ export async function verifyStorefrontPrerender(output = defaultOutput) {
     await readFile(path.join(output, "prerender-manifest.json"), "utf8")
   )
   const pages = Object.entries(manifest.routes).filter(
-    ([route, entry]) => entry.srcRoute === "/[locale]" && !route.includes("[")
+    ([route, entry]) =>
+      ["/[locale]", "/[locale]/[[...path]]"].includes(entry.srcRoute) &&
+      /^\/[^/]+$/.test(route) &&
+      !route.includes("[")
   )
   assert.ok(pages.length, "No localized home pages were prerendered")
   for (const [route, entry] of pages) {
@@ -90,7 +93,7 @@ export async function verifyStorefrontPrerender(output = defaultOutput) {
       `${route}: theme must provide one static page heading`
     )
     assert.match(html, /href="#store-content"/, `${route}: missing skip link`)
-    if (!waiting) {
+    if (!waiting && !html.includes('data-theme-layout="defined"')) {
       assert.match(
         html,
         /data-store-slot="header-actions"/,

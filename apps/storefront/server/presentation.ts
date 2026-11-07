@@ -1,15 +1,28 @@
 import "server-only"
 import { getDatabase } from "@workspace/database/server"
 import {
+  mediaIds,
+  publicMediaPath,
+  readReadyMedia,
+} from "@workspace/database/media"
+import {
   readPresentation,
   readStoreProfile,
   StoreNotReadyError,
 } from "@workspace/database/store"
-import { getThemeEntry } from "@workspace/themes/catalog"
-import { parseThemeSettings } from "@workspace/theme-contract"
-import { getStoreDatabaseConfig } from "./store-config"
-export async function getStorePresentation() {
-  // The page renderer owns caching, including all theme-derived output.
+import { getRegisteredTheme } from "@workspace/themes/catalog"
+import { THEME_CACHE_TAG } from "@workspace/theme-contract"
+import { cache } from "react"
+import { cacheLife, cacheTag } from "next/cache"
+import { presentationSnapshot } from "./presentation-snapshot"
+import { getMediaOrigin, getStoreDatabaseConfig } from "./store-config"
+import { themeSiteRequirements } from "@workspace/themes/site"
+import { checkRegisteredThemeForSite } from "@workspace/themes/catalog"
+export const getStorePresentation = cache(async () => readCachedPresentation())
+async function readCachedPresentation() {
+  "use cache"
+  cacheLife("max")
+  cacheTag(THEME_CACHE_TAG)
   const { db } = getDatabase(getStoreDatabaseConfig())
   let store
   let presentation
@@ -21,13 +34,34 @@ export async function getStorePresentation() {
       return { status: "not-ready" } as const
     throw error
   }
-  getThemeEntry(presentation.activeTheme)
-  return {
-    status: "ready" as const,
+  const entry = getRegisteredTheme(presentation.activeTheme)
+  const snapshot = presentationSnapshot(
+    entry,
+    presentation.settings[presentation.activeTheme],
     store,
-    themeId: presentation.activeTheme,
-    settings: parseThemeSettings(
-      presentation.settings[presentation.activeTheme]
+    presentation.revision
+  )
+  const issues = checkRegisteredThemeForSite(
+    entry,
+    themeSiteRequirements,
+    snapshot.settings
+  )
+  if (issues.length)
+    throw new Error(
+      `THEME_SITE_INCOMPATIBLE: ${issues.map((issue) => `${issue.code}:${issue.path}`).join(", ")}`
+    )
+  if (snapshot.kind !== "defined") return snapshot
+  const ids = mediaIds(snapshot.settings)
+  if (!ids.length) return { ...snapshot, media: {} }
+  const media = await readReadyMedia(db, ids)
+  const origin = getMediaOrigin()
+  return {
+    ...snapshot,
+    media: Object.fromEntries(
+      media.map(({ _id, width, height }) => [
+        _id,
+        { width, height, src: new URL(publicMediaPath(_id), origin).href },
+      ])
     ),
   }
 }

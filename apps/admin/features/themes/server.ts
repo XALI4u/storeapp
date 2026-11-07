@@ -1,18 +1,16 @@
 import "server-only"
 import { headers } from "next/headers"
 import { getDatabase } from "@workspace/database/server"
-import {
-  acknowledgePresentation,
-  activatePresentation,
-  readPresentation,
-  StoreNotReadyError,
-} from "@workspace/database/store"
-import { getThemeEntry } from "@workspace/themes/catalog"
-import { parseThemeSettings } from "@workspace/theme-contract"
+import { readPresentation, StoreNotReadyError } from "@workspace/database/store"
 import { requestThemeRevalidation } from "@workspace/themes/revalidation"
 import { getAdminAuth } from "@/features/auth/server"
 import { getAuthConfig } from "@/server/auth-config"
 import { getThemeRevalidationTarget } from "@/server/theme-config"
+import {
+  completeRevalidation,
+  mutateTheme,
+  type ThemeOperation,
+} from "./mutations"
 import { initializeStorePresentation } from "@/server/store-presentation"
 export async function requireThemeAccess() {
   const access = await getAdminAuth().getAccess(await headers())
@@ -35,25 +33,23 @@ export async function initializeTheme() {
   await requireThemeAccess()
   return initializeStorePresentation()
 }
-export async function activateTheme(id: string, rawSettings: unknown) {
+const invalidate = () => requestThemeRevalidation(getThemeRevalidationTarget())
+
+export async function changeTheme(operation: ThemeOperation, form: FormData) {
   await requireThemeAccess()
-  getThemeEntry(id)
-  const settings = parseThemeSettings(rawSettings)
-  const target = getThemeRevalidationTarget()
-  const { db } = getDatabase(getAuthConfig().database)
-  const revision = await activatePresentation(db, id, settings)
-  try {
-    await requestThemeRevalidation(target)
-    await acknowledgePresentation(db, revision)
-    return "saved" as const
-  } catch {
-    return "savedPending" as const
-  }
+  return mutateTheme(
+    getDatabase(getAuthConfig().database).db,
+    operation,
+    form,
+    invalidate
+  )
 }
+
 export async function retryThemeRevalidation() {
   await requireThemeAccess()
   const { db } = getDatabase(getAuthConfig().database)
   const state = await readPresentation(db)
-  await requestThemeRevalidation(getThemeRevalidationTarget())
-  await acknowledgePresentation(db, state.revision)
+  return state.revalidationPending
+    ? completeRevalidation(db, state.revision, invalidate)
+    : "saved"
 }

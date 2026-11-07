@@ -35,6 +35,10 @@ test("the generated catalog discovers both versions without importing renderers 
   await withWorkspace(async (workspace) => {
     await cp("themes/package.json", path.join(workspace, "themes/package.json"))
     await createTheme("legacy", workspace)
+    await writeFile(
+      path.join(workspace, "themes/legacy/manifest.ts"),
+      'export const manifest = { id: "legacy", contractVersion: 2, messages: { en: { name: "Legacy", description: "Compatibility test" } } }\nexport const defaultSettings = { accent: "#123456" }\n'
+    )
     await createTheme("modern", workspace)
     const folder = path.join(workspace, "themes/modern")
     const source = `export const definition = ${JSON.stringify(definitionFixture("modern"))} as const\n`
@@ -69,8 +73,8 @@ test("the generated catalog discovers both versions without importing renderers 
     )
     const { customCatalog } = await import(pathToFileURL(generated).href)
     assert.deepEqual(
-      customCatalog.map((entry) => entry.version),
-      [2, 3]
+      customCatalog.map((entry) => entry.kind),
+      ["legacy", "defined"]
     )
     assert.equal(customCatalog[1].definition.id, "modern")
     const first = await readFile(generated, "utf8")
@@ -104,7 +108,7 @@ test("manifest dependency graphs cannot execute code or import React, fonts, CSS
       "export const definition = (() => ({}))()",
       'export const definition = {}; console.log("side effect")',
       'export { definition } from "./theme"',
-      'import { validateThemeDefinition as run } from "@workspace/theme-contract/v3"; export const definition = run({})',
+      'import { validateThemeDefinition as run } from "@workspace/theme-contract/definition"; export const definition = run({})',
     ]) {
       await writeFile(manifest, content)
       await assert.rejects(
@@ -146,7 +150,7 @@ test("v3 layout and fragment entries remain server components while interactive 
     await createTheme("boundary", workspace)
     const folder = path.join(workspace, "themes/boundary")
     for (const directory of ["layouts", "fragments"]) {
-      await mkdir(path.join(folder, directory))
+      await mkdir(path.join(folder, directory), { recursive: true })
       const file = path.join(folder, directory, "entry.tsx")
       await writeFile(
         file,

@@ -9,12 +9,17 @@ import { StoreLayout } from "@/components/store-layout"
 import { getStorePresentation } from "@/server/presentation"
 import { CustomerMenu } from "@/features/auth/components/customer-menu"
 
-export async function HomeScreen() {
+type Presentation = Awaited<ReturnType<typeof getStorePresentation>>
+export async function HomeScreen({
+  snapshot,
+}: { snapshot?: Presentation } = {}) {
   const locale = await getLocale()
+  const presentation = snapshot ?? (await getStorePresentation())
   // Request-dependent controls are opaque composition slots, never awaited here.
   return (
     <CachedHomePage
       locale={locale}
+      presentation={presentation}
       headerActions={<LocaleSwitcher />}
       customer={<CustomerMenu />}
     />
@@ -25,16 +30,17 @@ async function CachedHomePage({
   locale,
   headerActions,
   customer,
+  presentation,
 }: {
   locale: Locale
   headerActions: ReactNode
   customer: ReactNode
+  presentation: Presentation
 }) {
   "use cache"
   cacheLife("max")
   cacheTag(THEME_CACHE_TAG)
   const t = await getTranslations({ locale, namespace: "Store" })
-  const presentation = await getStorePresentation()
   if (presentation.status === "not-ready")
     return (
       <div data-store-state="not-ready">
@@ -53,7 +59,8 @@ async function CachedHomePage({
         </main>
       </div>
     )
-  const { store, themeId, settings } = presentation
+  const { store, themeId } = presentation
+  if (presentation.kind !== "legacy") throw new Error("LEGACY_HOME_REQUIRES_V2")
   const { layout, Home } = await loadTheme(themeId)
   const view = { ...store, locale, direction: localeInfo[locale].direction }
   return (
@@ -61,7 +68,7 @@ async function CachedHomePage({
       <StoreLayout
         layout={layout}
         store={view}
-        settings={settings}
+        settings={presentation.settings}
         skipLabel={t("skipContent")}
         headerActions={headerActions}
         customer={customer}

@@ -8,7 +8,7 @@ import { ActionForm } from "@workspace/ui/compositions/action-form"
 import { buttonVariants } from "@workspace/ui/components/button"
 import { CUSTOMER_SESSION_AUDIENCE } from "@workspace/auth/paths"
 import { Link, redirect } from "@/i18n/navigation"
-import { routes } from "@/config/routes"
+import { siteHref } from "@/config/site"
 import { getAuthConfig } from "@/server/auth-config"
 import { getCustomer, getCustomerAuth } from "../server"
 import { authenticate, saveProfile, signOut } from "../actions"
@@ -37,7 +37,8 @@ async function formLabels(
 }
 export async function AuthScreen({ mode }: { mode: "login" | "register" }) {
   const locale = await getLocale()
-  if (await getCustomer()) redirect({ href: routes.account, locale })
+  if (await getCustomer())
+    redirect({ href: siteHref({ pageId: "account", locale }), locale })
   const t = await getTranslations("Account")
   const lastMethod = (await cookies()).get(
     `${CUSTOMER_SESSION_AUDIENCE}.last-login-method`
@@ -55,7 +56,11 @@ export async function AuthScreen({ mode }: { mode: "login" | "register" }) {
           <p>{t("lastMethod", { method: t(lastMethod) })}</p>
         )}
       <Link
-        href={mode === "login" ? routes.register : routes.login}
+        href={
+          mode === "login"
+            ? siteHref({ pageId: "register", locale })
+            : siteHref({ pageId: "login", locale })
+        }
         className={buttonVariants({ variant: "outline" })}
       >
         {t(mode === "login" ? "signUp" : "signIn")}
@@ -63,11 +68,14 @@ export async function AuthScreen({ mode }: { mode: "login" | "register" }) {
     </div>
   )
 }
-export async function AccountScreen() {
+export async function AccountScreen({
+  refreshSession = true,
+}: { refreshSession?: boolean } = {}) {
   const locale = await getLocale(),
     t = await getTranslations("Account")
   const account = await getCustomer()
-  if (!account) return redirect({ href: routes.login, locale })
+  if (!account)
+    return redirect({ href: siteHref({ pageId: "login", locale }), locale })
   return (
     <div className="grid gap-6">
       <p dir="ltr">{account.email}</p>
@@ -86,9 +94,11 @@ export async function AccountScreen() {
           failed: t("unavailable"),
         }}
       />
-      <SessionRefresh
-        intervalSeconds={getCustomerAuth().sessionRefreshInterval}
-      />
+      {refreshSession && (
+        <SessionRefresh
+          intervalSeconds={getCustomerAuth().sessionRefreshInterval}
+        />
+      )}
     </div>
   )
 }

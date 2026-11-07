@@ -1,5 +1,5 @@
-// App-owned language support: keep this aligned with this app's catalogs.
-export const locales = ["ar", "en"] as const
+import { storefrontLocales as locales } from "@workspace/themes/storefront-policy"
+export { locales }
 
 export type Locale = (typeof locales)[number]
 

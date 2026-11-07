@@ -25,6 +25,7 @@
         "STOREFRONT_URL",
         "THEME_REVALIDATION_SECRET",
         "THEME_REVALIDATION_TIMEOUT_MS",
+        "R2_*",
         "AUTH_*",
         "MONGODB_*"
       ]

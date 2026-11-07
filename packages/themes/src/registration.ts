@@ -6,20 +6,34 @@ import {
 } from "@workspace/theme-contract"
 import {
   defaultSettings,
+  parseSettings,
   validateThemeDefinition,
   validateThemeForSite,
   type ThemeDefinition,
   type SettingsValues,
   type SiteRequirements,
   type ValidationIssue,
-} from "@workspace/theme-contract/v3"
+} from "@workspace/theme-contract/definition"
 
 export type RegisteredTheme =
-  | { version: 2; manifest: ThemeManifest; defaultSettings: ThemeSettings }
-  | { version: 3; definition: ThemeDefinition; defaultSettings: SettingsValues }
+  | { kind: "legacy"; manifest: ThemeManifest; defaultSettings: ThemeSettings }
+  | {
+      kind: "defined"
+      definition: ThemeDefinition
+      defaultSettings: SettingsValues
+    }
 
 export function themeId(entry: RegisteredTheme) {
-  return entry.version === 2 ? entry.manifest.id : entry.definition.id
+  return entry.kind === "legacy" ? entry.manifest.id : entry.definition.id
+}
+
+export function parseRegisteredSettings(
+  entry: RegisteredTheme,
+  value: unknown
+) {
+  return entry.kind === "legacy"
+    ? parseThemeSettings(value)
+    : parseSettings(entry.definition, value)
 }
 
 /** Called by generated catalog imports; this module never imports a renderer. */
@@ -36,7 +50,7 @@ export function registerTheme(module: {
       throw new Error("AMBIGUOUS_THEME_DEFINITION")
     const definition = validateThemeDefinition(module.definition)
     return {
-      version: 3,
+      kind: "defined",
       definition,
       defaultSettings: defaultSettings(definition),
     }
@@ -45,7 +59,7 @@ export function registerTheme(module: {
     throw new Error("INVALID_THEME_MANIFEST")
   const manifest = validateThemeManifest(module.manifest as ThemeManifest)
   return {
-    version: 2,
+    kind: "legacy",
     manifest,
     defaultSettings: parseThemeSettings(module.defaultSettings),
   }
@@ -75,7 +89,7 @@ export function checkRegisteredThemeForSite(
   site: SiteRequirements,
   settings: unknown
 ): readonly ValidationIssue[] {
-  if (entry.version === 3) {
+  if (entry.kind === "defined") {
     const result = validateThemeForSite(entry.definition, site, settings)
     return result.ok ? [] : result.issues
   }

@@ -10,3 +10,19 @@ export function getStoreDatabaseConfig() {
 export function getRevalidationSecret() {
   return readRevalidationSecret(process.env)
 }
+
+export function getMediaOrigin() {
+  const value = process.env.ADMIN_URL
+  const origin = value && URL.canParse(value) ? new URL(value) : null
+  if (
+    !origin ||
+    !["http:", "https:"].includes(origin.protocol) ||
+    origin.username ||
+    origin.password ||
+    origin.pathname !== "/" ||
+    origin.search ||
+    origin.hash
+  )
+    throw new Error("INVALID_MEDIA_ADMIN_URL")
+  return origin.origin
+}

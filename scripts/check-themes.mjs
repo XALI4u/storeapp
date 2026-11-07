@@ -1,4 +1,4 @@
-import { readdir, readFile } from "node:fs/promises"
+import { readdir, readFile, realpath } from "node:fs/promises"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { builtinModules, createRequire } from "node:module"
@@ -167,13 +167,24 @@ async function inspect(directory, themeRoot) {
 
 // Catalog imports execute in admin and tooling. Only literal data, local data
 // modules and the contract's validation helper may be reachable from a manifest.
-async function inspectManifestData(file, themeRoot, seen) {
+export async function inspectManifestData(
+  file,
+  themeRoot,
+  seen = new Set(),
+  kind = "manifest"
+) {
   if (seen.has(file)) return
   seen.add(file)
+  const relativeReal = path.relative(
+    await realpath(themeRoot),
+    await realpath(file)
+  )
+  if (relativeReal.startsWith("..") || path.isAbsolute(relativeReal))
+    throw new Error("Data import escapes its owner directory")
   const content = await readFile(file, "utf8")
   const fail = (reason) => {
     throw new Error(
-      `Theme boundary violation in ${file}: manifest must contain only data (${reason})`
+      `Theme boundary violation in ${file}: ${kind} must contain only data (${reason})`
     )
   }
   if (file.endsWith(".json")) {
@@ -256,13 +267,17 @@ async function inspectManifestData(file, themeRoot, seen) {
         continue
       const target = statement.moduleSpecifier.text
       if (
-        target === "@workspace/theme-contract/v3" &&
+        target ===
+          (kind === "site"
+            ? "@workspace/theme-contract/routing"
+            : "@workspace/theme-contract/definition") &&
         elements.length &&
         !clause.name
       ) {
         for (const element of elements) {
           if (
-            (element.propertyName?.text ?? element.name.text) !== "defineTheme"
+            (element.propertyName?.text ?? element.name.text) !==
+            (kind === "site" ? "defineSite" : "defineTheme")
           )
             fail("non-data helper")
           helpers.add(element.name.text)
@@ -339,5 +354,5 @@ async function inspectManifestData(file, themeRoot, seen) {
     fail("executable statement")
   }
   for (const dependency of dependencies)
-    await inspectManifestData(dependency, themeRoot, seen)
+    await inspectManifestData(dependency, themeRoot, seen, kind)
 }

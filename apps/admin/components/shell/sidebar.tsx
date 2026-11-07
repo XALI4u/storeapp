@@ -54,7 +54,7 @@ export function AppSidebar() {
         <SidebarGroup>
           <SidebarGroupContent>
             <SidebarMenu>
-              {(["users", "apiKeys", "account"] as const).map((key) => (
+              {(["users", "apiKeys", "account", "media"] as const).map((key) => (
                 <SidebarMenuItem key={key}>
                   <SidebarMenuButton
                     isActive={pathname.startsWith(routes[key])}

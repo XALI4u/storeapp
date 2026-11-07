@@ -29,7 +29,6 @@ export function definitionFixture(id = "test-theme") {
   })
   return {
     id,
-    contractVersion: 3,
     messages: {
       en: {
         name: "Example",
@@ -40,7 +39,6 @@ export function definitionFixture(id = "test-theme") {
     },
     categories: [{ id: "general", labelKey: "general" }],
     settings: {
-      version: 1,
       fields: {
         accent: { kind: "color", labelKey: "appearance", default: "#123456" },
         font: {

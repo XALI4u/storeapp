@@ -14,9 +14,12 @@ import {
 import { createRequire } from "node:module"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { fileURLToPath } from "node:url"
+import { fileURLToPath, pathToFileURL } from "node:url"
 import { createTheme, syncThemes } from "../scripts/themes.mjs"
 import { auditUpstream } from "../scripts/upstream-check.mjs"
+import { themeRuntime } from "./helpers/theme-runtime.mjs"
+import { createThemeLoader } from "../packages/themes/src/loader.ts"
+import { checkRegisteredThemeForSite } from "../packages/themes/src/registration.ts"
 import {
   assertThemeCompatibility,
   ThemeCompatibilityError,
@@ -133,17 +136,39 @@ test("a real upstream merge preserves fork code and regenerates ignored registri
       path.join(root, "upstream-policy.json"),
       path.join(upstream, "upstream-policy.json")
     )
-    await writeFile(
-      path.join(upstream, "themes/package.json"),
-      '{"name":"@workspace/custom-themes","private":true}'
+    await cp(
+      path.join(root, "themes/package.json"),
+      path.join(upstream, "themes/package.json")
     )
     await writeFile(path.join(upstream, "core.txt"), "core before update\n")
+    await mkdir(path.join(upstream, "packages/themes/src"), { recursive: true })
+    await cp(
+      path.join(root, "packages/themes/src/registration.ts"),
+      path.join(upstream, "packages/themes/src/registration.ts")
+    )
     git(upstream, "init", "-b", "main")
     configure(upstream)
     const base = commit(upstream, "Initial core")
     git(fixture, "clone", upstream, fork)
     configure(fork)
     await createTheme("merchant", fork)
+    await symlink(
+      path.join(root, "apps/storefront/node_modules"),
+      path.join(fixture, "node_modules"),
+      "junction"
+    )
+    const loadModule = themeRuntime(fixture)
+    const frozen = path.join(root, "tests/fixtures/theme-contract-v2.tsx")
+    const { theme: legacy } = await loadModule(frozen)
+    const legacyFolder = path.join(fork, "themes", legacy.manifest.id)
+    await mkdir(legacyFolder)
+    await cp(frozen, path.join(legacyFolder, "theme.tsx"))
+    await writeFile(
+      path.join(legacyFolder, "manifest.ts"),
+      `export const manifest = ${JSON.stringify(legacy.manifest)}\nexport const defaultSettings = { accent: "#123456" }\n`
+    )
+    await writeFile(path.join(legacyFolder, "styles.css"), "")
+    const legacyBefore = await snapshot(legacyFolder)
     const authored = path.join(
       fork,
       "themes/merchant/components/store-heading.tsx"
@@ -156,7 +181,10 @@ test("a real upstream merge preserves fork code and regenerates ignored registri
     const themeBefore = await snapshot(path.join(fork, "themes/merchant"))
     commit(fork, "Merchant customization")
     await writeFile(path.join(upstream, "core.txt"), "updated core\n")
-    await writeFile(path.join(upstream, "package.json"), '{"private":true}')
+    await writeFile(
+      path.join(upstream, "package.json"),
+      '{"private":true,"type":"module"}'
+    )
     const updated = commit(upstream, "Compatible core update")
     const audit = await auditUpstream({ cwd: upstream, base })
     assert.deepEqual(audit.forbidden, [])
@@ -184,6 +212,90 @@ test("a real upstream merge preserves fork code and regenerates ignored registri
       await snapshot(path.join(fork, "themes/merchant")),
       themeBefore
     )
+    assert.deepEqual(await snapshot(legacyFolder), legacyBefore)
+    await mkdir(path.join(fork, "node_modules/@workspace"), { recursive: true })
+    await symlink(
+      path.join(root, "packages/theme-contract"),
+      path.join(fork, "node_modules/@workspace/theme-contract"),
+      "junction"
+    )
+    await symlink(
+      path.join(fork, "themes"),
+      path.join(fork, "node_modules/@workspace/custom-themes"),
+      "junction"
+    )
+    const { customCatalog } = await import(
+      pathToFileURL(path.join(generated, "catalog.ts")).href
+    )
+    const load = createThemeLoader(customCatalog, {
+      merchant: () => loadModule(path.join(fork, "themes/merchant/theme.tsx")),
+      [legacy.manifest.id]: async () => ({ theme: legacy }),
+    })
+    const modern = await load("merchant")
+    assert.equal(modern.kind, "defined")
+    const old = await load(legacy.manifest.id)
+    assert.equal(old.kind, "legacy")
+    const appRequire = createRequire(
+      path.join(root, "apps/storefront/package.json")
+    )
+    const { createElement: h } = appRequire("react")
+    const { renderToStaticMarkup } = appRequire("react-dom/server")
+    const modernEntry = customCatalog.find((entry) => entry.kind === "defined")
+    const rendered = renderToStaticMarkup(
+      h(modern.theme.pages.home, {
+        store: { name: "Preserved merchant" },
+        locale: "en",
+        direction: "ltr",
+        settings: modernEntry.defaultSettings,
+        images: {},
+        params: {},
+        messages: modern.theme.definition.messages.en.strings,
+        data: { profile: { name: "Preserved merchant" } },
+        slots: {},
+      })
+    )
+    assert.match(rendered, /<h1 class="text-6xl">Preserved merchant<\/h1>/)
+    assert.match(
+      renderToStaticMarkup(
+        h(old.theme.Home, {
+          store: { name: "Preserved legacy", locale: "en", direction: "ltr" },
+          content: "Core content",
+        })
+      ),
+      /<h1>Preserved legacy<\/h1>Core content/
+    )
+    const requirements = {
+      pageIds: ["home", "login", "register", "account"],
+      locales: ["en"],
+      availableSources: [
+        "store-profile",
+        "customer-menu",
+        "customer-login",
+        "customer-register",
+        "customer-account",
+      ],
+      requiredSlots: {
+        login: ["customer-login"],
+        register: ["customer-register"],
+        account: ["customer-account"],
+      },
+    }
+    for (const entry of customCatalog) {
+      assert.deepEqual(
+        checkRegisteredThemeForSite(entry, requirements, entry.defaultSettings),
+        []
+      )
+      assert.ok(
+        checkRegisteredThemeForSite(
+          entry,
+          {
+            ...requirements,
+            pageIds: [...requirements.pageIds, "unimplemented"],
+          },
+          entry.defaultSettings
+        ).some((issue) => issue.code === "MISSING_PAGE")
+      )
+    }
     assert.equal(git(fork, "ls-files", "packages/themes/src/generated"), "")
     assert.equal(git(fork, "status", "--porcelain"), "")
 

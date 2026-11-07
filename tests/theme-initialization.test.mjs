@@ -23,7 +23,7 @@ test("completed installations can initialize missing presentation and safely ret
   const { INSTALLATION_COLLECTION, INSTALLATION_KEY } = await load(
     "@workspace/database/store-contract"
   )
-  const { getInitialPresentation, themeCatalog } = await load(
+  const { getInitialPresentation, registeredThemes, themeId } = await load(
     "@workspace/themes/catalog"
   )
   const id = randomUUID().replaceAll("-", "")
@@ -59,13 +59,11 @@ test("completed installations can initialize missing presentation and safely ret
   try {
     await initialize()
     await assert.rejects(readPresentation(db), /THEMES_NOT_INITIALIZED/)
-    await db
-      .collection(INSTALLATION_COLLECTION)
-      .insertOne({
-        key: INSTALLATION_KEY,
-        status: "complete",
-        storeName: "Fixture",
-      })
+    await db.collection(INSTALLATION_COLLECTION).insertOne({
+      key: INSTALLATION_KEY,
+      status: "complete",
+      storeName: "Fixture",
+    })
     const initial = await initialize()
     assert.match(initial.stdout, /existing selection\/settings preserved/)
     assert.match(initial.stderr, /cache refresh is pending/)
@@ -73,16 +71,17 @@ test("completed installations can initialize missing presentation and safely ret
     assert.equal(state.activeTheme, getInitialPresentation().activeTheme)
     assert.equal(state.revalidationPending, true)
     assert.equal(await db.collection("user").countDocuments(), 0)
-    const alternative = themeCatalog.find(
-      (entry) => entry.manifest.id !== state.activeTheme
+    const alternative = registeredThemes.find(
+      (entry) => themeId(entry) !== state.activeTheme
     )
-    await activatePresentation(db, alternative.manifest.id, {
+    await activatePresentation(db, themeId(alternative), {
+      ...alternative.defaultSettings,
       accent: "#123456",
     })
     await initialize()
     state = await readPresentation(db)
-    assert.equal(state.activeTheme, alternative.manifest.id)
-    assert.equal(state.settings[alternative.manifest.id].accent, "#123456")
+    assert.equal(state.activeTheme, themeId(alternative))
+    assert.equal(state.settings[themeId(alternative)].accent, "#123456")
     assert.equal(state.revalidationPending, true)
   } finally {
     await db.dropDatabase()

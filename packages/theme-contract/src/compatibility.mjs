@@ -3,26 +3,6 @@
 export const THEME_CONTRACT_VERSION = 2
 export const THEME_CONTRACT_API_VERSION = "2.0.0"
 
-// Keep the original v2 defaults above stable for existing consumers.
-export const SUPPORTED_THEME_CONTRACTS = Object.freeze({
-  2: THEME_CONTRACT_API_VERSION,
-  3: "3.0.0",
-})
-
-export function assertSupportedThemeCompatibility(
-  manifest,
-  supported = SUPPORTED_THEME_CONTRACTS
-) {
-  const major = manifest.contractVersion
-  if (!Number.isSafeInteger(major) || !Object.hasOwn(supported, major))
-    throw new ThemeCompatibilityError(
-      manifest.id,
-      `${major}.x`,
-      Object.values(supported).join(", ")
-    )
-  assertThemeCompatibility(manifest, supported[major])
-}
-
 export class ThemeCompatibilityError extends Error {
   constructor(id, requirement, available) {
     super(
