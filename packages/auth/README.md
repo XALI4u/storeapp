@@ -66,7 +66,9 @@ were explicitly approved by Ali on 2026-11-01. Missing values fail validation;
 the application never uses test users or a fallback database. Production also
 requires HTTPS and a trusted ingress IP header that clients cannot override.
 
-Before real authentication traffic, run from the repository root:
+Vercel Production prepares additive indexes through the shared
+[uncached deployment task](../../README.md#automatic-vercel-initialization).
+For explicit local/legacy index maintenance, run from the repository root:
 
 ```powershell
 pnpm --filter @workspace/auth db:initialize

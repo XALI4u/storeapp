@@ -12,7 +12,7 @@
     "test": "pnpm test:packages && pnpm test:app && pnpm test:themes && pnpm test:upstream",
     "test:packages": "pnpm --filter @workspace/i18n --filter @workspace/database --filter @workspace/seo --filter @workspace/storage --filter @workspace/auth --filter @workspace/catalog --workspace-concurrency=1 -r test",
     "catalog:initialize": "node --conditions=react-server --env-file-if-exists=apps/admin/.env.local scripts/initialize-categories.mjs",
-    "test:app": "pnpm test:theme && node --conditions=react-server --test tests/admin-regressions.test.mjs tests/media.test.mjs tests/storefront-architecture.test.mjs tests/turbo-environment.test.mjs",
+    "test:app": "pnpm test:theme && node --conditions=react-server --test tests/admin-regressions.test.mjs tests/media.test.mjs tests/storefront-architecture.test.mjs tests/turbo-environment.test.mjs tests/deployment-initialization.test.mjs",
     "test:i18n": "pnpm --filter @workspace/i18n test",
     "test:theme": "node --test tests/theme.test.mjs",
     "test:media": "node --conditions=react-server --test tests/media.test.mjs",
@@ -46,6 +46,6 @@
   },
   "packageManager": "pnpm@11.25.0",
   "engines": {
-    "node": ">=20.19.0"
+    "node": ">=22.18.0"
   }
 }

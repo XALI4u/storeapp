@@ -3,6 +3,7 @@
   "extends": ["//"],
   "tasks": {
     "build": {
+      "dependsOn": ["^build", "db:initialize"],
       "env": [
         "NODE_ENV",
         "MONGODB_URI",
@@ -27,7 +28,8 @@
         "THEME_REVALIDATION_TIMEOUT_MS",
         "R2_*",
         "AUTH_*",
-        "MONGODB_*"
+        "MONGODB_*",
+        "DATABASE_INITIALIZATION_*"
       ]
     }
   }

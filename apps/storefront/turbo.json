@@ -3,6 +3,7 @@
   "extends": ["//"],
   "tasks": {
     "build": {
+      "dependsOn": ["^build", "db:initialize"],
       "env": [
         "NODE_ENV",
         "MONGODB_URI",
@@ -12,7 +13,8 @@
         "AUTH_*",
         "MONGODB_*",
         "STOREFRONT_URL",
-        "STOREFRONT_INDEXING"
+        "STOREFRONT_INDEXING",
+        "DATABASE_INITIALIZATION_*"
       ]
     }
   }

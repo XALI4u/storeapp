@@ -8,6 +8,17 @@
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
       "outputs": [".next/**", "!.next/cache/**", "!.next/dev/**"]
     },
+    "db:initialize": {
+      "cache": false,
+      "env": [
+        "VERCEL",
+        "VERCEL_ENV",
+        "ADMIN_URL",
+        "AUTH_*",
+        "MONGODB_*",
+        "DATABASE_INITIALIZATION_*"
+      ]
+    },
     "lint": {
       "dependsOn": ["^lint"]
     },

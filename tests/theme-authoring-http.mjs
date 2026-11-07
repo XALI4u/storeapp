@@ -211,6 +211,8 @@ const secret = randomBytes(32).toString("hex")
 const env = {
   ...process.env,
   NODE_ENV: "production",
+  VERCEL: "1",
+  VERCEL_ENV: "production",
   MONGODB_URI: uri,
   MONGODB_DATABASE: database,
   STOREFRONT_URL: `https://127.0.0.1:${port}`,
@@ -496,12 +498,14 @@ export function Category({ data }: PageProps<typeof definition, "category-view">
   })
   const storefront = path.join(root, "apps/storefront"),
     admin = path.join(root, "apps/admin")
-  for (const app of [storefront, admin]) {
-    const next = createRequire(path.join(app, "package.json")).resolve(
-      "next/dist/bin/next"
+  const turbo = createRequire(path.join(root, "package.json")).resolve(
+    "turbo/bin/turbo"
+  )
+  for (const app of ["storefront", "admin"])
+    await run(
+      [turbo, "run", "build", `--filter=${app}`, "--cache=local:w"],
+      root
     )
-    await run([next, "build"], app)
-  }
   const css = await builtCss(storefront)
   assert.equal(
     await verifyStorefrontPrerender(path.join(storefront, ".next")),

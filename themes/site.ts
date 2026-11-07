@@ -3,8 +3,7 @@ import { defineSite } from "@workspace/theme-contract/routing"
 export const site = defineSite({
   routes: {
     category: {
-      path: "/browse/:handle",
-      localizedPaths: { ar: "/تصفح/:handle" },
+      path: "/c/:handle",
       indexing: "index",
       resource: { source: "category", param: "handle" },
     },
@@ -25,5 +24,15 @@ export const site = defineSite({
       indexing: "noindex",
     },
   },
-  redirects: [],
+  redirects: [
+    {
+      from: {
+        path: "/browse/:handle",
+        localizedPaths: { ar: "/تصفح/:handle" },
+      },
+      to: { pageId: "category", params: { handle: { from: "handle" } } },
+      kind: "permanent",
+      queryKeys: [],
+    },
+  ],
 } as const)

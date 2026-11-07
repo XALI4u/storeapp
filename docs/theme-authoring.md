@@ -122,8 +122,7 @@ export function StoryLayout({
 
 ```ts
 category: {
-  path: "/browse/:handle",
-  localizedPaths: { ar: "/تصفح/:handle" },
+  path: "/c/:handle",
   indexing: "index",
   resource: { source: "category", param: "handle" },
 }

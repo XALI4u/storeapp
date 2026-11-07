@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build && node ../../scripts/check-storefront-prerender.mjs",
+    "db:initialize": "node --conditions=react-server ../../scripts/initialize-deployment.mjs",
     "start": "next start",
     "lint": "eslint",
     "format": "prettier --write \"**/*.{ts,tsx}\"",

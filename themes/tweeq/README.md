@@ -14,7 +14,7 @@
 
 العقد الحالي `@workspace/theme-contract/definition`. يعلن manifest.ts الصفحات ومصادر البيانات والإعدادات؛ يركب theme.tsx التخطيط والصفحات. بقي إعداد accent نفسه لقبول اللون المحفوظ.
 
-تعرض الرئيسية التصنيفات الرئيسية المنشورة، وصفحة category تعرض الوصف والصورة والأبناء. يملك themes/site.ts المسارات: `/ar/تصفح/:handle` و`/en/browse/:handle`. تستعمل الروابط PageLink والترجمات الفعلية؛ البيانات وSEO والكاش والجلسات ملك الكور. لا تعرض الترجمة المفقودة أو فرعاً أخفي أحد أسلافه.
+تعرض الرئيسية التصنيفات الرئيسية المنشورة، وصفحة category تعرض الوصف والصورة والأبناء. يملك themes/site.ts المسار `/c/:handle` في اللغتين: `/ar/c/:handle` و`/en/c/:handle`، مع تحويل دائم للمسارات السابقة. تستعمل الروابط PageLink والترجمات الفعلية؛ البيانات وSEO والكاش والجلسات ملك الكور. لا تعرض الترجمة المفقودة أو فرعاً أخفي أحد أسلافه.
 
 layout.ts يملك كلاسات الغلاف والترويسة؛ خصائص main ورابط التجاوز في تعريف التخطيط في manifest.ts. يحتفظ الكور بعنصر main واللغة وحدود الطلب، ويستهلك الثيم عناصر الجلسة الجاهزة.
 styles.css is imported automatically. Scope custom CSS under [data-store-theme="tweeq"] or use CSS Modules. Use complete Tailwind classes.

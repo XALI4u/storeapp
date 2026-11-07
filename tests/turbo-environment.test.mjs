@@ -5,7 +5,7 @@ import { createRequire } from "node:module"
 import test from "node:test"
 
 const turbo = createRequire(import.meta.url).resolve("turbo/bin/turbo")
-function plan(app, env) {
+function plan(app, env, taskName = "build") {
   const result = JSON.parse(
     execFileSync(
       process.execPath,
@@ -24,7 +24,7 @@ function plan(app, env) {
       }
     )
   )
-  return result.tasks.find((task) => task.taskId === `${app}#build`)
+  return result.tasks.find((task) => task.taskId === `${app}#${taskName}`)
 }
 
 test("application build environments cover operator settings under Turbo strict mode", async () => {
@@ -60,4 +60,26 @@ test("changing indexing policy invalidates the storefront build cache", () => {
     plan("storefront", { STOREFRONT_INDEXING: "enabled" }).hash,
     plan("storefront", { STOREFRONT_INDEXING: "disabled" }).hash
   )
+})
+
+test("both Vercel builds depend on uncached initialization with a complete strict environment", () => {
+  const env = {
+    VERCEL: "1",
+    VERCEL_ENV: "production",
+    ADMIN_URL: "https://admin.example.test",
+    AUTH_SECRET: "fixture",
+    MONGODB_DATABASE: "fixture",
+    DATABASE_INITIALIZATION_LEASE_MS: "30000",
+  }
+  for (const app of ["admin", "storefront"]) {
+    assert.ok(plan(app, env).dependencies.includes(`${app}#db:initialize`))
+    const initialization = plan(app, env, "db:initialize")
+    assert.equal(initialization.resolvedTaskDefinition.cache, false)
+    assert.ok(initialization.command.includes("--conditions=react-server"))
+    const keys = initialization.environmentVariables.configured.map(
+      (value) => value.split("=")[0]
+    )
+    for (const key of Object.keys(env))
+      assert.ok(keys.includes(key), `${app} initialization filters out ${key}`)
+  }
 })

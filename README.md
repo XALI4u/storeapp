@@ -85,6 +85,45 @@ Verified with Turbo 2.11.10 and its bundled
 
 ## Database access
 
+### Automatic Vercel initialization
+
+Production deployments of both apps run the shared `db:initialize` Turbo task
+before `build`. It is never cached, including when the build artifact is restored
+from remote cache. Keep Vercel's Turborepo build command (`turbo run build`);
+calling `next build` directly bypasses task dependencies. The script runs only
+when `VERCEL=1` and `VERCEL_ENV=production`, using the deployment's existing
+`ADMIN_URL`, `AUTH_*` and `MONGODB_*` configuration. It loads no environment files
+and skips local, Preview and Cloudflare builds before opening a database.
+
+The shared MongoDB lease serializes the two deployments. It uses server time,
+majority writes and renewal while work runs. Optional
+`DATABASE_INITIALIZATION_LEASE_MS` (default 30000) and
+`DATABASE_INITIALIZATION_WAIT_MS` (default 120000) control lease duration and
+maximum acquisition wait. Both apps should use the same policy. A timeout, lost
+lease, invalid configuration or index conflict fails the task and stops the build.
+An abandoned lease expires; a later deployment replays the additive operations.
+An old owner cannot mark work complete or release a successor's lock.
+
+Initialization prepares identity/access/setup indexes and the rate-limit TTL
+index, category indexes/state, and missing presentation defaults for an already
+configured store. Existing accounts, grants, setup state, theme choice/settings
+and category content are preserved. Repeating an unchanged deployment still
+checks the indexes; adding another category locale is picked up automatically.
+No account, setup link, role grant or external cache request is created.
+
+The lease does not cancel MongoDB DDL already in flight after a process pause.
+Automatic steps must remain additive and safe to replay; they never drop indexes
+or rewrite merchant data. Legacy index replacement and destructive data migrations
+remain reviewed maintenance. Index/data conflicts are reported rather than repaired
+by deleting data. A failed deployment does not roll back previously added indexes.
+Cloudflare runtime/deployment support remains deferred.
+
+Implementation: MongoDB driver 7.8.0, Better Auth 1.7.16 and Turbo 2.11.10;
+[Vercel environment flags](https://vercel.com/docs/environment-variables/system-environment-variables),
+[Turbo task caching](https://turborepo.dev/docs/reference/configuration#cache),
+[MongoDB server-time updates](https://www.mongodb.com/docs/manual/reference/method/db.collection.updateone/)
+and [idempotent index creation](https://www.mongodb.com/docs/manual/core/indexes/create-index/).
+
 `@workspace/database` owns the MongoDB **7.8.0** client registry and validated
 connection settings. Apps read all database settings through `readDatabaseConfig`;
 data entry points use `connectDatabase`. Identity and setup services retain the
@@ -115,7 +154,7 @@ preference: identity authorization and bootstrap transactions are authoritative.
 An eventual-consistency reader would need its own reviewed service policy.
 Transactions involving media references
 explicitly select `primary` and share one session. Index initialization and schema
-maintenance remain explicit operator work; requests do not run application
+maintenance follow the deployment/maintenance boundary above; requests do not run application
 migrations. Keep domain validation and permissions at service entry points rather
 than introducing a generic repository that accepts arbitrary filters.
 

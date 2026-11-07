@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     "./config": "./src/config.ts",
+    "./initialization": "./src/initialization.ts",
     "./server": "./src/server.ts",
     "./media": "./src/media.ts",
     "./store": "./src/store.ts",
