@@ -20,6 +20,19 @@ const fixture = {
 }
 const options = { originKey: "ADMIN_URL", cookiePrefix: "test-admin" }
 
+test("configuration failures identify the field without exposing its value", () => {
+  const secret = "https://private-user:private-password@example.test"
+  assert.throws(
+    () => readAuthConfig({ ...fixture, ADMIN_URL: secret }, options),
+    (error) => {
+      assert.equal(error.field, "ADMIN_URL")
+      assert.ok(!JSON.stringify(error).includes("private-password"))
+      assert.ok(!error.message.includes(secret))
+      return error instanceof AuthConfigurationError
+    }
+  )
+})
+
 test("missing policy values and insecure production origins are rejected", () => {
   for (const values of [
     { AUTH_SECRET: "short" },

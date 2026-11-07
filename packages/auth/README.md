@@ -9,6 +9,27 @@ Storefront login, registration, account editing and sign-out are mounted. Custom
 registration is allowed only after installation completes, accepts explicit profile
 fields only, and never creates administration grants.
 
+Admin and storefront may use different public origins. Configure `ADMIN_URL` and
+`STOREFRONT_URL` in each deployed project with the correct HTTPS origins and the
+shared database/identity settings; sessions remain scoped to their own host and
+audience. No cross-domain cookie sharing or wildcard trusted origins is required.
+The private `.local/production.env` is read only by `setup:issue`; it does not
+populate the hosting projects' environment settings. HTTP production also requires
+`AUTH_TRUSTED_IP_HEADER` from a trusted ingress, unlike the standalone setup issuer.
+For direct Vercel deployments, `x-vercel-forwarded-for` is the documented ingress
+header ([Vercel request headers](https://vercel.com/docs/headers/request-headers#x-vercel-forwarded-for)).
+Auth route failures log the error type and validated configuration field, without
+logging configuration values or raw database error messages.
+
+MongoDB driver **7.8.0** can retain a closed topology after an initial automatic
+connection failure. Data entry points explicitly await the shared client's public
+`connect()` before operations; the driver shares concurrent connection attempts and
+clears rejected connection locks. Setup and identity services keep the same client,
+without retrying writes or closing a pool after a request. The regression in
+`tests/setup.test.mjs` simulates a failed local TCP connection and proves recovery
+on the same setup service with concurrent reads. Application data readers use
+`connectDatabase` from `@workspace/database/server` for the same lifecycle.
+
 The admin UI changes sessions through its app-owned Server Actions. This package's
 `signIn`/`signOut` methods dispatch an in-process `Request` to the same Better Auth
 handler as HTTP, retaining the endpoint allowlist, origin checks and shared atomic

@@ -1,6 +1,6 @@
 import "server-only"
 import { createHash, randomUUID } from "node:crypto"
-import { getDatabase } from "@workspace/database/server"
+import { connectDatabase } from "@workspace/database/server"
 import {
   isMediaId,
   mediaIds,
@@ -18,7 +18,7 @@ import type { MediaItem, MediaPage } from "./contracts"
 import { validateImage } from "./image"
 
 const pageSize = 24
-const mediaDb = () => getDatabase(getAuthConfig().database).db
+const mediaDb = async () => (await connectDatabase(getAuthConfig().database)).db
 const item = (record: MediaRecord): MediaItem => ({
   id: record._id,
   name: record.name,
@@ -28,7 +28,7 @@ const item = (record: MediaRecord): MediaItem => ({
 })
 
 export async function listMedia(after: string | null): Promise<MediaPage> {
-  const records = await mediaRecords(mediaDb())
+  const records = await mediaRecords(await mediaDb())
     .find({
       state: { $in: ["ready", "deleting"] },
       ...(after ? { _id: { $gt: after } } : {}),
@@ -48,7 +48,7 @@ export async function uploadMedia(
 ) {
   const { body, ...facts } = await validateImage(request)
   const digest = createHash("sha256").update(body).digest("hex")
-  const records = mediaRecords(mediaDb())
+  const records = mediaRecords(await mediaDb())
   const reserved = await records.findOneAndUpdate(
     { _id: id },
     {
@@ -103,7 +103,7 @@ export async function uploadMedia(
 }
 
 export async function removeMedia(id: string) {
-  const db = mediaDb()
+  const db = await mediaDb()
   const records = mediaRecords(db)
   const result = await db.client.withSession((session) =>
     session.withTransaction(async () => {
@@ -162,7 +162,7 @@ export async function mediaResponse(
   }
   const missing = () => new Response(null, { status: 404, headers })
   if (!isMediaId(id)) return missing()
-  const db = mediaDb()
+  const db = await mediaDb()
   if (publicView) {
     let presentation
     try {

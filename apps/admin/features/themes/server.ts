@@ -1,6 +1,6 @@
 import "server-only"
 import { headers } from "next/headers"
-import { getDatabase } from "@workspace/database/server"
+import { connectDatabase } from "@workspace/database/server"
 import { readPresentation, StoreNotReadyError } from "@workspace/database/store"
 import { requestThemeRevalidation } from "@workspace/themes/revalidation"
 import { getAdminAuth } from "@/features/auth/server"
@@ -21,7 +21,9 @@ export async function getThemeState() {
   try {
     return {
       status: "ready" as const,
-      ...(await readPresentation(getDatabase(getAuthConfig().database).db)),
+      ...(await readPresentation(
+        (await connectDatabase(getAuthConfig().database)).db
+      )),
     }
   } catch (error) {
     if (error instanceof StoreNotReadyError && error.reason === "theme")
@@ -38,7 +40,7 @@ const invalidate = () => requestThemeRevalidation(getThemeRevalidationTarget())
 export async function changeTheme(operation: ThemeOperation, form: FormData) {
   await requireThemeAccess()
   return mutateTheme(
-    getDatabase(getAuthConfig().database).db,
+    (await connectDatabase(getAuthConfig().database)).db,
     operation,
     form,
     invalidate
@@ -47,7 +49,7 @@ export async function changeTheme(operation: ThemeOperation, form: FormData) {
 
 export async function retryThemeRevalidation() {
   await requireThemeAccess()
-  const { db } = getDatabase(getAuthConfig().database)
+  const { db } = await connectDatabase(getAuthConfig().database)
   const state = await readPresentation(db)
   return state.revalidationPending
     ? completeRevalidation(db, state.revision, invalidate)

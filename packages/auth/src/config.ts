@@ -26,9 +26,11 @@ export type AuthConfig = {
 }
 
 export class AuthConfigurationError extends Error {
+  readonly field: string
   constructor(field: string) {
     super(`Invalid authentication configuration: ${field}`)
     this.name = "AuthConfigurationError"
+    this.field = field
   }
 }
 

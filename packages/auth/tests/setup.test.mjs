@@ -1,6 +1,8 @@
 import assert from "node:assert/strict"
 import { randomUUID } from "node:crypto"
 import test, { after } from "node:test"
+import { createServer, connect } from "node:net"
+import { once } from "node:events"
 import { getDatabase } from "@workspace/database/server"
 import { initializeAuthDatabase } from "../src/initialize.ts"
 import { createSetupService } from "../src/setup/service.ts"
@@ -60,6 +62,69 @@ async function fixture(run) {
 const live = {
   skip: !process.env.MONGODB_TEST_URI && "MONGODB_TEST_URI is not configured",
 }
+
+test(
+  "setup recovers on the same service after an initial MongoDB connection failure",
+  live,
+  async (t) => {
+    const upstream = new URL(process.env.MONGODB_TEST_URI)
+    if (!["localhost", "127.0.0.1"].includes(upstream.hostname)) {
+      t.skip("TCP failure injection requires local MongoDB")
+      return
+    }
+    let available = false
+    const sockets = new Set()
+    const gate = createServer((socket) => {
+      sockets.add(socket)
+      socket.on("close", () => sockets.delete(socket))
+      if (!available) {
+        socket.destroy()
+        return
+      }
+      const target = connect(Number(upstream.port || 27017), upstream.hostname)
+      sockets.add(target)
+      target.on("close", () => sockets.delete(target))
+      target.on("error", () => socket.destroy())
+      socket.on("error", () => target.destroy())
+      socket.pipe(target).pipe(socket)
+    }).listen(0, "127.0.0.1")
+    await once(gate, "listening")
+    try {
+      await fixture(async (config) => {
+        const uri = new URL(upstream)
+        uri.hostname = "127.0.0.1"
+        uri.port = String(gate.address().port)
+        uri.searchParams.set("directConnection", "true")
+        const gatedConfig = {
+          ...config,
+          database: {
+            ...config.database,
+            uri: uri.href,
+            options: { serverSelectionTimeoutMS: 250 },
+          },
+        }
+        const { client } = getDatabase(gatedConfig.database)
+        clients.add(client)
+        const setup = createSetupService(gatedConfig, policy, {
+          supportedLocales: ["ar", "en"],
+        })
+        await assert.rejects(
+          setup.status(),
+          (error) => error.name === "MongoServerSelectionError"
+        )
+        available = true
+        assert.deepEqual(
+          await Promise.all([setup.status(), setup.status(), setup.status()]),
+          ["closed", "closed", "closed"]
+        )
+        await client.close()
+      })
+    } finally {
+      for (const socket of sockets) socket.destroy()
+      await new Promise((resolve) => gate.close(resolve))
+    }
+  }
+)
 
 test(
   "real setup: invalid input preserves setup and creates no account",

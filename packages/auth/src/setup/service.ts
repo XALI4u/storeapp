@@ -78,11 +78,13 @@ export function createSetupService(
   const rate = { window: policy.rateWindowSeconds, max: policy.rateMax }
 
   async function limit(key: string) {
+    await client.connect()
     if (!(await limiter.consume(key, rate)).allowed)
       throw new SetupError("RATE_LIMITED")
   }
 
   async function status(session?: string) {
+    await client.connect()
     const installation = await installations.findOne({ key: INSTALLATION_KEY })
     if (!installation || installation.status === "complete")
       return "closed" as const
@@ -101,6 +103,7 @@ export function createSetupService(
     status,
     /** Called by a trusted operator/deployment tool, never a public route. */
     async issue() {
+      await client.connect()
       const current = await installations.findOne({ key: INSTALLATION_KEY })
       if (current?.status === "complete") throw new SetupError("CLOSED")
       const now = new Date()

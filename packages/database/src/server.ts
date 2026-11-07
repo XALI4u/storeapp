@@ -37,3 +37,13 @@ export function getDatabase(config: DatabaseConfig): {
   }
   return { client, db: client.db(validated.name) }
 }
+
+/** Explicit connect recovers a topology closed by an earlier failed auto-connect.
+ * Driver 7.8.0 shares concurrent connect calls and clears failed connection locks.
+ * Keep the same client so existing services/adapters continue using its pool.
+ */
+export async function connectDatabase(config: DatabaseConfig) {
+  const database = getDatabase(config)
+  await database.client.connect()
+  return database
+}

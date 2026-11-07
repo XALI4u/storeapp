@@ -1,5 +1,6 @@
 import "server-only"
 import { AsyncLocalStorage } from "node:async_hooks"
+import { getSessionCookie } from "better-auth/cookies"
 
 import { betterAuth } from "better-auth"
 import {
@@ -128,6 +129,18 @@ function createIdentityAuth(config: AuthConfig, surface: "admin" | "customer") {
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
         if (keyOperation.getStore()) return
+        // An absent session stays connection-free; real operations must be able
+        // to recover the cached client after an earlier connection failure.
+        const sessionOnly =
+          ctx.path === AUTH_ROUTES.session || ctx.path === AUTH_ROUTES.signOut
+        if (
+          !sessionOnly ||
+          (ctx.headers &&
+            getSessionCookie(ctx.headers, {
+              cookiePrefix: config.cookiePrefix,
+            }))
+        )
+          await client.connect()
         if (ctx.path === AUTH_ROUTES.signUp && surface === "customer") {
           const allowed = ["name", "email", "password", "username"]
           if (Object.keys(ctx.body ?? {}).some((key) => !allowed.includes(key)))
@@ -571,6 +584,7 @@ function createIdentityAuth(config: AuthConfig, surface: "admin" | "customer") {
         !API_KEY_SCOPES.includes(scope)
       )
         return { status: "forbidden" } as const
+      await client.connect()
       const result = await keyOperation.run(true, () =>
         auth.api.verifyApiKey({
           body: { key, permissions: { capability: [scope] } },

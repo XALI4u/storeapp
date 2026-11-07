@@ -1,5 +1,5 @@
 import "server-only"
-import { getDatabase } from "@workspace/database/server"
+import { connectDatabase } from "@workspace/database/server"
 import {
   mediaIds,
   publicMediaPath,
@@ -23,7 +23,7 @@ async function readCachedPresentation() {
   "use cache"
   cacheLife("max")
   cacheTag(THEME_CACHE_TAG)
-  const { db } = getDatabase(getStoreDatabaseConfig())
+  const { db } = await connectDatabase(getStoreDatabaseConfig())
   let store
   let presentation
   try {

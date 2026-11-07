@@ -1,10 +1,17 @@
 import { getCustomerAuth } from "@/features/auth/server"
+import { AuthConfigurationError } from "@workspace/auth/config"
 async function handle(request: Request) {
   try {
     const response = await getCustomerAuth().auth.handler(request)
     response.headers.set("Cache-Control", "private, no-store")
     return response
-  } catch {
+  } catch (error) {
+    console.error("STOREFRONT_AUTH_UNAVAILABLE", {
+      cause: error instanceof Error ? error.name : "UnknownError",
+      ...(error instanceof AuthConfigurationError
+        ? { field: error.field }
+        : {}),
+    })
     return Response.json(
       { code: "AUTH_UNAVAILABLE" },
       { status: 503, headers: { "Cache-Control": "private, no-store" } }

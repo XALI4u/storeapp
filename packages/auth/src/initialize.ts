@@ -1,7 +1,7 @@
 import "server-only"
 
 import { getSchema } from "better-auth/db"
-import { getDatabase } from "@workspace/database/server"
+import { connectDatabase } from "@workspace/database/server"
 import type { AuthConfig } from "./config.ts"
 import { createAdminAuth } from "./server.ts"
 import { RATE_LIMIT_COLLECTION } from "./rate-limit.ts"
@@ -9,7 +9,7 @@ import { identityDatabase, migrateIdentityIndexes } from "./identity-indexes.ts"
 
 /** Explicit deployment operation: never called from rendering or module import. */
 export async function initializeAuthDatabase(config: AuthConfig) {
-  const db = identityDatabase(getDatabase(config.database).db)
+  const db = identityDatabase((await connectDatabase(config.database)).db)
   const topology = await db.admin().command({ hello: 1 })
   if (!topology.setName && topology.msg !== "isdbgrid")
     throw new Error("DATABASE_TRANSACTIONS_REQUIRED")
