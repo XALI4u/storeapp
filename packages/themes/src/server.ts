@@ -3,12 +3,18 @@ import { registeredThemes } from "./catalog"
 import { createThemeLoader, type ThemeLoader } from "./loader.ts"
 import { customLoaders } from "./generated/loaders"
 import { theme as canvas } from "./canvas/theme"
+import { definition as classicDefinition } from "./classic/manifest.ts"
+import { definition as studioDefinition } from "./studio/manifest.ts"
+import type { BuiltinThemeId } from "./builtins.ts"
 
-const loaders: Record<string, ThemeLoader> = {
-  classic: () => import("./classic/theme"),
-  studio: () => import("./studio/theme"),
+const builtinLoaders = {
+  [classicDefinition.id]: () => import("./classic/theme"),
+  [studioDefinition.id]: () => import("./studio/theme"),
   // Register the built-in's client navigation reference in the prerender graph.
-  canvas: async () => ({ theme: canvas }),
+  [canvas.definition.id]: async () => ({ theme: canvas }),
+} satisfies Record<BuiltinThemeId, ThemeLoader>
+const loaders: Record<string, ThemeLoader> = {
+  ...builtinLoaders,
   ...customLoaders,
 }
 export const loadRegisteredTheme = createThemeLoader(registeredThemes, loaders)

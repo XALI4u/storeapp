@@ -23,6 +23,9 @@ const { MongoClient } = require("mongodb")
 const next = createRequire(path.join(app, "package.json")).resolve(
   "next/dist/bin/next"
 )
+const turbo = createRequire(path.join(root, "package.json")).resolve(
+  "turbo/bin/turbo"
+)
 const database = `storeapp_phase3_${randomUUID().replaceAll("-", "")}`
 const uri = process.env.MONGODB_THEME_TEST_URI ?? "mongodb://localhost:27017/"
 assert.match(uri, /^mongodb:\/\/(?:localhost|127\.0\.0\.1):\d+\/$/)
@@ -180,11 +183,22 @@ try {
     revision: 0,
     revalidationPending: false,
   })
-  const build = spawn(process.execPath, [next, "build"], {
-    cwd: app,
-    env,
-    stdio: "inherit",
-  })
+  const build = spawn(
+    process.execPath,
+    [
+      turbo,
+      "run",
+      "build",
+      "--filter=storefront",
+      "--force",
+      "--concurrency=1",
+    ],
+    {
+      cwd: root,
+      env,
+      stdio: "inherit",
+    }
+  )
   assert.equal((await once(build, "exit"))[0], 0, "Production build failed")
   assert.ok(
     await builtCssIncludes(app, "--isolation-theme-css"),
@@ -430,11 +444,15 @@ try {
       THEME_REVALIDATION_TIMEOUT_MS: "10000",
     }
     const admin = path.join(root, "apps/admin")
-    const buildAdmin = spawn(process.execPath, [next, "build"], {
-      cwd: admin,
-      env: adminEnv,
-      stdio: "inherit",
-    })
+    const buildAdmin = spawn(
+      process.execPath,
+      [turbo, "run", "build", "--filter=admin", "--force", "--concurrency=1"],
+      {
+        cwd: root,
+        env: adminEnv,
+        stdio: "inherit",
+      }
+    )
     assert.equal(
       (await once(buildAdmin, "exit"))[0],
       0,

@@ -126,6 +126,9 @@ importers:
       '@workspace/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
+      '@workspace/seo':
+        specifier: workspace:*
+        version: link:../../packages/seo
       '@workspace/theme-contract':
         specifier: workspace:*
         version: link:../../packages/theme-contract
@@ -295,6 +298,15 @@ importers:
       '@types/react':
         specifier: ^19
         version: 19.3.0
+      '@workspace/typescript-config':
+        specifier: workspace:*
+        version: link:../typescript-config
+      typescript:
+        specifier: ^5
+        version: 5.9.3
+
+  packages/seo:
+    devDependencies:
       '@workspace/typescript-config':
         specifier: workspace:*
         version: link:../typescript-config

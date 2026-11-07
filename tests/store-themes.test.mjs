@@ -66,6 +66,7 @@ test("theme page boundaries reject request access and keep client interaction in
     for (const source of [
       'import { cookies as read } from "next/headers"; export async function User(){ return (await read()).get("session") }',
       'export { getDatabase } from "@workspace/database/server"',
+      'export { service } from "@workspace/future-commerce/server"',
       'const auth = require("@workspace/auth/server")',
       'export const load = () => import("next/server")',
       'export const load = () => fetch("https://example.test")',

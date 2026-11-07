@@ -1,3 +1,4 @@
+import { pageSeo } from "@workspace/seo"
 import "server-only"
 import type { Metadata, MetadataRoute } from "next"
 import { cacheLife, cacheTag } from "next/cache"
@@ -9,21 +10,16 @@ import { identityHeadings, isIdentityPage } from "@/config/routes"
 import { locales, type Locale } from "@/i18n/config"
 import { hasLocale } from "@workspace/i18n"
 import { getStorePresentation } from "@/server/presentation"
-import { readSeoConfig } from "./seo-config"
+import { getSeoConfig } from "@/server/seo-config"
 import { getRegisteredTheme } from "@workspace/themes/catalog"
-import { metadataText, publicBindings } from "./theme-view"
-import { createSeoUrls } from "./seo-urls"
+import { metadataText, publicBindings } from "../pages/view-data"
+import { createSeoUrls } from "./urls"
 
-function seoUrls() {
-  return createSeoUrls(
-    site,
-    readSeoConfig(process.env).origin,
-    (locale, href) => {
-      if (!hasLocale(locales, locale))
-        throw new Error("UNSUPPORTED_LINK_LOCALE")
-      return getPathname({ locale, href })
-    }
-  )
+function seoUrls(config: ReturnType<typeof getSeoConfig>) {
+  return createSeoUrls(site, config.origin, (locale, href) => {
+    if (!hasLocale(locales, locale)) throw new Error("UNSUPPORTED_LINK_LOCALE")
+    return getPathname({ locale, href })
+  })
 }
 
 export async function pageMetadata(
@@ -48,7 +44,7 @@ async function cachedPageMetadata(
   "use cache"
   cacheLife("max")
   cacheTag(THEME_CACHE_TAG)
-  const config = readSeoConfig(process.env)
+  const config = getSeoConfig()
   if (
     isIdentityPage(pageId) &&
     (presentation.status === "not-ready" || presentation.kind === "legacy")
@@ -97,27 +93,22 @@ async function cachedPageMetadata(
   } else {
     throw new Error(`THEME_PAGE_NOT_IMPLEMENTED: ${pageId}`)
   }
-  const index =
-    config.index && site.definition.routes[pageId]!.indexing === "index"
-  return {
-    title,
-    description,
-    openGraph: image ? { images: [image] } : undefined,
-    robots: { index, follow: index },
-    alternates: index
-      ? seoUrls().alternates(pageId, locale, params)
-      : undefined,
-  }
+  const index = site.definition.routes[pageId]!.indexing === "index"
+  return pageSeo(
+    { title, description, image, index },
+    config.index,
+    index && config.index
+      ? seoUrls(config).alternates(pageId, locale, params)
+      : undefined
+  )
 }
 
 export async function siteSitemap(): Promise<MetadataRoute.Sitemap> {
   "use cache"
   cacheLife("max")
   cacheTag(THEME_CACHE_TAG)
-  if (
-    !readSeoConfig(process.env).index ||
-    (await getStorePresentation()).status !== "ready"
-  )
+  const config = getSeoConfig()
+  if (!config.index || (await getStorePresentation()).status !== "ready")
     return []
-  return seoUrls().sitemap()
+  return seoUrls(config).sitemap()
 }

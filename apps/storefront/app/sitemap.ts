@@ -1,1 +1,1 @@
-export { siteSitemap as default } from "@/features/pages/metadata"
+export { siteSitemap as default } from "@/features/seo/metadata"

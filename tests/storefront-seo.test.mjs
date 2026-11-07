@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { readSeoConfig } from "../apps/storefront/features/pages/seo-config.ts"
-import { createSeoUrls } from "../apps/storefront/features/pages/seo-urls.ts"
+import { readSeoConfig } from "../apps/storefront/features/seo/config.ts"
+import { createSeoUrls } from "../apps/storefront/features/seo/urls.ts"
 import { compileSite } from "../packages/theme-contract/src/routing/index.ts"
 
 test("canonical, language alternates and sitemap agree on published paths", () => {
@@ -77,10 +77,15 @@ test("SEO uses an explicit trusted origin and deployment indexing policy", () =>
     assert.throws(
       () =>
         readSeoConfig({ STOREFRONT_URL: url, STOREFRONT_INDEXING: "enabled" }),
-      /INVALID_STOREFRONT_URL/
+      /INVALID_SEO_ORIGIN/
     )
-  assert.throws(
-    () => readSeoConfig({ STOREFRONT_URL: "https://store.example" }),
-    /INVALID_STOREFRONT_INDEXING/
-  )
+  for (const policy of [undefined, "", "true", "Enabled"])
+    assert.throws(
+      () =>
+        readSeoConfig({
+          STOREFRONT_URL: "https://store.example",
+          STOREFRONT_INDEXING: policy,
+        }),
+      /INVALID_STOREFRONT_INDEXING/
+    )
 })

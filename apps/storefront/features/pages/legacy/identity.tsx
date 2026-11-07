@@ -6,7 +6,7 @@ import {
   AuthScreen,
   AccountScreen,
 } from "@/features/auth/components/auth-screen"
-import { SlotPending } from "./request-slot"
+import { SlotPending } from "../request-slot"
 import { identityHeadings } from "@/config/routes"
 
 // Built-in identity layout for themes that only implement Home.

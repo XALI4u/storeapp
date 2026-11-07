@@ -8,6 +8,7 @@ const nextConfig: NextConfig = {
     "@workspace/auth",
     "@workspace/ui",
     "@workspace/i18n",
+    "@workspace/seo",
     "@workspace/database",
     "@workspace/theme-contract",
     "@workspace/themes",

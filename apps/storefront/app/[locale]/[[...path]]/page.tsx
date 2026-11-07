@@ -4,7 +4,7 @@ import { site, siteHref } from "@/config/site"
 import { redirectQuery } from "@workspace/theme-contract/routing"
 import { resolvePage, type SitePageProps } from "@/features/pages/resolve"
 import { SiteScreen } from "@/features/pages/screen"
-import { pageMetadata } from "@/features/pages/metadata"
+import { pageMetadata } from "@/features/seo/metadata"
 
 export async function generateMetadata({ params }: SitePageProps) {
   const match = await resolvePage(params)

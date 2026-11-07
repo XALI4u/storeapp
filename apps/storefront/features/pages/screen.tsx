@@ -1,5 +1,5 @@
-import { HomeScreen } from "@/features/home/screen"
-import { IdentityPage } from "./identity-page"
+import { HomeScreen } from "./legacy/home"
+import { IdentityPage } from "./legacy/identity"
 import { isIdentityPage } from "@/config/routes"
 import { Suspense, type ReactNode } from "react"
 import { cacheLife, cacheTag } from "next/cache"
@@ -12,7 +12,8 @@ import { loadRegisteredTheme } from "@workspace/themes/server"
 import { getRegisteredTheme } from "@workspace/themes/catalog"
 import { getStorePresentation } from "@/server/presentation"
 import { localeInfo, type Locale } from "@/i18n/config"
-import { ThemeView, themeImages } from "./theme-view"
+import { ThemeView } from "./theme-view"
+import { themeImages } from "./view-data"
 import {
   ThemeRequestSlot,
   SlotPending,

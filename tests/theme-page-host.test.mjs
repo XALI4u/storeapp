@@ -45,7 +45,10 @@ test("an authored nested page renders through the core v3 composer in both langu
       "junction"
     )
     const compile = async (source, target) => {
-      const text = await readFile(source, "utf8")
+      const text = (await readFile(source, "utf8")).replace(
+        '"./view-data"',
+        '"./view-data.mjs"'
+      )
       await writeFile(
         path.join(workspace, target),
         ts.transpileModule(text, {
@@ -58,8 +61,14 @@ test("an authored nested page renders through the core v3 composer in both langu
       )
       return import(pathToFileURL(path.join(workspace, target)).href)
     }
-    const { ThemeView, themeImages, publicBindings, metadataText } =
-      await compile("apps/storefront/features/pages/theme-view.tsx", "view.mjs")
+    const { themeImages, publicBindings, metadataText } = await compile(
+      "apps/storefront/features/pages/view-data.ts",
+      "view-data.mjs"
+    )
+    const { ThemeView } = await compile(
+      "apps/storefront/features/pages/theme-view.tsx",
+      "view.mjs"
+    )
     const { presentationSnapshot } = await compile(
       "apps/storefront/server/presentation-snapshot.ts",
       "snapshot.mjs"

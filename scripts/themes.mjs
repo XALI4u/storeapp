@@ -14,6 +14,7 @@ import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { isThemeId } from "../packages/theme-contract/src/id.mjs"
 import { checkThemeSources, inspectManifestData } from "./check-themes.mjs"
+import { builtinDefinitions } from "../packages/themes/src/builtins.ts"
 import {
   themeStarter,
   themeStarters,
@@ -23,7 +24,8 @@ import {
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const validName = (name) =>
   isThemeId(name) &&
-  !/^(con|prn|aux|nul|com[0-9]|lpt[0-9]|classic|studio|canvas)$/i.test(name)
+  !/^(con|prn|aux|nul|com[0-9]|lpt[0-9])$/i.test(name) &&
+  !builtinDefinitions.some((definition) => definition.id === name)
 
 // Do not follow an author or generated-root junction outside the workspace.
 async function physicalDirectory(workspace, relative, create = false) {

@@ -27,4 +27,8 @@ jobs:
         run: pnpm upstream:check --base "$BASE_SHA" --repository "$GITHUB_REPOSITORY"
       - run: pnpm test:upstream
       - run: pnpm themes:check
+      - run: pnpm --filter @workspace/seo test
+      - run: pnpm test:storefront:architecture
+      - run: pnpm test:build:env
+      - run: pnpm test:themes:routing
       - run: pnpm typecheck

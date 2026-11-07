@@ -8,6 +8,13 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const builtins = new Set(
   builtinModules.map((name) => name.replace(/^node:/, ""))
 )
+// Theme code consumes presentation contracts, UI and translation APIs. New core
+// services remain inaccessible until their public presentation adapter is designed.
+const themePackages = new Set([
+  "@workspace/theme-contract",
+  "@workspace/ui",
+  "@workspace/i18n",
+])
 
 /** Build-time architecture check, not a sandbox for untrusted theme code. */
 export async function checkThemeSources(workspace = root) {
@@ -91,6 +98,11 @@ async function inspect(directory, themeRoot) {
       if (!ts.isStringLiteralLike(name))
         fail("computed imports cannot be checked")
       const value = name.text
+      if (
+        value.startsWith("@workspace/") &&
+        !themePackages.has(value.split("/").slice(0, 2).join("/"))
+      )
+        fail(`request/data access is owned by core (${value})`)
       if (
         value.startsWith("node:") ||
         builtins.has(value) ||

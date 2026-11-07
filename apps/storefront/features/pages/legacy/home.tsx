@@ -5,7 +5,7 @@ import { THEME_CACHE_TAG } from "@workspace/theme-contract"
 import type { ReactNode } from "react"
 import { localeInfo, type Locale } from "@/i18n/config"
 import { LocaleSwitcher } from "@/components/locale-switcher"
-import { StoreLayout } from "@/components/store-layout"
+import { StoreLayout } from "./layout"
 import { getStorePresentation } from "@/server/presentation"
 import { CustomerMenu } from "@/features/auth/components/customer-menu"
 

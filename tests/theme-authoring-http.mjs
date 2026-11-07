@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import { spawn } from "node:child_process"
 import { randomBytes, randomUUID } from "node:crypto"
 import {
+  appendFile,
   cp,
   mkdir,
   readdir,
@@ -51,6 +52,12 @@ if (process.argv.includes("--prepare")) {
     },
   })
   if (process.argv.includes("--copy-dependencies")) {
+    // pnpm 11 otherwise tries reinstalling a copied dependency graph before run.
+    // These dependencies are deliberately reused; never mutate their hard links.
+    await appendFile(
+      path.join(destination, "pnpm-workspace.yaml"),
+      "\nverifyDepsBeforeRun: false\n"
+    )
     // Reuse installed package files with hard links on the same volume (copy
     // across volumes). Recreate package junctions INSIDE the isolated root:
     // Turbopack intentionally refuses dependencies outside its filesystem root.

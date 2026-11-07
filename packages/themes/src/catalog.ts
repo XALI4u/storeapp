@@ -11,17 +11,14 @@ export {
   themeId,
 } from "./registration.ts"
 export type { RegisteredTheme } from "./registration.ts"
-import { definition as classic } from "./classic/manifest.ts"
-import { definition as studio } from "./studio/manifest.ts"
+import { builtinDefinitions } from "./builtins.ts"
 import { customCatalog } from "./generated/catalog.ts"
-import { definition as canvas } from "./canvas/manifest.ts"
 
 // Deployment initialization owns the initial choice, never a rendering fallback.
-export const DEFAULT_THEME_ID = classic.id
+/** @deprecated Use getInitialPresentation() for a choice compatible with the site. */
+export const DEFAULT_THEME_ID = builtinDefinitions[0].id
 export const registeredThemes = validateThemeCatalog([
-  registerTheme({ definition: classic }),
-  registerTheme({ definition: studio }),
-  registerTheme({ definition: canvas }),
+  ...builtinDefinitions.map((definition) => registerTheme({ definition })),
   ...customCatalog,
 ])
 // Compatibility export for consumers that still use the original contract.

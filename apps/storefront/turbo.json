@@ -11,7 +11,8 @@
         "THEME_REVALIDATION_SECRET",
         "AUTH_*",
         "MONGODB_*",
-        "STOREFRONT_URL"
+        "STOREFRONT_URL",
+        "STOREFRONT_INDEXING"
       ]
     }
   }
