@@ -22,6 +22,12 @@ export async function UserScreen({
   const user = await service.getUser(headers, id),
     capabilities = await service.getCapabilities(headers)
   const revokeLabels = await actionLabels("revoke")
+  const permissionLabels = Object.fromEntries(
+    Object.values(C).map((capability) => [
+      capability,
+      t(`capabilities.${capability}`),
+    ])
+  )
   const sessions = capabilities.includes(C.sessionsRead)
     ? await service.listUserSessions(headers, id)
     : []
@@ -54,11 +60,16 @@ export async function UserScreen({
             <PermissionFields
               granted={user.capabilities}
               editable={capabilities}
+              labels={permissionLabels}
             />
           </ActionForm>
         ) : (
           <div className="grid gap-3">
-            <PermissionFields granted={user.capabilities} editable={[]} />
+            <PermissionFields
+              granted={user.capabilities}
+              editable={[]}
+              labels={permissionLabels}
+            />
           </div>
         )}
       </section>

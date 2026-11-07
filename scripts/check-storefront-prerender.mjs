@@ -76,6 +76,8 @@ export async function verifyStorefrontPrerender(output = defaultOutput) {
       appPaths
     )
     const waiting = html.includes('data-store-state="not-ready"')
+    // Query-dependent pages keep the theme/landmarks static and stream their body.
+    const loading = html.includes('data-store-state="loading"')
     if (!waiting)
       assert.match(
         html,
@@ -94,8 +96,8 @@ export async function verifyStorefrontPrerender(output = defaultOutput) {
     )
     assert.equal(
       (html.match(/<h1\b/g) ?? []).length,
-      1,
-      `${route}: theme must provide one static page heading`
+      loading ? 0 : 1,
+      `${route}: expected a page heading or the core loading skeleton`
     )
     assert.match(html, /href="#store-content"/, `${route}: missing skip link`)
     if (!waiting && !html.includes('data-theme-layout="defined"')) {

@@ -87,6 +87,29 @@ test("adapter output must contain the public content and core request slots", ()
     )
   }))
 
+test("query-dependent pages keep the theme and accessible landmark around a loading skeleton", () =>
+  fixture(async (output) => {
+    await writeHtml(
+      output,
+      true,
+      '<div data-store-theme="modern" data-theme-layout="defined"><a href="#store-content">Skip</a><main id="store-content"><div data-store-state="loading" aria-busy="true"></div></main></div>'
+    )
+    assert.equal(await verifyStorefrontPrerender(output), 1)
+  }))
+
+test("an empty streaming document still fails the public shell check", () =>
+  fixture(async (output) => {
+    await writeHtml(
+      output,
+      true,
+      "<html><body><!--$?--><template></template></body></html>"
+    )
+    await assert.rejects(
+      verifyStorefrontPrerender(output),
+      /theme must be in the static shell/
+    )
+  }))
+
 test("an adapter artifact from a different route owner is not accepted", () =>
   fixture(async (output) => {
     const wrong = getRouteCacheKey("/ar", {

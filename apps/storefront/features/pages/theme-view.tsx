@@ -16,6 +16,7 @@ export function ThemeView({
   layoutSlots,
   pageData,
   layoutData,
+  pending = false,
 }: {
   theme: ThemeImplementation
   pageId: string
@@ -24,6 +25,7 @@ export function ThemeView({
   layoutSlots: Readonly<Record<string, ReactNode>>
   pageData?: PublicBindingValues
   layoutData?: PublicBindingValues
+  pending?: boolean
 }) {
   const definition = theme.definition.pages[pageId]
   const Page = theme.pages[pageId]
@@ -61,15 +63,29 @@ export function ThemeView({
             tabIndex={-1}
             className={layout.mainClassName}
           >
-            <Page
-              {...context}
-              data={publicBindings(
-                definition.bindings,
-                context.store,
-                pageData
-              )}
-              slots={pageSlots}
-            />
+            {pending ? (
+              <div
+                data-store-state="loading"
+                aria-busy="true"
+                className="grid animate-pulse gap-6 py-12"
+              >
+                <div
+                  aria-hidden="true"
+                  className="h-10 w-1/2 rounded bg-muted"
+                />
+                <div aria-hidden="true" className="h-40 rounded bg-muted" />
+              </div>
+            ) : (
+              <Page
+                {...context}
+                data={publicBindings(
+                  definition.bindings,
+                  context.store,
+                  pageData
+                )}
+                slots={pageSlots}
+              />
+            )}
           </main>
         }
       />

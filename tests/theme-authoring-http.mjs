@@ -26,6 +26,7 @@ import { pathToFileURL } from "node:url"
 import { promisify } from "node:util"
 import { createTheme, syncThemes } from "../scripts/themes.mjs"
 import { initializeSite } from "../scripts/initialize-site.mjs"
+import { verifyStorefrontPrerender } from "../scripts/check-storefront-prerender.mjs"
 
 const root = path.resolve(process.cwd())
 if (process.argv.includes("--run")) {
@@ -319,6 +320,11 @@ try {
       pathToFileURL(path.join(folder, "manifest.ts")).href
     )
     const definition = structuredClone(original)
+    // Exercise a real query-dependent home, as used by published category lists.
+    definition.pages.home.bindings.categories = {
+      source: "category-list",
+      params: { parent: "root", pageId: "category-view", cursorQuery: "after" },
+    }
     definition.messages.en.strings.story = "Our story"
     definition.messages.ar.strings.story = "قصتنا"
     definition.layouts.story = {
@@ -422,6 +428,8 @@ export function Category({ data }: PageProps<typeof definition, "category-view">
     )
   }
   // Explicit site initialization, then an author edit; initialization never replaces it.
+  // This root is the suite-owned temporary copy, never the author's workspace.
+  await rm(path.join(root, "themes/site.ts"), { force: true })
   const sitePath = await initializeSite(root)
   const { site } = await import(pathToFileURL(sitePath).href)
   const authored = {
@@ -495,6 +503,10 @@ export function Category({ data }: PageProps<typeof definition, "category-view">
     await run([next, "build"], app)
   }
   const css = await builtCss(storefront)
+  assert.equal(
+    await verifyStorefrontPrerender(path.join(storefront, ".next")),
+    2
+  )
   assert.match(css, /gap:\s*37px/)
   assert.match(css, /--authoring-resource/)
   assert.doesNotMatch(await builtCss(admin), /--authoring-resource/)

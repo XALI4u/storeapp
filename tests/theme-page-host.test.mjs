@@ -196,6 +196,20 @@ test("an authored nested page renders through the core v3 composer in both langu
       assert.ok(!html.includes("<header"))
       assert.ok(html.includes(`<h1>${context.messages.title}</h1>`))
       assert.ok(html.includes(slug))
+      const pending = renderToStaticMarkup(
+        h(ThemeView, {
+          theme: implementation,
+          pageId: match.pageId,
+          context,
+          pageSlots: {},
+          layoutSlots: {},
+          pending: true,
+        })
+      )
+      assert.match(pending, /data-store-theme="authored"/)
+      assert.match(pending, /<main[^>]*id="store-content"/)
+      assert.match(pending, /data-store-state="loading"/)
+      assert.doesNotMatch(pending, /<h1\b/)
       assert.equal(
         metadataText(
           definition.pages.story.metadata.title,

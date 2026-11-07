@@ -8,6 +8,7 @@ import { CATEGORY_CACHE_TAG } from "@workspace/catalog/categories"
 import { PageTranslationsProvider } from "@workspace/theme-contract/navigation"
 import type {
   RequestSlot,
+  PublicBinding,
   ViewContext,
 } from "@workspace/theme-contract/definition"
 import { loadRegisteredTheme } from "@workspace/themes/server"
@@ -56,9 +57,15 @@ export async function SiteScreen({
   const page = entry.definition.pages[pageId]
   if (!page) throw new Error(`THEME_PAGE_NOT_IMPLEMENTED: ${pageId}`)
   const resource = await pageResource(pageId, locale, params)
-  const queries = await publicQueries(
-    [page.bindings, entry.definition.layouts[page.layoutId]!.bindings],
-    searchParams
+  const groups = [
+    page.bindings,
+    entry.definition.layouts[page.layoutId]!.bindings,
+  ]
+  const needsQuery = groups.some((bindings) =>
+    Object.values(bindings).some(
+      (binding) =>
+        binding.source === "category-list" && binding.params.cursorQuery
+    )
   )
   const context = {
     locale,
@@ -82,6 +89,15 @@ export async function SiteScreen({
         ),
       ])
     )
+  const renderProps = {
+    snapshot,
+    pageId,
+    locale,
+    params,
+    resource,
+    pageSlots: slots(page.slots),
+    layoutSlots: slots(entry.definition.layouts[page.layoutId]!.slots),
+  }
   return (
     <PageTranslationsProvider
       value={
@@ -90,21 +106,36 @@ export async function SiteScreen({
           : null
       }
     >
-      <CachedThemePage
-        snapshot={snapshot}
-        pageId={pageId}
-        locale={locale}
-        params={params}
-        resource={resource}
-        queries={queries}
-        pageSlots={slots(page.slots)}
-        layoutSlots={slots(entry.definition.layouts[page.layoutId]!.slots)}
-      />
+      {needsQuery ? (
+        <Suspense
+          fallback={<CachedThemePage {...renderProps} queries={{}} pending />}
+        >
+          <QueryThemePage
+            {...renderProps}
+            groups={groups}
+            searchParams={searchParams}
+          />
+        </Suspense>
+      ) : (
+        <CachedThemePage {...renderProps} queries={{}} />
+      )}
       <Suspense fallback={null}>
         <SessionMaintenance />
       </Suspense>
     </PageTranslationsProvider>
   )
+}
+
+async function QueryThemePage({
+  groups,
+  searchParams,
+  ...props
+}: Omit<Parameters<typeof CachedThemePage>[0], "queries" | "pending"> & {
+  groups: readonly Readonly<Record<string, PublicBinding>>[]
+  searchParams?: PageSearchParams
+}) {
+  const queries = await publicQueries(groups, searchParams)
+  return <CachedThemePage {...props} queries={queries} />
 }
 
 async function CachedThemePage({
@@ -116,6 +147,7 @@ async function CachedThemePage({
   layoutSlots,
   resource,
   queries,
+  pending = false,
 }: {
   snapshot: ReadyPresentation
   pageId: string
@@ -125,6 +157,7 @@ async function CachedThemePage({
   layoutSlots: Readonly<Record<string, ReactNode>>
   resource: Awaited<ReturnType<typeof pageResource>>
   queries: PublicQueries
+  pending?: boolean
 }) {
   "use cache"
   cacheTag(THEME_CACHE_TAG)
@@ -146,14 +179,16 @@ async function CachedThemePage({
     )
   )
     cacheTag(CATEGORY_CACHE_TAG)
-  const pageData = await resolvePublicBindings(
-    page.bindings,
-    snapshot.store,
-    locale,
-    resource,
-    queries,
-    pageId
-  )
+  const pageData = pending
+    ? {}
+    : await resolvePublicBindings(
+        page.bindings,
+        snapshot.store,
+        locale,
+        resource,
+        queries,
+        pageId
+      )
   const layoutData = await resolvePublicBindings(
     layout.bindings,
     snapshot.store,
@@ -185,6 +220,7 @@ async function CachedThemePage({
       layoutSlots={layoutSlots}
       pageData={pageData}
       layoutData={layoutData}
+      pending={pending}
     />
   )
 }
