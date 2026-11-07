@@ -272,6 +272,7 @@
       "categories:publish": "Publish and archive categories",
       "categories:delete": "Delete categories"
     },
-    "permissionsHint": "All permissions are shown. You can only edit permissions you are allowed to grant."
+    "permissionsHint": "Permission administrators can grant and revoke all system permissions.",
+    "cannotManagePermissions": "Your account cannot manage permissions; this list is read-only."
   }
 }

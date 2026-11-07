@@ -145,13 +145,11 @@ test(
     await fixture(async ({ service, db, user, login }) => {
       const account = await user("access-refresh")
       const headers = await login(account)
-      await db
-        .collection("accessGrants")
-        .insertOne({
-          userId: account.id,
-          capabilities: [C.access],
-          disabled: false,
-        })
+      await db.collection("accessGrants").insertOne({
+        userId: account.id,
+        capabilities: [C.access],
+        disabled: false,
+      })
       assert.equal((await service.getAccess(headers)).status, "authorized")
       await db
         .collection("accessGrants")
@@ -174,6 +172,60 @@ test(
 after(async () => {
   for (const client of clients) await client.close()
 })
+test(
+  "grant administrators manage registered capabilities they do not personally hold",
+  live,
+  async () => {
+    await fixture(async ({ service, user, login, db }) => {
+      const manager = await user("grant-manager")
+      const target = await user("grant-target")
+      const grants = db.collection("accessGrants")
+      const managerial = [C.access, C.usersRead, C.grantsWrite]
+      await grants.insertMany([
+        { userId: manager.id, disabled: false, capabilities: managerial },
+        {
+          userId: target.id,
+          disabled: false,
+          capabilities: OWNER_CAPABILITIES,
+        },
+      ])
+      const headers = await login(manager)
+      assert.deepEqual(
+        (await service.getUser(headers, target.id)).capabilities,
+        OWNER_CAPABILITIES
+      )
+      await service.setCapabilities(headers, target.id, [
+        C.access,
+        C.categoriesPublish,
+      ])
+      assert.deepEqual(
+        (await grants.findOne({ userId: target.id })).capabilities,
+        [C.access, C.categoriesPublish]
+      )
+      await service.setCapabilities(headers, target.id, OWNER_CAPABILITIES)
+      assert.deepEqual(
+        (await grants.findOne({ userId: target.id })).capabilities,
+        OWNER_CAPABILITIES
+      )
+      assert.deepEqual(await service.getCapabilities(headers), managerial)
+      await assert.rejects(
+        service.setCapabilities(headers, target.id, ["arbitrary:root"])
+      )
+
+      // Removing the management grant takes effect with the same existing session.
+      await grants.updateOne(
+        { userId: manager.id },
+        { $pull: { capabilities: C.grantsWrite } }
+      )
+      await assert.rejects(service.setCapabilities(headers, target.id, []))
+      assert.deepEqual(
+        (await grants.findOne({ userId: target.id })).capabilities,
+        OWNER_CAPABILITIES
+      )
+    })
+  }
+)
+
 async function fixture(run, beforeInitialize) {
   const name = `storeapp_identity_test_${randomUUID().replaceAll("-", "")}`
   const config = {

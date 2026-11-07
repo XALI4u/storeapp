@@ -50,8 +50,7 @@ export async function UserScreen({
       <section className="grid gap-3">
         <h2 className="text-lg font-semibold">{t("permissions")}</h2>
         <p className="text-sm text-muted-foreground">{t("permissionsHint")}</p>
-        {capabilities.includes(C.grantsWrite) &&
-        user.capabilities.every((c) => capabilities.includes(c)) ? (
+        {capabilities.includes(C.grantsWrite) ? (
           <ActionForm
             key={user.capabilities.join(",")}
             action={updateGrants.bind(null, id)}
@@ -59,12 +58,15 @@ export async function UserScreen({
           >
             <PermissionFields
               granted={user.capabilities}
-              editable={capabilities}
+              editable={Object.values(C)}
               labels={permissionLabels}
             />
           </ActionForm>
         ) : (
           <div className="grid gap-3">
+            <p role="status" className="text-sm text-muted-foreground">
+              {t("cannotManagePermissions")}
+            </p>
             <PermissionFields
               granted={user.capabilities}
               editable={[]}

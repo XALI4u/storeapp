@@ -534,7 +534,8 @@ function createIdentityAuth(config: AuthConfig, surface: "admin" | "customer") {
     ) {
       if (!Array.isArray(capabilities) || !capabilities.every(isCapability))
         throw new APIError("BAD_REQUEST", { code: "INVALID_CAPABILITIES" })
-      await requireAccess(headers, [CAPABILITIES.grantsWrite, ...capabilities])
+      // Grant administration is explicit authority over the complete capability registry.
+      await requireAccess(headers, [CAPABILITIES.grantsWrite])
       const context = await auth.$context
       if (!(await context.internalAdapter.findUserById(userId)))
         throw new APIError("NOT_FOUND", { code: "USER_NOT_FOUND" })
