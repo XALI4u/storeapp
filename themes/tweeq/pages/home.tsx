@@ -1,3 +1,4 @@
+import { Products } from "../products"
 import type { PageProps } from "@workspace/theme-contract/definition"
 import type { definition } from "../manifest"
 import { Categories } from "./categories"
@@ -171,6 +172,13 @@ export function Home({
           {t.backToTop}
         </a>
       </div>
+      <Products
+        list={data.products}
+        pageId="home"
+        locale={locale}
+        params={{}}
+        messages={messages}
+      />
     </>
   )
 }

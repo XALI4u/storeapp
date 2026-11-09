@@ -14,6 +14,7 @@ import { getSeoConfig } from "@/server/seo-config"
 import { getRegisteredTheme } from "@workspace/themes/catalog"
 import { metadataText, publicBindings } from "../pages/view-data"
 import { createSeoUrls } from "./urls"
+import { ITEM_CACHE_TAG } from "@workspace/catalog/items"
 import { CATEGORY_CACHE_TAG } from "@workspace/catalog/categories"
 import { pageResource, resourceLanguageParams } from "../pages/resources"
 import { publicQueries, type PageSearchParams } from "../pages/public-data"
@@ -92,7 +93,11 @@ async function cachedPageMetadata(
     }
   }
   if (resource) {
-    cacheTag(CATEGORY_CACHE_TAG)
+    cacheTag(
+      site.definition.routes[pageId]?.resource?.source === "item"
+        ? ITEM_CACHE_TAG
+        : CATEGORY_CACHE_TAG
+    )
     const index =
       site.definition.routes[pageId]!.indexing === "index" && !paginated
     return pageSeo(

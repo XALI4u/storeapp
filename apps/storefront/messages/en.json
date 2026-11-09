@@ -1,4 +1,14 @@
 {
+  "MarketSelector": {
+    "choose": "Country and currency",
+    "country": "Country",
+    "currency": "Display currency",
+    "save": "Apply",
+    "pending": "Saving…",
+    "error": "Could not change country or currency. Refresh and try again.",
+    "more": "More countries",
+    "empty": "No countries are available yet."
+  },
   "StarterPage": {
     "title": "Project ready!",
     "description": "You may now add components and start building.",
@@ -37,5 +47,36 @@
     "unavailable": "The service is currently unavailable. Try again later.",
     "rateLimited": "Too many attempts. Wait and try again.",
     "lastMethod": "Last sign-in method: {method}"
+  },
+  "Cart": {
+    "cart": "Cart",
+    "checkout": "Review purchase",
+    "signIn": "Sign in",
+    "guest": "Sign in to use your account cart.",
+    "empty": "There are no items on this page.",
+    "quantity": "Quantity",
+    "remove": "Remove",
+    "save": "Save",
+    "pending": "Please wait…",
+    "saved": "Saved to your cart.",
+    "unauthenticated": "Sign in to continue.",
+    "invalid": "Check the entered values.",
+    "conflict": "Your cart changed. Review the latest values and try again.",
+    "unavailable": "This item, market or price is currently unavailable.",
+    "marketConflict": "Your cart uses another market. Change it from the cart first.",
+    "notInitialized": "The cart is not ready to use yet.",
+    "failed": "Unable to complete the request. Try again.",
+    "market": "Market",
+    "currency": "Display currency",
+    "selectMarket": "Choose a market",
+    "next": "More items",
+    "moreMarkets": "More markets",
+    "refresh": "Refresh prices",
+    "subtotal": "Items subtotal (before uncalculated tax or shipping)",
+    "reviewNotice": "Review your items and current prices here. Purchasing is not available yet; shipping and tax reconciliation have not been calculated.",
+    "unavailableLines": "Unavailable items",
+    "inclusive": "Entered prices include tax",
+    "exclusive": "Entered prices exclude tax",
+    "add": "Add to cart"
   }
 }

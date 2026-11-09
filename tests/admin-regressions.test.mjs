@@ -78,6 +78,7 @@ test("permission choices remain visible after a grant is removed", () => {
     "utf8"
   )
   const modules = {
+    react: { useState: (initial) => [initial, () => {}] },
     "react/jsx-runtime": require("react/jsx-runtime"),
     "@workspace/auth/access": { CAPABILITIES },
     "@workspace/i18n": { useTranslations: () => (key) => key },
@@ -105,14 +106,14 @@ test("permission choices remain visible after a grant is removed", () => {
     const rows = context.exports.PermissionFields({
       granted: [CAPABILITIES.access],
       editable,
+      labels: Object.fromEntries(
+        all.map((capability) => [capability, capability])
+      ),
     })
     assert.equal(rows.length, all.length)
     for (const row of rows) {
       const checkbox = row.props.children[0].props
-      assert.equal(
-        checkbox.defaultChecked,
-        checkbox.value === CAPABILITIES.access
-      )
+      assert.equal(checkbox.checked, checkbox.value === CAPABILITIES.access)
       assert.equal(checkbox.disabled, !editable.includes(checkbox.value))
     }
   }

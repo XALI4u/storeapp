@@ -1,4 +1,5 @@
 import "server-only"
+import { itemCategories } from "../items/records.ts"
 import { randomUUID } from "node:crypto"
 import type { ClientSession, Db } from "mongodb"
 import { CAPABILITIES as C, type Capability } from "@workspace/auth/access"
@@ -264,6 +265,10 @@ export function createCategoryService(config: {
               throw new CategoryError("conflict")
             // Published links are retained through archiving, not destructive deletion.
             if (
+              (await itemCategories(db).findOne(
+                { categoryId: id },
+                { session, projection: { _id: 1 } }
+              )) ||
               Object.keys(row.publishedSlugs).length ||
               (await categories(db).findOne(
                 { parentId: id },

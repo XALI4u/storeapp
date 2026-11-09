@@ -21,7 +21,7 @@ export const storefrontSite = compileSite(
   {
     locales: storefrontLocales,
     requiredPages: Object.keys(storefrontPaths),
-    privatePages,
+    privatePages: [...privatePages, "cart", "checkout"],
     rootPageId: "home",
     reservedPrefixes: ["/api", "/trpc", "/_next", "/_vercel", "/sitemaps"],
     reservedPaths: [
@@ -36,7 +36,9 @@ export const storefrontSite = compileSite(
 for (const [locale, entries] of Object.entries(storefrontSite.routes))
   for (const entry of entries)
     if (
-      Object.hasOwn(storefrontPaths, entry.pageId) &&
+      (Object.hasOwn(storefrontPaths, entry.pageId) ||
+        entry.pageId === "cart" ||
+        entry.pageId === "checkout") &&
       entry.segments.some((part) => part.kind === "param")
     )
       throw new Error(
@@ -50,19 +52,31 @@ export const themeSiteRequirements = {
     "store-profile",
     "category",
     "category-list",
+    "item",
+    "item-list",
+    "item-commerce",
     "customer-menu",
     "customer-login",
     "customer-register",
     "customer-account",
+    "customer-cart",
+    "customer-checkout",
+    "market-selector",
   ],
   requiredSlots: {
     login: ["customer-login"],
     register: ["customer-register"],
     account: ["customer-account"],
+    ...(storefrontSite.definition.routes.cart
+      ? { cart: ["customer-cart"] as const }
+      : {}),
+    ...(storefrontSite.definition.routes.checkout
+      ? { checkout: ["customer-checkout"] as const }
+      : {}),
   },
   resources: Object.fromEntries(
     Object.entries(storefrontSite.definition.routes)
       .filter(([, route]) => route.resource)
-      .map(([pageId]) => [pageId, "category" as const])
+      .map(([pageId, route]) => [pageId, route.resource!.source])
   ),
 } satisfies SiteRequirements

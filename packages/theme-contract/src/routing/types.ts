@@ -5,7 +5,7 @@ export type RoutePattern = Readonly<{
 export type SiteRoute = RoutePattern &
   Readonly<{
     indexing: "index" | "noindex"
-    resource?: Readonly<{ source: "category"; param: string }>
+    resource?: Readonly<{ source: "category" | "item"; param: string }>
   }>
 export type RedirectParameter =
   Readonly<{ from: string }> | Readonly<{ literal: string }>

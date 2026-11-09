@@ -55,7 +55,16 @@ export function AppSidebar() {
           <SidebarGroupContent>
             <SidebarMenu>
               {(
-                ["categories", "users", "apiKeys", "account", "media"] as const
+                [
+                  "products",
+                  "markets",
+                  "pricing",
+                  "categories",
+                  "users",
+                  "apiKeys",
+                  "account",
+                  "media",
+                ] as const
               ).map((key) => (
                 <SidebarMenuItem key={key}>
                   <SidebarMenuButton

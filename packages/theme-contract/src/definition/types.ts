@@ -64,6 +64,26 @@ export type PublicBinding =
       source: "store-profile"
       params: Readonly<Record<string, never>>
     }>
+  | Readonly<{
+      source: "item-commerce"
+      params: Readonly<{
+        variantQuery: string
+        marketQuery?: string
+        currencyQuery?: string
+        marketsCursorQuery?: string
+        variantsCursorQuery: string
+        offersCursorQuery: string
+      }>
+    }>
+  | Readonly<{ source: "item"; params: Readonly<Record<string, never>> }>
+  | Readonly<{
+      source: "item-list"
+      params: Readonly<{
+        category: "all" | "current"
+        pageId: string | null
+        cursorQuery?: string
+      }>
+    }>
   | Readonly<{ source: "category"; params: Readonly<Record<string, never>> }>
   | Readonly<{
       source: "category-list"
@@ -82,6 +102,57 @@ export type CategoryCard = Readonly<{
 }>
 export type PublicData = {
   "store-profile": Readonly<{ name: string }>
+  "item-commerce": Readonly<{
+    pricing?: Readonly<{
+      markets: Readonly<{ items: readonly MarketChoice[]; next: string | null }>
+      selectedMarket: MarketChoice | null
+      currency: string | null
+      unavailable: boolean
+      quotes: readonly {
+        offerId: string
+        formatted: string
+        currency: string
+        taxPolicy: "inclusive" | "exclusive"
+      }[]
+    }>
+
+    variants: readonly {
+      id: string
+      choices: readonly {
+        groupId: string
+        valueId: string
+        group: string
+        value: string
+      }[]
+    }[]
+    selected: {
+      id: string
+      choices: readonly {
+        groupId: string
+        valueId: string
+        group: string
+        value: string
+      }[]
+    } | null
+    offers: readonly {
+      id: string
+      variantId: string | null
+      name: string
+      mode: "ready" | "made-to-order"
+    }[]
+    variantsNext: string | null
+    offersNext: string | null
+    queries: Readonly<{
+      variantQuery: string
+      marketQuery?: string
+      currencyQuery?: string
+      marketsCursorQuery?: string
+      variantsCursorQuery: string
+      offersCursorQuery: string
+    }>
+  }>
+  item: CategoryCard & Readonly<{ description: string }>
+  "item-list": Readonly<{ items: readonly CategoryCard[]; next: string | null }>
   category: CategoryCard & Readonly<{ description: string }>
   "category-list": Readonly<{
     items: readonly CategoryCard[]
@@ -92,7 +163,13 @@ export type PublicBindingValues = Readonly<
   Record<string, PublicData[PublicBinding["source"]]>
 >
 export type RequestSource =
-  "customer-menu" | "customer-account" | "customer-login" | "customer-register"
+  | "customer-menu"
+  | "customer-account"
+  | "customer-login"
+  | "customer-register"
+  | "customer-cart"
+  | "customer-checkout"
+  | "market-selector"
 export type RequestSlot = Readonly<{
   source: RequestSource
   params: Readonly<Record<string, never>>
@@ -181,7 +258,22 @@ export type IdentityAction = (
   state: IdentityResult,
   form: FormData
 ) => Promise<IdentityResult>
+export type MarketSelection = Readonly<{
+  market: MarketChoice | null
+  currency: string | null
+  choices: readonly MarketChoice[]
+  next: string | null
+}>
+export type MarketSelectionActions = Readonly<{
+  save: (country: string, currency: string) => Promise<boolean>
+  browse: (
+    after: string
+  ) => Promise<{ items: readonly MarketChoice[]; next: string | null } | null>
+}>
 export type RequestData = {
+  "market-selector": MarketSelection
+  "customer-cart": CartPresentation
+  "customer-checkout": CartPresentation
   "customer-menu":
     | Readonly<{ status: "guest" }>
     | Readonly<{ status: "authenticated"; name: string }>
@@ -194,6 +286,9 @@ export type RequestData = {
   "customer-register": Readonly<{ mode: "register" }>
 }
 export type RequestActions = {
+  "market-selector": MarketSelectionActions
+  "customer-cart": CartActions
+  "customer-checkout": CartActions
   "customer-menu": Readonly<Record<string, never>>
   "customer-account": Readonly<{
     saveProfile: IdentityAction
@@ -238,5 +333,86 @@ export type SiteRequirements = Readonly<{
   locales: readonly string[]
   availableSources: readonly (PublicBinding["source"] | RequestSource)[]
   requiredSlots: Readonly<Record<string, readonly RequestSource[]>>
-  resources?: Readonly<Record<string, "category">>
+  resources?: Readonly<Record<string, "category" | "item">>
+}>
+
+export type MarketChoice = Readonly<{
+  id: string
+  name: string
+  country: string
+  currency: string
+  displayCurrencies: readonly string[]
+  taxPolicy: "inclusive" | "exclusive"
+}>
+
+export type CartMutation =
+  | Readonly<{
+      kind: "add"
+      offerId: string
+      marketId: string
+      currency: string
+      quantity: number
+      operationId: string
+    }>
+  | Readonly<{
+      kind: "quantity"
+      offerId: string
+      revision: number
+      quantity: number
+    }>
+  | Readonly<{ kind: "remove"; offerId: string; revision: number }>
+  | Readonly<{
+      kind: "market"
+      marketId: string
+      currency: string
+      revision: number
+    }>
+export type CartResult = Readonly<{
+  status:
+    | "saved"
+    | "unauthenticated"
+    | "invalid"
+    | "conflict"
+    | "unavailable"
+    | "marketConflict"
+    | "notInitialized"
+    | "failed"
+}>
+export type CartPresentation =
+  | Readonly<{ status: "guest" }>
+  | Readonly<{
+      status: "authenticated"
+      revision: number
+      market: MarketChoice | null
+      currency: string | null
+      lines: readonly Readonly<{
+        offerId: string
+        quantity: number
+        name: string | null
+        productName: string | null
+        choices: readonly Readonly<{
+          groupId: string
+          valueId: string
+          group: string
+          value: string
+        }>[]
+        unit: string | null
+        line: string | null
+        available: boolean
+      }>[]
+      next: string | null
+      markets: Readonly<{ items: readonly MarketChoice[]; next: string | null }>
+      review: Readonly<{
+        subtotal: string | null
+        lineCount: number
+        unavailableCount: number
+        purchaseAvailable: false
+      }>
+    }>
+export type CartActions = Readonly<{
+  mutate: (input: CartMutation) => Promise<CartResult>
+  read: (
+    after: string | null,
+    marketsAfter: string | null
+  ) => Promise<CartPresentation>
 }>

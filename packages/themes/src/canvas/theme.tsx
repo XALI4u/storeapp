@@ -1,3 +1,4 @@
+import { Product, Products } from "./products"
 import {
   defineImplementation,
   type LayoutProps,
@@ -16,6 +17,7 @@ function Editorial({
   store,
   locale,
   slots,
+  messages,
 }: LayoutProps<Canvas, "editorial">) {
   return (
     <div className="min-h-svh bg-background text-foreground">
@@ -25,6 +27,10 @@ function Editorial({
             {store.name}
           </PageLink>
           <div className="flex items-center gap-4">
+            <PageLink pageId="cart" locale={locale}>
+              {messages.cart}
+            </PageLink>
+            {slots.market}
             <PageLocaleSwitcher />
             {slots.menu}
           </div>
@@ -151,11 +157,18 @@ function Home({
           </PageLink>
         )}
       </section>
+      <Products
+        list={data.products}
+        pageId="home"
+        locale={locale}
+        params={{}}
+        messages={messages}
+      />
     </>
   )
 }
 
-type IdentityPage = "login" | "register" | "account"
+type IdentityPage = "login" | "register" | "account" | "cart" | "checkout"
 function Category({
   data,
   locale,
@@ -228,6 +241,13 @@ function Category({
           {messages.next}
         </PageLink>
       )}
+      <Products
+        list={data.products}
+        pageId="category"
+        locale={locale}
+        params={params}
+        messages={messages}
+      />
     </section>
   )
 }
@@ -250,9 +270,12 @@ export const theme = defineImplementation({
   pages: {
     home: Home,
     category: Category,
+    product: Product,
     login: identityPage("login"),
     register: identityPage("register"),
     account: identityPage("account"),
+    cart: identityPage("cart"),
+    checkout: identityPage("checkout"),
   },
   layouts: { editorial: Editorial, identity: Identity },
   fragments: {},

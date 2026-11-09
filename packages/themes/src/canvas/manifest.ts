@@ -42,6 +42,8 @@ export const definition = defineTheme({
         login: "تسجيل الدخول",
         register: "إنشاء حساب",
         account: "حسابي",
+        cart: "السلة",
+        checkout: "مراجعة الشراء",
         home: "العودة إلى المتجر",
         accent: "اللون البارز",
         typography: "خط الواجهة",
@@ -51,6 +53,30 @@ export const definition = defineTheme({
         "artwork-description": "اختر رسماً مضمناً أو صورة من مكتبة الوسائط.",
         menu: "قائمة الحساب في الترويسة",
         children: "التصنيفات الفرعية",
+        "choose-market": "اختر السوق لعرض الأسعار",
+        "more-markets": "أسواق أخرى",
+        "display-currency": "عملة العرض",
+        "price-unavailable": "هذا العرض غير متاح في السوق أو العملة المختارين.",
+        "market-unavailable": "السوق أو عملة العرض غير متاحين.",
+        inclusive: "شامل الضريبة",
+        exclusive: "غير شامل الضريبة",
+        configurations: "الخيارات وعروض البيع",
+        "select-variant": "اختر الخيار المناسب",
+        "clear-variant": "إلغاء اختيار الخيار",
+        "variant-first":
+          "اختر أحد الخيارات أعلاه لعرض سعره وإمكانية إضافته للسلة.",
+        "price-needs-market": "اختر سوقاً لعرض السعر وإضافة هذا العرض للسلة.",
+        "no-markets": "لا توجد أسواق متاحة حالياً.",
+        "empty-configurations": "لا توجد خيارات منشورة هنا بعد.",
+        "simple-product": "المنتج الأساسي",
+        "empty-offers": "هذا الاختيار غير متاح للإضافة إلى السلة حالياً.",
+        ready: "جاهز",
+        "made-to-order": "حسب الطلب",
+        "next-configurations": "خيارات أخرى",
+        "next-offers": "عروض أخرى",
+        products: "المنتجات",
+        "empty-products": "لا توجد منتجات منشورة هنا حتى الآن.",
+        "next-products": "المزيد من المنتجات",
         categories: "تصفح التصنيفات",
         "empty-categories": "لا توجد تصنيفات فرعية منشورة.",
         next: "المزيد من التصنيفات",
@@ -67,6 +93,8 @@ export const definition = defineTheme({
         login: "Sign in",
         register: "Create an account",
         account: "My account",
+        cart: "Cart",
+        checkout: "Review purchase",
         home: "Back to the store",
         accent: "Accent color",
         typography: "Store typography",
@@ -77,6 +105,32 @@ export const definition = defineTheme({
           "Choose bundled artwork or an image from the media library.",
         menu: "Account menu in the header",
         children: "Subcategories",
+        "choose-market": "Choose a market to view prices",
+        "more-markets": "More markets",
+        "display-currency": "Display currency",
+        "price-unavailable":
+          "This offer is unavailable in the selected market or currency.",
+        "market-unavailable": "The market or display currency is unavailable.",
+        inclusive: "Includes tax",
+        exclusive: "Excludes tax",
+        configurations: "Options and sales offers",
+        "select-variant": "Choose an option",
+        "clear-variant": "Clear option selection",
+        "variant-first":
+          "Choose an option above to see its price and whether it can be added to your cart.",
+        "price-needs-market":
+          "Choose a market to see the price and add this offer to your cart.",
+        "no-markets": "No markets are available right now.",
+        "empty-configurations": "No published options yet.",
+        "simple-product": "Base product",
+        "empty-offers": "This selection cannot be added to the cart right now.",
+        ready: "Ready",
+        "made-to-order": "Made to order",
+        "next-configurations": "More options",
+        "next-offers": "More offers",
+        products: "Products",
+        "empty-products": "No published products here yet.",
+        "next-products": "More products",
         categories: "Browse categories",
         "empty-categories": "No published subcategories.",
         next: "More categories",
@@ -114,6 +168,14 @@ export const definition = defineTheme({
       layoutId: "editorial",
       bindings: {
         profile,
+        products: {
+          source: "item-list",
+          params: {
+            category: "all",
+            pageId: "product",
+            cursorQuery: "products-after",
+          },
+        },
         categories: {
           source: "category-list",
           params: { parent: "root", pageId: "category", cursorQuery: "after" },
@@ -125,10 +187,40 @@ export const definition = defineTheme({
         description,
       },
     },
+    product: {
+      layoutId: "editorial",
+      bindings: {
+        product: { source: "item", params: {} },
+        commerce: {
+          source: "item-commerce",
+          params: {
+            marketQuery: "market",
+            currencyQuery: "currency",
+            marketsCursorQuery: "markets-after",
+            variantQuery: "variant",
+            variantsCursorQuery: "variants-after",
+            offersCursorQuery: "offers-after",
+          },
+        },
+      },
+      slots: {},
+      metadata: {
+        title: { kind: "data", binding: "product", field: "name" },
+        description,
+      },
+    },
     category: {
       layoutId: "editorial",
       bindings: {
         category: { source: "category", params: {} },
+        products: {
+          source: "item-list",
+          params: {
+            category: "current",
+            pageId: "product",
+            cursorQuery: "products-after",
+          },
+        },
         children: {
           source: "category-list",
           params: {
@@ -146,6 +238,16 @@ export const definition = defineTheme({
     },
     login,
     register,
+    cart: {
+      ...login,
+      slots: { form: { source: "customer-cart", params: {} } },
+      metadata: { title: { kind: "message", key: "cart" }, description },
+    },
+    checkout: {
+      ...login,
+      slots: { form: { source: "customer-checkout", params: {} } },
+      metadata: { title: { kind: "message", key: "checkout" }, description },
+    },
     account,
   },
   layouts: {
@@ -153,6 +255,7 @@ export const definition = defineTheme({
       ...layout,
       slots: {
         menu: { source: "customer-menu", params: {}, visibility: "show-menu" },
+        market: { source: "market-selector", params: {} },
       },
     },
     identity: {

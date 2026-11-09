@@ -1,3 +1,4 @@
+import { Product } from "./products"
 import {
   defineImplementation,
   type LayoutProps,
@@ -36,6 +37,9 @@ function Layout({
               {messages.categories}
             </PageLink>
             <PageLocaleSwitcher />
+            <PageLink pageId="cart" locale={locale}>
+              {messages.cart}
+            </PageLink>
             {slots.menu}
           </div>
         </div>
@@ -46,21 +50,40 @@ function Layout({
 }
 function Identity({
   slots,
-}: PageProps<typeof definition, "login" | "register" | "account">) {
+}: PageProps<
+  typeof definition,
+  "login" | "register" | "account" | "cart" | "checkout"
+>) {
   return (
     <section className="mx-auto grid max-w-xl gap-6 py-12">
       {slots.form}
     </section>
   )
 }
+function purchasePage(id: "cart" | "checkout") {
+  return function Purchase({
+    messages,
+    slots,
+  }: PageProps<typeof definition, "cart" | "checkout">) {
+    return (
+      <section className="mx-auto grid max-w-3xl gap-6 py-12">
+        <h1 className="text-3xl font-semibold">{messages[id]}</h1>
+        {slots.form}
+      </section>
+    )
+  }
+}
 export const theme = defineImplementation({
   definition,
   pages: {
     home: Home,
     category: Category,
+    product: Product,
     login: Identity,
     register: Identity,
     account: Identity,
+    cart: purchasePage("cart"),
+    checkout: purchasePage("checkout"),
   },
   layouts: { default: Layout },
   fragments: {},

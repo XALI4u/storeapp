@@ -58,7 +58,7 @@ function validatePatternObject(
     const resource = record(pattern.resource, `${path}.resource`)
     keys(resource, ["source", "param"], [], `${path}.resource`)
     if (
-      resource.source !== "category" ||
+      (resource.source !== "category" && resource.source !== "item") ||
       names.length !== 1 ||
       resource.param !== names[0]
     )

@@ -106,6 +106,7 @@ if (process.argv.includes("--prepare")) {
           ].includes(name) &&
           !name.startsWith(".theme-") &&
           !name.endsWith(".tsbuildinfo") &&
+          !name.endsWith(".env") &&
           !(name.startsWith(".env") && !name.endsWith(".example"))
         )
       },

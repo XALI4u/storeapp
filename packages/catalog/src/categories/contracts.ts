@@ -1,13 +1,6 @@
 // Content limits are shared by the category editor and its server validation.
-export const CATEGORY_LIMITS = {
-  name: 200,
-  slug: 200,
-  description: 10000,
-  seoTitle: 200,
-  seoDescription: 500,
-  imageAlt: 500,
-  pageSize: 20,
-} as const
+import { CONTENT_LIMITS } from "../content.ts"
+export const CATEGORY_LIMITS = { ...CONTENT_LIMITS, pageSize: 20 } as const
 export const CATEGORY_STATUSES = ["draft", "published", "archived"] as const
 export const CATEGORY_CACHE_TAG = "store:categories"
 export const CATEGORY_REVALIDATION_PATH = "/api/categories/revalidate"

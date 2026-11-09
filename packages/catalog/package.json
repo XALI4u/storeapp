@@ -7,7 +7,16 @@
     "./categories": "./src/categories/contracts.ts",
     "./categories/server": "./src/categories/server.ts",
     "./categories/public": "./src/categories/public.ts",
-    "./categories/initialize": "./src/categories/initialize.ts"
+    "./categories/initialize": "./src/categories/initialize.ts",
+    "./items/public": "./src/items/public.ts",
+    "./items": "./src/items/contracts.ts",
+    "./items/server": "./src/items/server.ts",
+    "./items/initialize": "./src/items/initialize.ts",
+    "./variants": "./src/variants/contracts.ts",
+    "./variants/server": "./src/variants/server.ts",
+    "./variants/initialize": "./src/variants/initialize.ts",
+    "./variants/public": "./src/variants/public.ts",
+    "./offers/references": "./src/variants/offer-references.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

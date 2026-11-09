@@ -1,3 +1,7 @@
+import { initializeCarts } from "../packages/carts/src/initialize.ts"
+import { initializeMarkets } from "../packages/markets/src/initialize.ts"
+import { initializePricing } from "../packages/pricing/src/initialize.ts"
+import { initializeCommerce } from "../packages/catalog/src/variants/initialize.ts"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { readAuthConfig } from "../packages/auth/src/config.ts"
@@ -11,6 +15,7 @@ import {
   initializeDatabase,
   readInitializationPolicy,
 } from "../packages/database/src/initialization.ts"
+import { initializeItems } from "../packages/catalog/src/items/initialize.ts"
 import { initializeCategories } from "../packages/catalog/src/categories/initialize.ts"
 import {
   initializePresentation,
@@ -47,6 +52,26 @@ export async function initializeDeployment(env) {
           id: "identity-indexes",
           run: () =>
             initializeAuthDatabase(config, { preserveExistingIndexes: true }),
+        },
+        {
+          id: "item-indexes",
+          run: () => initializeItems(db, storefrontLocales),
+        },
+        {
+          id: "commerce-indexes",
+          run: () => initializeCommerce(db),
+        },
+        {
+          id: "market-indexes",
+          run: () => initializeMarkets(db),
+        },
+        {
+          id: "pricing-indexes",
+          run: () => initializePricing(db),
+        },
+        {
+          id: "cart-indexes",
+          run: () => initializeCarts(db),
         },
         {
           id: "category-indexes",

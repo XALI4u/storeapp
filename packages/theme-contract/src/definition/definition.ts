@@ -16,6 +16,9 @@ export const REQUEST_SOURCES = [
   "customer-account",
   "customer-login",
   "customer-register",
+  "customer-cart",
+  "customer-checkout",
+  "market-selector",
 ] as const
 
 export function validateThemeDefinition(value: unknown): ThemeDefinition {
@@ -168,6 +171,46 @@ export function validateThemeDefinition(value: unknown): ThemeDefinition {
       const entryPath = `${path}.${key}`
       const binding = record(raw, entryPath)
       keys(binding, ["source", "params"], [], entryPath)
+      if (binding.source === "item-commerce") {
+        const params = record(binding.params, `${entryPath}.params`)
+        keys(
+          params,
+          ["variantQuery", "variantsCursorQuery", "offersCursorQuery"],
+          ["marketQuery", "currencyQuery", "marketsCursorQuery"],
+          `${entryPath}.params`
+        )
+        for (const name of Object.keys(params))
+          id(params[name], `${entryPath}.params.${name}`)
+        const marketKeys = [
+          "marketQuery",
+          "currencyQuery",
+          "marketsCursorQuery",
+        ]
+        if (
+          marketKeys.some((key) => Object.hasOwn(params, key)) &&
+          !marketKeys.every((key) => Object.hasOwn(params, key))
+        )
+          fail("INCOMPLETE_MARKET_QUERIES", entryPath)
+        if (new Set(Object.values(params)).size !== Object.keys(params).length)
+          fail("DUPLICATE_COMMERCE_QUERY", entryPath)
+        continue
+      }
+      if (binding.source === "item-list") {
+        const params = record(binding.params, `${entryPath}.params`)
+        keys(
+          params,
+          ["category", "pageId"],
+          ["cursorQuery"],
+          `${entryPath}.params`
+        )
+        if (params.category !== "all" && params.category !== "current")
+          fail("INVALID_ITEM_CATEGORY", entryPath)
+        if (params.pageId !== null)
+          id(params.pageId, `${entryPath}.params.pageId`)
+        if (params.cursorQuery !== undefined)
+          id(params.cursorQuery, `${entryPath}.params.cursorQuery`)
+        continue
+      }
       if (binding.source === "category-list") {
         const params = record(binding.params, `${entryPath}.params`)
         keys(
@@ -184,7 +227,11 @@ export function validateThemeDefinition(value: unknown): ThemeDefinition {
           id(params.cursorQuery, `${entryPath}.params.cursorQuery`)
         continue
       }
-      if (binding.source !== "store-profile" && binding.source !== "category")
+      if (
+        binding.source !== "store-profile" &&
+        binding.source !== "category" &&
+        binding.source !== "item"
+      )
         fail("UNKNOWN_PUBLIC_SOURCE", entryPath)
       keys(
         record(binding.params, `${entryPath}.params`),
@@ -269,6 +316,10 @@ export function validateThemeDefinition(value: unknown): ThemeDefinition {
         if (
           !Object.hasOwn(sources, source.binding) ||
           source.field !== "name" ||
+          record(sources[source.binding as string], sourcePath).source ===
+            "item-commerce" ||
+          record(sources[source.binding as string], sourcePath).source ===
+            "item-list" ||
           record(sources[source.binding as string], sourcePath).source ===
             "category-list"
         )

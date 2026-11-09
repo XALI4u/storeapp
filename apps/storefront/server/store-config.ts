@@ -23,3 +23,11 @@ export function getMediaOrigin() {
     throw new Error("INVALID_MEDIA_ADMIN_URL")
   return origin.origin
 }
+
+export function usesVercelMarketGeolocation() {
+  return process.env.VERCEL === "1"
+}
+
+export function secureStorefrontCookies() {
+  return process.env.NODE_ENV === "production"
+}

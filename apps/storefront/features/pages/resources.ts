@@ -4,6 +4,7 @@ import { pageHref, type PageTarget } from "@workspace/theme-contract/routing"
 import { ThemeValidationError } from "@workspace/theme-contract/definition"
 import { site } from "@/config/site"
 import type { Locale } from "@/i18n/config"
+import { getItemResource } from "@/server/items"
 import { getCategoryResource } from "@/server/categories"
 
 /** A path's resource identity is site-owned, independently of the selected theme. */
@@ -14,7 +15,9 @@ export async function pageResource(
 ) {
   const resource = site.definition.routes[pageId]?.resource
   if (!resource) return null
-  const category = await getCategoryResource(locale, params[resource.param]!)
+  const category = await (
+    resource.source === "item" ? getItemResource : getCategoryResource
+  )(locale, params[resource.param]!)
   if (!category) notFound()
   return category
 }

@@ -43,6 +43,23 @@ export function validateThemeForSite(
         if (!site.availableSources.includes(binding.source))
           add("UNAVAILABLE_SOURCE", `${path}.bindings.${key}`)
         if (
+          (binding.source === "item" || binding.source === "item-commerce") &&
+          site.resources?.[pageId] !== "item"
+        )
+          add("ITEM_RESOURCE_REQUIRED", `${path}.bindings.${key}`)
+        if (binding.source === "item-list") {
+          if (
+            binding.params.category === "current" &&
+            site.resources?.[pageId] !== "category"
+          )
+            add("CATEGORY_RESOURCE_REQUIRED", `${path}.bindings.${key}`)
+          if (
+            binding.params.pageId !== null &&
+            site.resources?.[binding.params.pageId] !== "item"
+          )
+            add("ITEM_ROUTE_REQUIRED", `${path}.bindings.${key}`)
+        }
+        if (
           (binding.source === "category" ||
             (binding.source === "category-list" &&
               binding.params.parent === "current")) &&

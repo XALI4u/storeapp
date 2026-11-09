@@ -1,9 +1,8 @@
+import { validateTranslations } from "../content.ts"
 import {
-  CATEGORY_LIMITS,
   CATEGORY_STATUSES,
   CategoryError,
   type CategoryInput,
-  type CategoryTranslation,
 } from "./contracts.ts"
 
 export const isCategoryId = (value: unknown): value is string =>
@@ -45,39 +44,17 @@ export function validateCategory(
   )
     throw new CategoryError("invalid")
   const raw = record(data.translations, locales)
-  const translations: Record<string, CategoryTranslation> = {}
-  const fields = [
-    "name",
-    "slug",
-    "description",
-    "seoTitle",
-    "seoDescription",
-    "imageAlt",
-  ] as const
-  for (const [locale, value] of Object.entries(raw)) {
-    const entry = record(value, fields)
-    const text = Object.fromEntries(
-      fields.map((field) => {
-        if (
-          typeof entry[field] !== "string" ||
-          entry[field].length > CATEGORY_LIMITS[field] ||
-          /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(entry[field])
-        )
-          throw new CategoryError("invalid")
-        return [field, entry[field].trim().normalize("NFC")]
-      })
-    ) as CategoryTranslation
-    if (
-      !text.name ||
-      !text.slug ||
-      !/^[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*$/u.test(text.slug)
-    )
+  const translations = validateTranslations(
+    raw,
+    data.imageId,
+    defaultLocale,
+    () => {
       throw new CategoryError("invalid")
-    if (data.imageId && !text.imageAlt) throw new CategoryError("invalidImage")
-    translations[locale] = text
-  }
-  if (!Object.hasOwn(translations, defaultLocale))
-    throw new CategoryError("invalid")
+    },
+    () => {
+      throw new CategoryError("invalidImage")
+    }
+  )
   return {
     parentId: data.parentId as string | null,
     position: data.position as number,

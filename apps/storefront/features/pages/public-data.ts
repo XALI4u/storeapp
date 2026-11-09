@@ -1,4 +1,10 @@
+import { currencyScale, MoneyError } from "@workspace/money"
+import { getPublicCommerce } from "@/server/commerce"
+import { VariantError } from "@workspace/catalog/variants"
 import "server-only"
+import { parseItemCursor } from "@workspace/catalog/items/public"
+import { ItemError } from "@workspace/catalog/items"
+import { getItemList } from "@/server/items"
 import { notFound } from "next/navigation"
 import { parseCategoryCursor } from "@workspace/catalog/categories/public"
 import { CategoryError } from "@workspace/catalog/categories"
@@ -23,9 +29,15 @@ export async function publicQueries(
     ...new Set(
       groups.flatMap((group) =>
         Object.values(group).flatMap((binding) =>
-          binding.source === "category-list" && binding.params.cursorQuery
-            ? [binding.params.cursorQuery]
-            : []
+          binding.source === "item-commerce"
+            ? Object.values(binding.params).filter(
+                (value): value is string => typeof value === "string"
+              )
+            : (binding.source === "category-list" ||
+                  binding.source === "item-list") &&
+                binding.params.cursorQuery
+              ? [binding.params.cursorQuery]
+              : []
         )
       )
     ),
@@ -37,10 +49,42 @@ export async function publicQueries(
       const value = query[name]
       if (Array.isArray(value)) notFound()
       try {
+        const isItem = groups.some((group) =>
+          Object.values(group).some(
+            (binding) =>
+              binding.source === "item-list" &&
+              binding.params.cursorQuery === name
+          )
+        )
+        const isCommerce = groups.some((group) =>
+          Object.values(group).some(
+            (binding) =>
+              binding.source === "item-commerce" &&
+              Object.values(binding.params).includes(name)
+          )
+        )
+        const isCurrency = groups.some((group) =>
+          Object.values(group).some(
+            (binding) =>
+              binding.source === "item-commerce" &&
+              binding.params.currencyQuery === name
+          )
+        )
+        if (isCurrency) {
+          if (value === undefined || value === "") return [name, null]
+          currencyScale(value)
+          return [name, value as string]
+        }
+        if (isItem || isCommerce) return [name, parseItemCursor(value)]
         const cursor = parseCategoryCursor(value)
         return [name, cursor ? `${cursor.position}:${cursor.id}` : null]
       } catch (error) {
-        if (error instanceof CategoryError) notFound()
+        if (
+          error instanceof CategoryError ||
+          error instanceof ItemError ||
+          error instanceof MoneyError
+        )
+          notFound()
         throw error
       }
     })
@@ -61,7 +105,7 @@ export async function resolvePublicBindings(
       result[key] = { name: store.name }
       continue
     }
-    if (binding.source === "category") {
+    if (binding.source === "category" || binding.source === "item") {
       if (!resource) throw new Error("CATEGORY_RESOURCE_REQUIRED")
       result[key] = {
         id: resource.id,
@@ -70,6 +114,59 @@ export async function resolvePublicBindings(
         description: resource.description,
         image: resource.image,
         target: categoryTarget(pageId, locale, resource.slug),
+      }
+      continue
+    }
+    if (binding.source === "item-commerce") {
+      if (!resource) throw new Error("ITEM_RESOURCE_REQUIRED")
+      try {
+        const commerce = await getPublicCommerce(
+          locale,
+          resource.id,
+          queries[binding.params.variantQuery] ?? null,
+          queries[binding.params.variantsCursorQuery] ?? null,
+          queries[binding.params.offersCursorQuery] ?? null,
+          binding.params.marketQuery
+            ? (queries[binding.params.marketQuery] ?? null)
+            : null,
+          binding.params.currencyQuery
+            ? (queries[binding.params.currencyQuery] ?? null)
+            : null,
+          binding.params.marketsCursorQuery
+            ? (queries[binding.params.marketsCursorQuery] ?? null)
+            : null,
+          Boolean(binding.params.marketQuery)
+        )
+        if (!commerce) notFound()
+        result[key] = { ...commerce, queries: binding.params }
+      } catch (error) {
+        if (error instanceof VariantError) notFound()
+        throw error
+      }
+      continue
+    }
+    if (binding.source === "item-list") {
+      if (binding.params.category === "current" && !resource)
+        throw new Error("CATEGORY_RESOURCE_REQUIRED")
+      const list = await getItemList(
+        locale,
+        binding.params.category === "current" ? resource!.id : null,
+        binding.params.cursorQuery
+          ? (queries[binding.params.cursorQuery] ?? null)
+          : null
+      )
+      result[key] = {
+        items: list.items.map((item) => ({
+          id: item.id,
+          name: item.name,
+          slug: item.slug,
+          image: item.image,
+          target:
+            binding.params.pageId === null
+              ? null
+              : categoryTarget(binding.params.pageId, locale, item.slug),
+        })),
+        next: list.next,
       }
       continue
     }

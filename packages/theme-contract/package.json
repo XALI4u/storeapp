@@ -8,7 +8,8 @@
     "./compatibility": "./src/compatibility.mjs",
     "./definition": "./src/definition/index.ts",
     "./routing": "./src/routing/index.ts",
-    "./navigation": "./src/navigation.tsx"
+    "./navigation": "./src/navigation.tsx",
+    "./cart": "./src/cart.tsx"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"

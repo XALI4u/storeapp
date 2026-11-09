@@ -196,3 +196,9 @@ pnpm test:themes:isolated
 في Next.js 16.4.3 يرمّز `get-dynamic-param.js` قيم معاملات صفحة العرض، بينما تستقبل metadata القيم الأصلية. يفك محول storefront ترميز معاملات العرض مرة واحدة قبل عقد التوجيه؛ لا تفك ترميز `params` داخل الثيم. المرجع المفحوص: `next/dist/shared/lib/router/utils/get-dynamic-param.js`.
 
 عولج فشل المسار الديناميكي ذي معامل percent بإيقاف إعادة كتابة الرابط إلى نفسه في Proxy، مع إبقاء كوكيز وترويسات next-intl. يغطي اختبار التأليف المعاملات العادية وpercent وUnicode تلقائياً. [مصفوفة القبول والمعاينة](theme-system-acceptance.md) توثق بقية الفحوص وحدودها.
+
+## سلة الحساب
+
+تدعم مناطق الطلب customer-cart وcustomer-checkout بلا معاملات؛ يجهز الكور بيانات الحساب والأسعار في الطلب الخاص. يمكن استخدام المنطقة الافتراضية أو renderer من fragments يستقبل CartPresentation وCartActions المعلنين في theme-contract/definition. لا يقرأ الثيم الجلسة أو قاعدة البيانات ولا ينفذ قواعد التسعير.
+
+لعرض الإضافة بجوار عرض ذي سعر متاح، استورد CartButton من @workspace/theme-contract/cart ومرر offerId وmarketId وcurrency. يحقن المضيف الفعل الخادمي والتحقق والرسائل؛ إعادة الطلب تحتفظ بهوية العملية حتى تأكيد النجاح. URL السلة والمراجعة يعرّفهما مؤلف الموقع في site.ts مع noindex. المثال الحالي Canvas وTweeq؛ لا يضاف مسار تلقائياً إلى مواقع المؤلف القديمة.

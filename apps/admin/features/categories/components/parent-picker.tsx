@@ -19,7 +19,9 @@ export function ParentPicker({
   value,
   disabled,
   onChange,
+  labels,
 }: {
+  labels?: { title: string; description: string; choose: string }
   value: string | null
   disabled: boolean
   onChange: (id: string | null) => void
@@ -45,7 +47,7 @@ export function ParentPicker({
   const data = result?.ok ? result.data : null
   return (
     <div className="grid gap-2">
-      <p className="text-sm font-medium">{t("parent")}</p>
+      <p className="text-sm font-medium">{labels?.title ?? t("parent")}</p>
       <Sheet
         open={open}
         onOpenChange={(next) => {
@@ -66,8 +68,10 @@ export function ParentPicker({
           showCloseButton={false}
         >
           <SheetHeader>
-            <SheetTitle>{t("parent")}</SheetTitle>
-            <SheetDescription>{t("parentDescription")}</SheetDescription>
+            <SheetTitle>{labels?.title ?? t("parent")}</SheetTitle>
+            <SheetDescription>
+              {labels?.description ?? t("parentDescription")}
+            </SheetDescription>
             <SheetClose render={<Button type="button" variant="outline" />}>
               {t("close")}
             </SheetClose>
@@ -110,7 +114,7 @@ export function ParentPicker({
                     )
                   }
                 >
-                  {t("chooseParent")}
+                  {labels?.choose ?? t("chooseParent")}
                 </Button>
                 {data.items.map((item) => (
                   <Button

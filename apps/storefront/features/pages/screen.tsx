@@ -1,3 +1,4 @@
+import { marketContext } from "@/features/markets/server"
 import { HomeScreen } from "./legacy/home"
 import { IdentityPage } from "./legacy/identity"
 import { isIdentityPage } from "@/config/routes"
@@ -6,6 +7,9 @@ import { cacheLife, cacheTag } from "next/cache"
 import { THEME_CACHE_TAG } from "@workspace/theme-contract"
 import { CATEGORY_CACHE_TAG } from "@workspace/catalog/categories"
 import { PageTranslationsProvider } from "@workspace/theme-contract/navigation"
+import { CartActionsProvider } from "@workspace/theme-contract/cart"
+import { getTranslations } from "@workspace/i18n/server"
+import { mutateCart } from "@/features/cart/actions"
 import type {
   RequestSlot,
   PublicBinding,
@@ -61,10 +65,26 @@ export async function SiteScreen({
     page.bindings,
     entry.definition.layouts[page.layoutId]!.bindings,
   ]
+  const marketKeys = groups.flatMap((bindings) =>
+    Object.values(bindings).flatMap((binding) =>
+      binding.source === "item-commerce" && binding.params.marketQuery
+        ? [
+            {
+              market: binding.params.marketQuery,
+              currency: binding.params.currencyQuery,
+              cursor: binding.params.marketsCursorQuery,
+            },
+          ]
+        : []
+    )
+  )
   const needsQuery = groups.some((bindings) =>
     Object.values(bindings).some(
       (binding) =>
-        binding.source === "category-list" && binding.params.cursorQuery
+        binding.source === "item-commerce" ||
+        ((binding.source === "category-list" ||
+          binding.source === "item-list") &&
+          binding.params.cursorQuery)
     )
   )
   const context = {
@@ -79,11 +99,16 @@ export async function SiteScreen({
         key,
         descriptor.visibility &&
         snapshot.settings[descriptor.visibility] === false ? null : (
-          <Suspense key={key} fallback={<SlotPending />}>
+          <Suspense
+            key={key}
+            fallback={<SlotPending source={descriptor.source} />}
+          >
             <ThemeRequestSlot
               descriptor={descriptor}
               themeId={snapshot.themeId}
               context={context}
+              marketKeys={marketKeys}
+              searchParams={searchParams}
             />
           </Suspense>
         ),
@@ -98,43 +123,81 @@ export async function SiteScreen({
     pageSlots: slots(page.slots),
     layoutSlots: slots(entry.definition.layouts[page.layoutId]!.slots),
   }
+  const t = await getTranslations({ locale, namespace: "Cart" })
+  const cartMessages = Object.fromEntries(
+    (
+      [
+        "pending",
+        "add",
+        "saved",
+        "unauthenticated",
+        "invalid",
+        "conflict",
+        "unavailable",
+        "marketConflict",
+        "notInitialized",
+        "failed",
+        "signIn",
+        "cart",
+      ] as const
+    ).map((key) => [key, t(key)])
+  )
   return (
-    <PageTranslationsProvider
-      value={
-        resource
-          ? { pageId, params: resourceLanguageParams(pageId, resource) }
-          : null
-      }
+    <CartActionsProvider
+      mutate={mutateCart.bind(null, locale)}
+      locale={locale}
+      messages={cartMessages}
     >
-      {needsQuery ? (
-        <Suspense
-          fallback={<CachedThemePage {...renderProps} queries={{}} pending />}
-        >
-          <QueryThemePage
-            {...renderProps}
-            groups={groups}
-            searchParams={searchParams}
-          />
+      <PageTranslationsProvider
+        value={
+          resource
+            ? { pageId, params: resourceLanguageParams(pageId, resource) }
+            : null
+        }
+      >
+        {needsQuery ? (
+          <Suspense
+            fallback={<CachedThemePage {...renderProps} queries={{}} pending />}
+          >
+            <QueryThemePage
+              {...renderProps}
+              groups={groups}
+              marketKeys={marketKeys}
+              searchParams={searchParams}
+            />
+          </Suspense>
+        ) : (
+          <CachedThemePage {...renderProps} queries={{}} />
+        )}
+        <Suspense fallback={null}>
+          <SessionMaintenance />
         </Suspense>
-      ) : (
-        <CachedThemePage {...renderProps} queries={{}} />
-      )}
-      <Suspense fallback={null}>
-        <SessionMaintenance />
-      </Suspense>
-    </PageTranslationsProvider>
+      </PageTranslationsProvider>
+    </CartActionsProvider>
   )
 }
 
 async function QueryThemePage({
   groups,
+  marketKeys,
   searchParams,
   ...props
 }: Omit<Parameters<typeof CachedThemePage>[0], "queries" | "pending"> & {
   groups: readonly Readonly<Record<string, PublicBinding>>[]
+  marketKeys: readonly { market: string; currency?: string }[]
   searchParams?: PageSearchParams
 }) {
-  const queries = await publicQueries(groups, searchParams)
+  const queries = { ...(await publicQueries(groups, searchParams)) }
+  const missingMarkets = marketKeys.filter(({ market }) => !queries[market])
+  if (missingMarkets.length) {
+    const { market, currency } = await marketContext(props.locale)
+    if (market)
+      for (const keys of missingMarkets) {
+        queries[keys.market] = market.id
+        if (keys.currency && !queries[keys.currency])
+          queries[keys.currency] = currency
+      }
+  }
   return <CachedThemePage {...props} queries={queries} />
 }
 

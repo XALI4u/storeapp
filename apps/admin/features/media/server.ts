@@ -1,8 +1,7 @@
+import { beginMediaDeletion } from "./deletion"
+import { publicItemUsesMedia } from "@workspace/catalog/items/server"
 import "server-only"
-import {
-  categoryUsesMedia,
-  publicCategoryUsesMedia,
-} from "@workspace/catalog/categories/server"
+import { publicCategoryUsesMedia } from "@workspace/catalog/categories/server"
 import { storefrontLocales } from "@workspace/themes/site"
 import { createHash, randomUUID } from "node:crypto"
 import { connectDatabase } from "@workspace/database/server"
@@ -117,41 +116,7 @@ export async function uploadMedia(
 export async function removeMedia(id: string) {
   const db = await mediaDb()
   const records = mediaRecords(db)
-  const result = await db.client.withSession((session) =>
-    session.withTransaction(
-      async () => {
-        const record = await records.findOne({ _id: id }, { session })
-        if (!record || record.state === "deleted")
-          return { status: "deleted" } as const
-        if (record.state === "pending") return { status: "conflict" } as const
-        if (record.state === "deleting")
-          return { status: "deleting", record } as const
-        const presentation = await readPresentation(db, session).catch(
-          (error: unknown) => {
-            if (error instanceof StoreNotReadyError && error.reason === "theme")
-              return null
-            throw error
-          }
-        )
-        if (
-          (await categoryUsesMedia(db, id, session)) ||
-          (presentation &&
-            Object.values(presentation.settings).some((settings) =>
-              mediaIds(settings).includes(id)
-            ))
-        )
-          return { status: "inUse" } as const
-        // Theme and category writes lock this same record before referencing it.
-        await records.updateOne(
-          { _id: id, state: "ready" },
-          { $set: { state: "deleting" } },
-          { session }
-        )
-        return { status: "deleting", record } as const
-      },
-      { readPreference: "primary" }
-    )
-  )
+  const result = await beginMediaDeletion(db, id)
   if (result.status !== "deleting") return result.status
   const storage = getMediaStorage()
   for (const key of [result.record.key, ...(result.record.pendingKeys ?? [])]) {
@@ -194,7 +159,8 @@ export async function mediaResponse(
     }
     if (
       !themeUsesImage &&
-      !(await publicCategoryUsesMedia(db, id, storefrontLocales))
+      !(await publicCategoryUsesMedia(db, id, storefrontLocales)) &&
+      !(await publicItemUsesMedia(db, id, storefrontLocales))
     )
       return missing()
   }

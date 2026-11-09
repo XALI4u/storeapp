@@ -4,6 +4,7 @@ import type { CategoryInput } from "./contracts.ts"
 
 export type CategoryRecord = CategoryInput & {
   _id: string
+  referenceRevision?: number
   revision: number
   publishedSlugs: Record<string, string>
   createdAt: Date

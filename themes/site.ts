@@ -2,6 +2,13 @@ import { defineSite } from "@workspace/theme-contract/routing"
 
 export const site = defineSite({
   routes: {
+    cart: { path: "/cart", indexing: "noindex" },
+    checkout: { path: "/checkout", indexing: "noindex" },
+    product: {
+      path: "/p/:handle",
+      indexing: "index",
+      resource: { source: "item", param: "handle" },
+    },
     category: {
       path: "/c/:handle",
       indexing: "index",

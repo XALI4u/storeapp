@@ -30,7 +30,11 @@
     "@workspace/theme-contract": "workspace:*",
     "@workspace/themes": "workspace:*",
     "server-only": "0.0.1",
-    "@workspace/seo": "workspace:*"
+    "@workspace/seo": "workspace:*",
+    "@workspace/money": "workspace:*",
+    "@workspace/markets": "workspace:*",
+    "@workspace/pricing": "workspace:*",
+    "@workspace/carts": "workspace:*"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",

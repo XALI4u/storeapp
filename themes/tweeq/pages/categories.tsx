@@ -1,3 +1,4 @@
+import { Products } from "../products"
 import type {
   PageProps,
   PublicData,
@@ -113,6 +114,13 @@ export function Category({
         pageId="category"
         locale={locale}
         params={params}
+      />
+      <Products
+        list={data.products}
+        pageId="category"
+        locale={locale}
+        params={params}
+        messages={messages}
       />
     </article>
   )
