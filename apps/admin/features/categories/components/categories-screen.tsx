@@ -1,3 +1,5 @@
+import { PencilEdit01Icon } from "@hugeicons/core-free-icons"
+import { IconLink } from "@/components/icon-action"
 import { headers } from "next/headers"
 import { getLocale, getTranslations } from "@workspace/i18n/server"
 import { CAPABILITIES as C } from "@workspace/auth/access"
@@ -96,44 +98,42 @@ export async function CategoriesScreen({
           </CardContent>
         </Card>
       ) : (
-        <div className="grid gap-3">
+        <ul className="divide-y rounded-xl border bg-card">
           {result.items.map((category) => (
-            <Card key={category.id}>
-              <CardContent>
-                <div className="flex flex-wrap items-center justify-between gap-4 py-2">
-                  <div className="grid gap-2">
-                    <div className="flex items-center gap-3">
-                      <h2 className="font-semibold">
-                        {category.translations[locale]?.name ??
-                          t("untranslated")}
-                      </h2>
-                      <Badge variant="secondary">{t(category.status)}</Badge>
-                    </div>
-                    <p className="text-sm text-muted-foreground">
-                      {t("translationCount", {
-                        count: Object.keys(category.translations).length,
-                      })}
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    <Link
-                      className={buttonVariants({ variant: "outline" })}
-                      href={href(category.id)}
-                    >
-                      {t("children")}
-                    </Link>
-                    <Link
-                      className={buttonVariants({ variant: "outline" })}
-                      href={`${routes.categories}/${category.id}`}
-                    >
-                      {t("edit")}
-                    </Link>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+            <li
+              key={category.id}
+              className="flex flex-wrap items-center justify-between gap-3 px-4 py-2"
+            >
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
+                <Link
+                  href={`${routes.categories}/${category.id}`}
+                  className="font-medium break-words hover:underline"
+                >
+                  {category.translations[locale]?.name ?? t("untranslated")}
+                </Link>
+                <Badge variant="secondary">{t(category.status)}</Badge>
+                <span className="text-xs text-muted-foreground">
+                  {t("translationCount", {
+                    count: Object.keys(category.translations).length,
+                  })}
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Link
+                  className={buttonVariants({ size: "sm", variant: "ghost" })}
+                  href={href(category.id)}
+                >
+                  {t("children")}
+                </Link>
+                <IconLink
+                  icon={PencilEdit01Icon}
+                  label={t("edit")}
+                  href={`${routes.categories}/${category.id}`}
+                />
+              </div>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
       {result.next && (
         <Link

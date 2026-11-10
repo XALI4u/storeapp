@@ -1,18 +1,12 @@
 import { writeFile } from "node:fs/promises"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
-import {
-  legacySite,
-  validateSiteDefinition,
-} from "../packages/theme-contract/src/routing/index.ts"
-import {
-  storefrontPaths as routes,
-  privatePages,
-} from "../packages/themes/src/storefront-policy.ts"
+import { validateSiteDefinition } from "../packages/theme-contract/src/routing/index.ts"
+import { defaultStorefrontSite } from "../packages/themes/src/storefront-policy.ts"
 
 export async function initializeSite(
   workspace,
-  definition = legacySite(routes, privatePages)
+  definition = defaultStorefrontSite
 ) {
   const site = validateSiteDefinition(definition)
   const destination = path.join(workspace, "themes/site.ts")

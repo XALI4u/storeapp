@@ -1,0 +1,23 @@
+{
+  "name": "@workspace/shipping",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/contracts.ts",
+    "./oto": "./src/oto.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --conditions=react-server --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "@workspace/money": "workspace:*",
+    "server-only": "0.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20",
+    "@workspace/typescript-config": "workspace:*",
+    "typescript": "^5"
+  }
+}

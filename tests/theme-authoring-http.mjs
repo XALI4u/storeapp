@@ -25,6 +25,7 @@ import { setTimeout } from "node:timers/promises"
 import { pathToFileURL } from "node:url"
 import { promisify } from "node:util"
 import { createTheme, syncThemes } from "../scripts/themes.mjs"
+import { defaultSettings } from "../packages/theme-contract/src/definition/index.ts"
 import { initializeSite } from "../scripts/initialize-site.mjs"
 import { verifyStorefrontPrerender } from "../scripts/check-storefront-prerender.mjs"
 
@@ -310,19 +311,15 @@ try {
   await client.connect()
   const info = await db.admin().command({ hello: 1 })
   assert.ok(info.setName, "Authoring acceptance uses a local replica set")
-  for (const [id, starter] of [
-    ["author-one", "classic"],
-    ["author-two", "studio"],
-  ]) {
-    await createTheme(id, root, {
-      starter,
-      categories: ["digital", "services"],
-    })
+  const initialSettings = {}
+  for (const id of ["author-one", "author-two"]) {
+    await createTheme(id, root, { categories: ["digital", "services"] })
     const folder = path.join(root, "themes", id)
     const { definition: original } = await import(
       pathToFileURL(path.join(folder, "manifest.ts")).href
     )
     const definition = structuredClone(original)
+    initialSettings[id] = defaultSettings(definition)
     // Exercise a real query-dependent home, as used by published category lists.
     definition.pages.home.bindings.categories = {
       source: "category-list",
@@ -331,7 +328,7 @@ try {
     definition.messages.en.strings.story = "Our story"
     definition.messages.ar.strings.story = "قصتنا"
     definition.layouts.story = {
-      ...definition.layouts.default,
+      ...definition.layouts.editorial,
       slots: {},
       mainClassName: "mx-auto w-full max-w-3xl p-8",
     }
@@ -387,6 +384,7 @@ export function Story({ messages, data, locale, params }: PageProps<typeof defin
   </article>
 }\n`
     )
+    await mkdir(path.join(folder, "layouts"), { recursive: true })
     await writeFile(
       path.join(folder, "layouts/story.tsx"),
       `import type { LayoutProps } from "@workspace/theme-contract/definition"
@@ -425,8 +423,8 @@ export function Category({ data }: PageProps<typeof definition, "category-view">
             '"category-view": Category, detail: Story, story: Story, home: Home,'
           )
           .replace(
-            "default: DefaultLayout",
-            "story: StoryLayout, default: DefaultLayout"
+            "editorial: Editorial",
+            "story: StoryLayout, editorial: Editorial"
           )
     )
   }
@@ -435,10 +433,11 @@ export function Category({ data }: PageProps<typeof definition, "category-view">
   await rm(path.join(root, "themes/site.ts"), { force: true })
   const sitePath = await initializeSite(root)
   const { site } = await import(pathToFileURL(sitePath).href)
+  const { category: _category, ...baseRoutes } = site.routes
   const authored = {
     ...site,
     routes: {
-      ...site.routes,
+      ...baseRoutes,
       "category-view": {
         path: "/discover/:handle",
         localizedPaths: { ar: "/اكتشف/:handle" },
@@ -493,8 +492,16 @@ export function Category({ data }: PageProps<typeof definition, "category-view">
     revision: 0,
     revalidationPending: false,
     settings: {
-      "author-one": { accent: "#123abc", "show-menu": true },
-      "author-two": { accent: "#654321", "show-menu": false },
+      "author-one": {
+        ...initialSettings["author-one"],
+        accent: "#123abc",
+        "show-menu": true,
+      },
+      "author-two": {
+        ...initialSettings["author-two"],
+        accent: "#654321",
+        "show-menu": false,
+      },
     },
   })
   const storefront = path.join(root, "apps/storefront"),

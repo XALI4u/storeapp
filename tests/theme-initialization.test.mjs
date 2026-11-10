@@ -25,9 +25,7 @@ test("completed installations can initialize missing presentation and safely ret
   const { INSTALLATION_COLLECTION, INSTALLATION_KEY } = await load(
     "@workspace/database/store-contract"
   )
-  const { getInitialPresentation, registeredThemes, themeId } = await load(
-    "@workspace/themes/catalog"
-  )
+  const { getInitialPresentation } = await load("@workspace/themes/catalog")
   const id = randomUUID().replaceAll("-", "")
   const name = `storeapp_theme_test_${id}`
   const { client, db } = getDatabase({
@@ -75,17 +73,12 @@ test("completed installations can initialize missing presentation and safely ret
     assert.equal(state.activeTheme, getInitialPresentation().activeTheme)
     assert.equal(state.revalidationPending, true)
     assert.equal(await db.collection("user").countDocuments(), 0)
-    const alternative = registeredThemes.find(
-      (entry) => themeId(entry) !== state.activeTheme
-    )
-    await activatePresentation(db, themeId(alternative), {
-      ...alternative.defaultSettings,
-      accent: "#123456",
-    })
+    const alternative = "merchant-fixture"
+    await activatePresentation(db, alternative, { accent: "#123456" })
     await initialize()
     state = await readPresentation(db)
-    assert.equal(state.activeTheme, themeId(alternative))
-    assert.equal(state.settings[themeId(alternative)].accent, "#123456")
+    assert.equal(state.activeTheme, alternative)
+    assert.equal(state.settings[alternative].accent, "#123456")
     assert.equal(state.revalidationPending, true)
   } finally {
     await db.dropDatabase()

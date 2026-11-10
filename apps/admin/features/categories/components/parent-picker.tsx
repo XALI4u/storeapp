@@ -2,16 +2,8 @@
 import { useState, useTransition } from "react"
 import { useLocale, useTranslations } from "@workspace/i18n"
 import { Button } from "@workspace/ui/components/button"
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetDescription,
-  SheetTrigger,
-  SheetClose,
-} from "@workspace/ui/components/sheet"
-import { localeInfo } from "@/i18n/config"
+import { DrawerTrigger } from "@workspace/ui/components/drawer"
+import { AdminDrawer } from "@/components/admin-drawer"
 import { browseCategoryParents } from "../actions"
 
 type Result = Awaited<ReturnType<typeof browseCategoryParents>>
@@ -48,106 +40,90 @@ export function ParentPicker({
   return (
     <div className="grid gap-2">
       <p className="text-sm font-medium">{labels?.title ?? t("parent")}</p>
-      <Sheet
+      <AdminDrawer
         open={open}
         onOpenChange={(next) => {
           setOpen(next)
           if (next) load(value)
         }}
-      >
-        <SheetTrigger
-          render={
-            <Button type="button" variant="outline" disabled={disabled} />
-          }
-        >
-          {selected ?? t(value ? "changeParent" : "root")}
-        </SheetTrigger>
-        <SheetContent
-          side={localeInfo[locale].direction === "rtl" ? "left" : "right"}
-          dir={localeInfo[locale].direction}
-          showCloseButton={false}
-        >
-          <SheetHeader>
-            <SheetTitle>{labels?.title ?? t("parent")}</SheetTitle>
-            <SheetDescription>
-              {labels?.description ?? t("parentDescription")}
-            </SheetDescription>
-            <SheetClose render={<Button type="button" variant="outline" />}>
-              {t("close")}
-            </SheetClose>
-          </SheetHeader>
-          <div
-            className="grid gap-4 overflow-y-auto px-6 pb-6"
-            aria-busy={pending}
+        title={labels?.title ?? t("parent")}
+        description={labels?.description ?? t("parentDescription")}
+        closeLabel={t("close")}
+        trigger={
+          <DrawerTrigger
+            render={
+              <Button type="button" variant="outline" disabled={disabled} />
+            }
           >
-            <Button
-              type="button"
-              variant="outline"
-              disabled={pending}
-              onClick={() => load(null)}
-            >
-              {t("root")}
-            </Button>
-            {data && (
-              <>
-                <div className="flex flex-wrap gap-2">
-                  {data.parents.map((parent) => (
-                    <Button
-                      key={parent.id}
-                      type="button"
-                      variant="ghost"
-                      disabled={pending}
-                      onClick={() => load(parent.id)}
-                    >
-                      {parent.translations[locale]?.name ?? t("untranslated")}
-                    </Button>
-                  ))}
-                </div>
-                <Button
-                  type="button"
-                  disabled={pending}
-                  onClick={() =>
-                    choose(
-                      data.parents.at(-1)?.id ?? null,
-                      data.parents.at(-1)?.translations[locale]?.name ??
-                        t("root")
-                    )
-                  }
-                >
-                  {labels?.choose ?? t("chooseParent")}
-                </Button>
-                {data.items.map((item) => (
+            {selected ?? t(value ? "changeParent" : "root")}
+          </DrawerTrigger>
+        }
+      >
+        <div className="grid gap-4" aria-busy={pending}>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={pending}
+            onClick={() => load(null)}
+          >
+            {t("root")}
+          </Button>
+          {data && (
+            <>
+              <div className="flex flex-wrap gap-2">
+                {data.parents.map((parent) => (
                   <Button
-                    key={item.id}
+                    key={parent.id}
                     type="button"
-                    variant="outline"
+                    variant="ghost"
                     disabled={pending}
-                    onClick={() => load(item.id)}
+                    onClick={() => load(parent.id)}
                   >
-                    {item.translations[locale]?.name ?? t("untranslated")}
+                    {parent.translations[locale]?.name ?? t("untranslated")}
                   </Button>
                 ))}
-                {data.next && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={pending}
-                    onClick={() =>
-                      load(data.parents.at(-1)?.id ?? null, data.next)
-                    }
-                  >
-                    {t("next")}
-                  </Button>
-                )}
-              </>
-            )}
-            {!result?.ok && result !== null && (
-              <p role="alert">{t("failed")}</p>
-            )}
-            {pending && <p role="status">{t("loading")}</p>}
-          </div>
-        </SheetContent>
-      </Sheet>
+              </div>
+              <Button
+                type="button"
+                disabled={pending}
+                onClick={() =>
+                  choose(
+                    data.parents.at(-1)?.id ?? null,
+                    data.parents.at(-1)?.translations[locale]?.name ?? t("root")
+                  )
+                }
+              >
+                {labels?.choose ?? t("chooseParent")}
+              </Button>
+              {data.items.map((item) => (
+                <Button
+                  key={item.id}
+                  type="button"
+                  variant="outline"
+                  disabled={pending}
+                  onClick={() => load(item.id)}
+                >
+                  {item.translations[locale]?.name ?? t("untranslated")}
+                </Button>
+              ))}
+              {data.next && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={pending}
+                  onClick={() =>
+                    load(data.parents.at(-1)?.id ?? null, data.next)
+                  }
+                >
+                  {t("next")}
+                </Button>
+              )}
+            </>
+          )}
+          {!result?.ok && result !== null && <p role="alert">{t("failed")}</p>}
+          {pending && <p role="status">{t("loading")}</p>}
+        </div>
+      </AdminDrawer>
     </div>
   )
 }

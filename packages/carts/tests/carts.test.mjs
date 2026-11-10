@@ -1,3 +1,8 @@
+import {
+  readPricingSettings,
+  writePricingSettings,
+} from "@workspace/pricing/settings"
+import { DEFAULT_PRICE_MARKET } from "@workspace/pricing"
 import test from "node:test"
 import assert from "node:assert/strict"
 import { randomUUID } from "node:crypto"
@@ -322,5 +327,116 @@ test(
       assert.equal(review.lineCount, 22)
       assert.equal(review.subtotal.minor, "2222")
       assert.equal(review.unavailableCount, 0)
+    })
+)
+
+test(
+  "store currency is fixed across cart and checkout, and a country override takes precedence",
+  live,
+  () =>
+    fixture(
+      async ({
+        db,
+        pricing,
+        service,
+        market,
+        otherMarket,
+        offer,
+        price,
+        input,
+      }) => {
+        const record = await readPricingSettings(db)
+        await assert.rejects(
+          writePricingSettings(db, record.revision, {
+            country: market.country,
+            currency: "CAD",
+          }),
+          { code: "conflict" }
+        )
+        await writePricingSettings(db, record.revision, {
+          country: market.country,
+          currency: "USD",
+        })
+        const unified = await pricing.save(null, null, {
+          offerId: offer.id,
+          marketId: DEFAULT_PRICE_MARKET,
+          currency: "USD",
+          decimal: "10",
+          enabled: true,
+        })
+        await service.add("en", { ...input, currency: "CAD", quantity: 2 })
+        let cart = await service.get("en")
+        assert.equal(cart.lines[0].unit.minor, "9995")
+        assert.equal(cart.currency, "USD")
+        assert.equal((await reviewCart(service, "en")).subtotal.minor, "19990")
+
+        await service.changeMarket("en", cart.revision, otherMarket.id, "CAD")
+        cart = await service.get("en")
+        assert.equal(cart.lines[0].quantity, 2)
+        assert.equal(cart.lines[0].unit.minor, "1000")
+        assert.equal((await reviewCart(service, "en")).subtotal.minor, "2000")
+        await assert.rejects(
+          pricing.save(null, null, {
+            offerId: offer.id,
+            marketId: otherMarket.id,
+            currency: "CAD",
+            decimal: "20",
+            enabled: true,
+          }),
+          { code: "invalid" }
+        )
+        const override = await pricing.save(null, null, {
+          offerId: offer.id,
+          marketId: otherMarket.id,
+          currency: "USD",
+          decimal: "20",
+          enabled: true,
+        })
+        assert.equal((await reviewCart(service, "en")).subtotal.minor, "4000")
+        await pricing.save(override.id, override.revision, {
+          offerId: offer.id,
+          marketId: otherMarket.id,
+          currency: "USD",
+          decimal: "20",
+          enabled: false,
+        })
+        const review = await reviewCart(service, "en")
+        assert.equal(review.subtotal.minor, "2000")
+        assert.equal(review.subtotal.currency, "USD")
+        assert.equal(review.purchaseAvailable, false)
+        assert.equal(unified.money.currency, price.money.currency)
+      }
+    )
+)
+
+test(
+  "simulation checks ownership, saves once and clears the cart without creating a live order",
+  live,
+  () =>
+    fixture(async ({ db, service, input, user }) => {
+      await service.add("en", { ...input, quantity: 2 })
+      const revision = (await service.get("en")).revision
+      user("other")
+      await assert.rejects(service.simulateCheckout("en", revision, "test"), {
+        code: "unavailable",
+      })
+      user("account-a")
+      const [first, second] = await Promise.all([
+        service.simulateCheckout("en", revision, "test"),
+        service.simulateCheckout("en", revision, "test"),
+      ])
+      assert.equal(first.id, second.id)
+      await assert.rejects(
+        service.simulateCheckout("en", revision, "another address"),
+        { code: "conflict" }
+      )
+      assert.equal((await service.get("en")).lines.length, 0)
+      const record = await db
+        .collection("simulatedOrders")
+        .findOne({ reference: first.id })
+      assert.equal(record.subtotal.minor, "19990")
+      assert.equal(record.payment, "simulated")
+      assert.equal(record.shipping, "simulated")
+      assert.equal(await db.collection("orders").countDocuments(), 0)
     })
 )

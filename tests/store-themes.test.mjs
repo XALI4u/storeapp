@@ -62,6 +62,8 @@ test("theme page boundaries reject request access and keep client interaction in
     await mkdir(path.join(workspace, "themes"))
     await createTheme("boundary-test", workspace)
     const folder = path.join(workspace, "themes/boundary-test")
+    await mkdir(path.join(folder, "components"))
+    await mkdir(path.join(folder, "pages"))
     const bad = path.join(folder, "components/bad.tsx")
     for (const source of [
       'import { cookies as read } from "next/headers"; export async function User(){ return (await read()).get("session") }',
@@ -110,7 +112,7 @@ test("generator creates a complete registered theme without overwriting custom w
       "../bad",
       "C:/bad",
       "con",
-      "studio",
+      "canvas",
       "constructor",
       "a.b",
       "a b",
@@ -119,8 +121,8 @@ test("generator creates a complete registered theme without overwriting custom w
     await createTheme("my-theme", workspace)
     const folder = path.join(workspace, "themes/my-theme")
     assert.match(
-      await readFile(path.join(folder, "pages/home.tsx"), "utf8"),
-      /StoreHeading/
+      await readFile(path.join(folder, "theme.tsx"), "utf8"),
+      /function Home/
     )
     assert.match(
       await readFile(
@@ -145,12 +147,10 @@ test("generator creates a complete registered theme without overwriting custom w
       pathToFileURL(path.join(folder, "manifest.ts")).href
     )
     assert.equal(Object.hasOwn(definition, "contractVersion"), false)
-    assert.deepEqual(Object.keys(definition.pages), [
-      "home",
-      "login",
-      "register",
-      "account",
-    ])
+    assert.deepEqual(
+      Object.keys(definition.pages).sort(),
+      [...themeSiteRequirements.pageIds].sort()
+    )
     assert.equal(
       validateThemeForSite(
         definition,
@@ -195,6 +195,7 @@ test("generator creates a complete registered theme without overwriting custom w
     const pluginPath = uiRequire.resolve("@tailwindcss/postcss")
     const postcss = createRequire(pluginPath)("postcss")
     const tailwind = uiRequire("@tailwindcss/postcss")
+    await mkdir(path.join(folder, "components"))
     const probe = path.join(folder, "components/css-probe.tsx")
     await writeFile(
       probe,
@@ -306,7 +307,7 @@ test("MongoDB: selection, retained settings, concurrent updates and revision ack
         error instanceof StoreNotReadyError && error.reason === "installation"
     )
     await assert.rejects(
-      initializePresentation(db, { activeTheme: "classic", settings: {} }),
+      initializePresentation(db, { activeTheme: "fixture-one", settings: {} }),
       /STORE_NOT_CONFIGURED/
     )
     await db.collection(INSTALLATION_COLLECTION).insertOne({
@@ -331,23 +332,26 @@ test("MongoDB: selection, retained settings, concurrent updates and revision ack
       .collection(INSTALLATION_COLLECTION)
       .updateOne({ key: INSTALLATION_KEY }, { $set: { storeName: "Fixture" } })
     await initializePresentation(db, {
-      activeTheme: "classic",
-      settings: { classic: { accent: "#123456" } },
+      activeTheme: "fixture-one",
+      settings: { "fixture-one": { accent: "#123456" } },
     })
-    const first = await activatePresentation(db, "studio", {
+    const first = await activatePresentation(db, "fixture-two", {
       accent: "#abcdef",
     })
-    await initializePresentation(db, { activeTheme: "classic", settings: {} })
-    assert.equal((await readPresentation(db)).activeTheme, "studio")
+    await initializePresentation(db, {
+      activeTheme: "fixture-one",
+      settings: {},
+    })
+    assert.equal((await readPresentation(db)).activeTheme, "fixture-two")
     await Promise.all([
-      activatePresentation(db, "classic", { accent: "#111111" }),
-      activatePresentation(db, "studio", { accent: "#222222" }),
+      activatePresentation(db, "fixture-one", { accent: "#111111" }),
+      activatePresentation(db, "fixture-two", { accent: "#222222" }),
     ])
     await acknowledgePresentation(db, first)
     let state = await readPresentation(db)
     assert.equal(state.revalidationPending, true)
-    assert.equal(state.settings.classic.accent, "#111111")
-    assert.equal(state.settings.studio.accent, "#222222")
+    assert.equal(state.settings["fixture-one"].accent, "#111111")
+    assert.equal(state.settings["fixture-two"].accent, "#222222")
     assert.equal(state.revision, 3)
     await acknowledgePresentation(db, state.revision)
     state = await readPresentation(db)

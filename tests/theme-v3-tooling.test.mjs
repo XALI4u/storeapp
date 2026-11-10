@@ -99,6 +99,7 @@ test("manifest dependency graphs cannot execute code or import React, fonts, CSS
   await withWorkspace(async (workspace) => {
     await createTheme("boundary", workspace)
     const folder = path.join(workspace, "themes/boundary")
+    await mkdir(path.join(folder, "components"), { recursive: true })
     const manifest = path.join(folder, "manifest.ts")
     const original = await readFile(manifest, "utf8")
     for (const content of [
@@ -149,6 +150,7 @@ test("v3 layout and fragment entries remain server components while interactive 
   await withWorkspace(async (workspace) => {
     await createTheme("boundary", workspace)
     const folder = path.join(workspace, "themes/boundary")
+    await mkdir(path.join(folder, "components"), { recursive: true })
     for (const directory of ["layouts", "fragments"]) {
       await mkdir(path.join(folder, directory), { recursive: true })
       const file = path.join(folder, directory, "entry.tsx")

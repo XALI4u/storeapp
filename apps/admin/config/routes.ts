@@ -6,6 +6,8 @@ export const routes = {
   themes: "/themes",
   media: "/media",
   markets: "/markets",
+  orders: "/orders",
+  settings: "/settings",
   pricing: "/pricing",
   products: "/products",
   categories: "/categories",

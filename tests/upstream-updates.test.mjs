@@ -18,6 +18,7 @@ import { fileURLToPath, pathToFileURL } from "node:url"
 import { createTheme, syncThemes } from "../scripts/themes.mjs"
 import { auditUpstream } from "../scripts/upstream-check.mjs"
 import { themeRuntime } from "./helpers/theme-runtime.mjs"
+import { themeSiteRequirements } from "../packages/themes/src/site.ts"
 import { createThemeLoader } from "../packages/themes/src/loader.ts"
 import { checkRegisteredThemeForSite } from "../packages/themes/src/registration.ts"
 import {
@@ -169,14 +170,14 @@ test("a real upstream merge preserves fork code and regenerates ignored registri
     )
     await writeFile(path.join(legacyFolder, "styles.css"), "")
     const legacyBefore = await snapshot(legacyFolder)
-    const authored = path.join(
-      fork,
-      "themes/merchant/components/store-heading.tsx"
+    const authored = path.join(fork, "themes/merchant/theme.tsx")
+    const starter = await readFile(authored, "utf8")
+    const customized = starter.replace(
+      /<h1 className="[^"]+">(\s*\{data\.profile\.name\}\s*)<\/h1>/,
+      '<h1 className="text-6xl">$1</h1>'
     )
-    await writeFile(
-      authored,
-      'export function StoreHeading({name}:{name:string}){return <h1 className="text-6xl">{name}</h1>}\n'
-    )
+    assert.notEqual(customized, starter)
+    await writeFile(authored, customized)
     const before = await readFile(authored)
     const themeBefore = await snapshot(path.join(fork, "themes/merchant"))
     commit(fork, "Merchant customization")
@@ -250,7 +251,11 @@ test("a real upstream merge preserves fork code and regenerates ignored registri
         images: {},
         params: {},
         messages: modern.theme.definition.messages.en.strings,
-        data: { profile: { name: "Preserved merchant" } },
+        data: {
+          profile: { name: "Preserved merchant" },
+          categories: { items: [], next: null },
+          products: { items: [], next: null },
+        },
         slots: {},
       })
     )
@@ -264,7 +269,7 @@ test("a real upstream merge preserves fork code and regenerates ignored registri
       ),
       /<h1>Preserved legacy<\/h1>Core content/
     )
-    const requirements = {
+    const legacyRequirements = {
       pageIds: ["home", "login", "register", "account"],
       locales: ["en"],
       availableSources: [
@@ -281,6 +286,8 @@ test("a real upstream merge preserves fork code and regenerates ignored registri
       },
     }
     for (const entry of customCatalog) {
+      const requirements =
+        entry.kind === "defined" ? themeSiteRequirements : legacyRequirements
       assert.deepEqual(
         checkRegisteredThemeForSite(entry, requirements, entry.defaultSettings),
         []

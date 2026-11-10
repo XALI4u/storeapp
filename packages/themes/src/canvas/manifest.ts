@@ -58,6 +58,7 @@ export const definition = defineTheme({
         "display-currency": "عملة العرض",
         "price-unavailable": "هذا العرض غير متاح في السوق أو العملة المختارين.",
         "market-unavailable": "السوق أو عملة العرض غير متاحين.",
+        "approximate-price": "تقريباً",
         inclusive: "شامل الضريبة",
         exclusive: "غير شامل الضريبة",
         configurations: "الخيارات وعروض البيع",
@@ -111,6 +112,7 @@ export const definition = defineTheme({
         "price-unavailable":
           "This offer is unavailable in the selected market or currency.",
         "market-unavailable": "The market or display currency is unavailable.",
+        "approximate-price": "Approx.",
         inclusive: "Includes tax",
         exclusive: "Excludes tax",
         configurations: "Options and sales offers",

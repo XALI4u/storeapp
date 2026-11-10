@@ -1,10 +1,10 @@
 import { readFile, readdir } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
 import path from "node:path"
-import { definition as classic } from "../packages/themes/src/classic/manifest.ts"
-import { definition as studio } from "../packages/themes/src/studio/manifest.ts"
+import { definition as canvas } from "../packages/themes/src/canvas/manifest.ts"
 
-export const themeStarters = { classic, studio }
+export const themeStarters = { [canvas.id]: canvas }
+export const defaultThemeStarter = canvas.id
 // Suggested discovery labels only; definitions may declare their own categories.
 export const themeCategories = {
   multipurpose: { ar: "متعدد الاستخدامات", en: "Multipurpose" },
@@ -17,7 +17,7 @@ const root = fileURLToPath(new URL("../", import.meta.url))
 
 export async function themeStarter(
   name,
-  { starter = "classic", categories } = {}
+  { starter = defaultThemeStarter, categories } = {}
 ) {
   if (!Object.hasOwn(themeStarters, starter))
     throw new Error(`Unknown starter: ${starter}`)
@@ -43,15 +43,6 @@ export async function themeStarter(
     for (const id of selected)
       messages.strings[`category-${id}`] = themeCategories[id][locale]
   }
-  definition.settings.fields["show-menu"] = {
-    kind: "visibility",
-    default: true,
-    component: "customer-menu",
-    labelKey: "menu",
-  }
-  definition.messages.ar.strings.menu = "إظهار قائمة الحساب"
-  definition.messages.en.strings.menu = "Show account menu"
-  definition.layouts.default.slots.menu.visibility = "show-menu"
   const files = {}
   const sourceRoot = path.join(root, "packages/themes/src", starter)
   async function copy(folder, prefix = "") {
@@ -71,6 +62,8 @@ export async function themeStarter(
     }
   }
   await copy(sourceRoot)
+  files["styles.css"] ??=
+    `/* Add styles scoped to [data-store-theme="${name}"]. */\n`
   files["manifest.ts"] =
     `import { defineTheme } from "@workspace/theme-contract/definition"\nexport const definition = defineTheme(${JSON.stringify(definition, null, 2)} as const)\n`
   files["README.md"] = (

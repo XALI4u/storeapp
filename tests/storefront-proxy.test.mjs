@@ -5,6 +5,10 @@ import { createRequire, registerHooks } from "node:module"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { pathToFileURL } from "node:url"
+import {
+  marketProxyHeaders,
+  marketCountryHeader,
+} from "../apps/storefront/features/markets/protocol.ts"
 import { compileSite } from "../packages/theme-contract/src/routing/index.ts"
 
 const require = createRequire(
@@ -29,6 +33,35 @@ const {
   unstable_doesMiddlewareMatch,
 } = require("next/experimental/testing/server")
 const createMiddleware = require("next-intl/middleware").default
+
+test("market country flows through locale middleware only from the configured platform", () => {
+  const middleware = createMiddleware({
+    locales: ["ar", "en"],
+    defaultLocale: "ar",
+    localePrefix: "always",
+  })
+  for (const [onVercel, supplied, expected] of [
+    [false, "US", null],
+    [true, "US", "US"],
+    [true, "US,CA", null],
+    [true, null, null],
+  ]) {
+    const headers = new Headers({ [marketCountryHeader]: "CA" })
+    if (supplied) headers.set("x-vercel-ip-country", supplied)
+    const request = new NextRequest("https://test.example/ar", {
+      headers: marketProxyHeaders(headers, onVercel),
+    })
+    const response = middleware(request)
+    assert.equal(
+      response.headers.get(`x-middleware-request-${marketCountryHeader}`),
+      expected
+    )
+    assert.equal(
+      response.headers.get("x-middleware-request-x-next-intl-locale"),
+      "ar"
+    )
+  }
+})
 
 test("the real next-intl/Next HTTP adapter redirects before streaming and preserves language headers", async () => {
   const temporary = await mkdtemp(path.join(tmpdir(), "storeapp-proxy-test-"))

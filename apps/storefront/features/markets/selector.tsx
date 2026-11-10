@@ -12,6 +12,7 @@ export function MarketSelector({
   labels,
   locale,
   queryKeys,
+  baseCurrency,
 }: {
   data: MarketSelection
   actions: MarketSelectionActions
@@ -28,6 +29,7 @@ export function MarketSelector({
   >
   locale: string
   queryKeys: readonly string[]
+  baseCurrency: string | null
 }) {
   const [choices, setChoices] = useState(() =>
     data.market && !data.choices.some((choice) => choice.id === data.market?.id)
@@ -40,13 +42,21 @@ export function MarketSelector({
   const [pending, start] = useTransition()
   const [failed, setFailed] = useState(false)
   const market = choices.find((choice) => choice.country === country)
+  const currencyChoices = [
+    ...new Set([
+      ...(baseCurrency ? [baseCurrency] : []),
+      ...(market?.displayCurrencies ?? []),
+    ]),
+  ]
   const countries = new Intl.DisplayNames(locale, { type: "region" })
   const currencies = new Intl.DisplayNames(locale, { type: "currency" })
   return (
     <details className="relative text-sm">
       <summary className="cursor-pointer rounded-md border px-3 py-2">
-        {data.market && data.currency
-          ? `${countries.of(data.market.country)} · ${data.currency}`
+        {data.market
+          ? data.currency
+            ? `${countries.of(data.market.country)} · ${data.currency}`
+            : countries.of(data.market.country)
           : labels.choose}
       </summary>
       <form
@@ -81,9 +91,11 @@ export function MarketSelector({
                 onChange={(event) => {
                   setCountry(event.target.value)
                   setCurrency(
-                    choices.find(
-                      (choice) => choice.country === event.target.value
-                    )?.currency ?? ""
+                    baseCurrency ??
+                      choices.find(
+                        (choice) => choice.country === event.target.value
+                      )?.currency ??
+                      ""
                   )
                 }}
               >
@@ -104,7 +116,7 @@ export function MarketSelector({
                   className="w-full rounded border bg-background p-2"
                   onChange={(event) => setCurrency(event.target.value)}
                 >
-                  {market.displayCurrencies.map((code) => (
+                  {currencyChoices.map((code) => (
                     <option key={code} value={code}>
                       {currencies.of(code)} ({code})
                     </option>
@@ -115,7 +127,7 @@ export function MarketSelector({
             <button
               type="submit"
               disabled={
-                pending || !market?.displayCurrencies.includes(currency)
+                pending || !market || !currencyChoices.includes(currency)
               }
               className="rounded bg-primary p-2 text-primary-foreground disabled:opacity-50"
             >

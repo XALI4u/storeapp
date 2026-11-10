@@ -21,7 +21,7 @@ import {
   registerTheme,
   checkRegisteredThemeForSite,
 } from "../packages/themes/src/registration.ts"
-import { siteFixture } from "./fixtures/theme-v3.mjs"
+import { themeSiteRequirements } from "../packages/themes/src/site.ts"
 
 async function fixture(run) {
   const root = await mkdtemp(path.join(tmpdir(), "storeapp-generator-"))
@@ -167,11 +167,11 @@ test("working starter selection and multiple discovery labels expose two themes 
       "junction"
     )
     await createTheme("digital-one", root, {
-      starter: "classic",
+      starter: "canvas",
       categories: ["digital", "services"],
     })
     await createTheme("digital-two", root, {
-      starter: "studio",
+      starter: "canvas",
       categories: ["digital"],
     })
     const entries = []
@@ -181,10 +181,7 @@ test("working starter selection and multiple discovery labels expose two themes 
       )
       const entry = registerTheme(module)
       entries.push(entry)
-      const requirements = {
-        ...siteFixture(),
-        pageIds: ["home", "login", "register", "account"],
-      }
+      const requirements = themeSiteRequirements
       assert.deepEqual(
         checkRegisteredThemeForSite(entry, requirements, entry.defaultSettings),
         []
@@ -216,16 +213,15 @@ test("working starter selection and multiple discovery labels expose two themes 
         locale === "ar" ? "رقمي" : "Digital"
       )
     }
-    assert.notEqual(
-      await readFile(
-        path.join(root, "themes/digital-one/layouts/default.tsx"),
-        "utf8"
-      ),
-      await readFile(
-        path.join(root, "themes/digital-two/layouts/default.tsx"),
-        "utf8"
-      )
+    assert.deepEqual(
+      entries.map((entry) => entry.definition.id),
+      ["digital-one", "digital-two"]
     )
+    for (const name of ["digital-one", "digital-two"])
+      assert.match(
+        await readFile(path.join(root, "themes", name, "styles.css"), "utf8"),
+        new RegExp(name)
+      )
     for (const options of [
       { starter: "../bad" },
       { categories: ["missing"] },
@@ -243,7 +239,7 @@ test("working starter selection and multiple discovery labels expose two themes 
       { encoding: "utf8" }
     )
     assert.match(help, /--starter/)
-    assert.match(help, /classic, studio/)
+    assert.match(help, /Starters: canvas/)
     assert.match(help, /--category/)
     assert.throws(() =>
       execFileSync(

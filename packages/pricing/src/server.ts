@@ -16,6 +16,7 @@ import {
   priceOfferLabels,
 } from "@workspace/catalog/offers/references"
 import {
+  DEFAULT_PRICE_MARKET,
   PRICE_LIMITS,
   PriceError,
   type PriceView,
@@ -70,8 +71,10 @@ export function createPricingService(config: {
           { projection: { _id: 1, labels: 1 } }
         )
         .toArray()
+      const state = await priceState(db).findOne({ _id: "prices" })
       return {
-        initialized: Boolean(await priceState(db).findOne({ _id: "prices" })),
+        initialized: Boolean(state),
+        pricingCurrency: state?.settings?.currency ?? null,
         items: items.map((row) => ({
           ...row,
           offerLabels:
@@ -99,7 +102,8 @@ export function createPricingService(config: {
             )
         ) ||
         !isMarketId(data.offerId) ||
-        !isMarketId(data.marketId) ||
+        (data.marketId !== DEFAULT_PRICE_MARKET &&
+          !isMarketId(data.marketId)) ||
         typeof data.enabled !== "boolean"
       )
         throw new PriceError("invalid")
@@ -144,10 +148,26 @@ export function createPricingService(config: {
                   current.currency !== input.currency)
               )
                 throw new PriceError("invalid")
+              const store = await priceState(db).findOne(
+                { _id: "prices" },
+                { session }
+              )
               if (
+                (store?.settings &&
+                  money.currency !== store.settings.currency) ||
+                (!store?.settings && input.marketId === DEFAULT_PRICE_MARKET)
+              )
+                throw new PriceError("invalid")
+              if (
+                input.marketId !== DEFAULT_PRICE_MARKET &&
                 !(
                   await marketRecords(db).updateOne(
-                    { _id: input.marketId, displayCurrencies: input.currency },
+                    {
+                      _id: input.marketId,
+                      ...(!store?.settings
+                        ? { displayCurrencies: input.currency }
+                        : {}),
+                    },
                     { $inc: { referenceRevision: 1 } },
                     { session }
                   )
@@ -169,11 +189,12 @@ export function createPricingService(config: {
                   updatedAt: new Date(),
                   updatedBy: userId,
                 }
-              await marketPriceReferences(db).updateOne(
-                { _id: priceId },
-                { $setOnInsert: { marketId: input.marketId, priceId } },
-                { upsert: true, session }
-              )
+              if (input.marketId !== DEFAULT_PRICE_MARKET)
+                await marketPriceReferences(db).updateOne(
+                  { _id: priceId },
+                  { $setOnInsert: { marketId: input.marketId, priceId } },
+                  { upsert: true, session }
+                )
               await offerPriceReferences(db).updateOne(
                 { _id: priceId },
                 { $setOnInsert: { offerId: input.offerId, priceId } },

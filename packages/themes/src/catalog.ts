@@ -38,7 +38,7 @@ export function getThemeEntry(id: string) {
 
 /** Explicit first-install defaults, shared by setup and operator tooling. */
 export function getInitialPresentation() {
-  // Start with the first compatible entry in catalog order. Classic comes first.
+  // Start with the first compatible entry in catalog order.
   const initial = registeredThemes.find(
     (entry) =>
       !checkRegisteredThemeForSite(

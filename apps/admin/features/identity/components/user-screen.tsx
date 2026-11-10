@@ -1,10 +1,10 @@
 import { PermissionFields } from "./permission-fields"
-import { getTranslations } from "@workspace/i18n/server"
+import { getLocale, getTranslations } from "@workspace/i18n/server"
 import { CAPABILITIES as C } from "@workspace/auth/access"
 import { ActionForm } from "@workspace/ui/compositions/action-form"
 import { getAdminAuth } from "@/features/auth/server"
 import { AccessDenied } from "@/features/auth/components/access-denied"
-import { Link } from "@/i18n/navigation"
+import { DetailHeading } from "@/components/icon-action"
 import { routes } from "@/config/routes"
 import { identityAccess, actionLabels } from "../server"
 import { updateGrants, changeBan, revokeSession } from "../actions"
@@ -19,6 +19,7 @@ export async function UserScreen({
   const { id } = await params,
     service = getAdminAuth(),
     t = await getTranslations("Identity")
+  const locale = await getLocale()
   const user = await service.getUser(headers, id),
     capabilities = await service.getCapabilities(headers)
   const revokeLabels = await actionLabels("revoke")
@@ -33,9 +34,13 @@ export async function UserScreen({
     : []
   return (
     <div className="grid gap-6">
-      <Link href={routes.users}>{t("back")}</Link>
+      <DetailHeading
+        href={routes.users}
+        label={t("back")}
+        locale={locale}
+        title={user.name}
+      />
       <section className="grid gap-2">
-        <h2 className="text-xl font-semibold">{user.name}</h2>
         <p dir="ltr">{user.email}</p>
         <p>{user.username}</p>
         <p>{t(user.banned ? "banned" : "active")}</p>

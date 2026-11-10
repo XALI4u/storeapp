@@ -1,3 +1,6 @@
+import { connectDatabase } from "@workspace/database/server"
+import { readStorePricing } from "@workspace/pricing/public"
+import { getAuthConfig } from "@/server/auth-config"
 import { headers } from "next/headers"
 import { NextIntlClientProvider } from "@workspace/i18n"
 import { getMessages } from "@workspace/i18n/server"
@@ -20,11 +23,14 @@ export async function MarketsScreen() {
       (await auth.getAccess(requestHeaders, [C.marketsWrite])).status ===
       "authorized",
     messages = await getMessages()
+  const { db } = await connectDatabase(getAuthConfig().database)
+  const pricing = await readStorePricing(db)
   return (
     <NextIntlClientProvider messages={{ Markets: messages.Markets }}>
       <MarketEditor
         initial={await getMarketService().list()}
         canWrite={canWrite}
+        pricingCurrency={pricing?.currency ?? null}
         contentLocales={storefrontLocales.map((value) => ({
           value,
           label: localeInfo[value].label,

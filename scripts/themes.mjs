@@ -18,6 +18,7 @@ import { builtinDefinitions } from "../packages/themes/src/builtins.ts"
 import {
   themeStarter,
   themeStarters,
+  defaultThemeStarter,
   themeCategories,
 } from "./theme-starter.mjs"
 
@@ -161,7 +162,9 @@ async function writeThemeRegistry(workspace) {
     "site.ts": hasSite
       ? 'import { site } from "../../../../themes/site.ts"\nimport { validateSiteDefinition } from "@workspace/theme-contract/routing"\nexport const authoredSite = validateSiteDefinition(site)\n'
       : "export const authoredSite = undefined\n",
-    "catalog.ts": `import { registerTheme, themeId } from "../registration.ts"\n${imports}\n${entries.map((entry, i) => `const e${i} = registerTheme(m${i})\nif (themeId(e${i}) !== ${JSON.stringify(entry.name)}) throw new Error("THEME_DIRECTORY_ID_MISMATCH")`).join("\n")}\nexport const customCatalog = [${entries.map((_, i) => `e${i}`).join(",")} ]\n`,
+    "catalog.ts": entries.length
+      ? `import { registerTheme, themeId } from "../registration.ts"\n${imports}\n${entries.map((entry, i) => `const e${i} = registerTheme(m${i})\nif (themeId(e${i}) !== ${JSON.stringify(entry.name)}) throw new Error("THEME_DIRECTORY_ID_MISMATCH")`).join("\n")}\nexport const customCatalog = [${entries.map((_, i) => `e${i}`).join(",")} ]\n`
+      : "export const customCatalog = [] as const\n",
     "loaders.ts": `export const customLoaders = {${entries.map((entry) => `${JSON.stringify(entry.name)}: () => import("@workspace/custom-themes/${entry.name}/theme")`).join(",\n")}}\n`,
     "styles.css":
       entries
@@ -245,7 +248,7 @@ async function createThemeFiles(name, workspace, options) {
 
 async function main() {
   const [command, name, ...extra] = process.argv.slice(2)
-  const usage = `Usage: pnpm theme:create <name> [--starter <id>] [--category <id> ...] | pnpm themes:sync\nStarters: ${Object.keys(themeStarters).join(", ")} (default: classic)\nCategories: ${Object.keys(themeCategories).join(", ")} (default: starter categories)\nCategories describe presentation; they do not enable commerce services.\nRun pnpm site:init separately to create the site map.`
+  const usage = `Usage: pnpm theme:create <name> [--starter <id>] [--category <id> ...] | pnpm themes:sync\nStarters: ${Object.keys(themeStarters).join(", ")} (default: ${defaultThemeStarter})\nCategories: ${Object.keys(themeCategories).join(", ")} (default: starter categories)\nCategories describe presentation; they do not enable commerce services.\nRun pnpm site:init separately to create the site map.`
   if (
     ["--help", "-h"].includes(command) ||
     (command === "create" && ["--help", "-h"].includes(name))

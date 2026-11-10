@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server"
-import { isCountryCode, marketCountryHeader } from "./features/markets/protocol"
+import { marketProxyHeaders } from "./features/markets/protocol"
 import { usesVercelMarketGeolocation } from "./server/store-config"
 import createMiddleware from "@workspace/i18n/middleware"
 import { reservedPublicPaths } from "@workspace/themes/site"
@@ -14,12 +14,10 @@ export default createSiteProxy(
   site,
   reservedPublicPaths,
   (request) => {
-    const headers = new Headers(request.headers)
-    headers.delete(marketCountryHeader)
-    const country = usesVercelMarketGeolocation()
-      ? headers.get("x-vercel-ip-country")
-      : null
-    if (isCountryCode(country)) headers.set(marketCountryHeader, country)
+    const headers = marketProxyHeaders(
+      request.headers,
+      usesVercelMarketGeolocation()
+    )
     return localize(new NextRequest(request.url, { headers }))
   },
   localeCookieName

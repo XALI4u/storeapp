@@ -1,6 +1,6 @@
 import type { Money } from "@workspace/money"
 import type { PublicMarket } from "@workspace/markets"
-export const CART_LIMITS = { pageSize: 20 } as const
+export const CART_LIMITS = { pageSize: 20, deliveryAddressLength: 512 } as const
 export type CartErrorCode =
   | "unauthenticated"
   | "invalid"

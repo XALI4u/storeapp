@@ -44,9 +44,11 @@ export function IdentitySkeleton({
           </div>
         ) : variant === "user" ? (
           <>
-            <Skeleton className="h-4 w-24" />
-            <div className="grid gap-2">
+            <div className="flex items-center gap-2">
+              <Skeleton className="size-10" />
               <Skeleton className="h-7 w-40" />
+            </div>
+            <div className="grid gap-2">
               <Skeleton className="h-4 w-56" />
               <Skeleton className="h-4 w-24" />
             </div>
@@ -79,14 +81,27 @@ export function IdentitySkeleton({
               </div>
             )}
             <Skeleton className="h-4 w-24" />
-            <div
-              className={
-                variant === "users" ? "grid gap-4 md:grid-cols-2" : "grid gap-6"
-              }
-            >
-              <RecordSkeleton />
-              <RecordSkeleton />
-            </div>
+            {variant === "users" ? (
+              <div className="divide-y rounded-xl border bg-card">
+                {[0, 1].map((row) => (
+                  <div
+                    key={row}
+                    className="flex items-center justify-between gap-3 px-4 py-3"
+                  >
+                    <div className="grid gap-1">
+                      <Skeleton className="h-5 w-24" />
+                      <Skeleton className="h-4 w-32" />
+                    </div>
+                    <Skeleton className="h-5 w-12" />
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="grid gap-6">
+                <RecordSkeleton />
+                <RecordSkeleton />
+              </div>
+            )}
           </>
         )}
       </div>

@@ -7,20 +7,18 @@
 من جذر المشروع:
 
 ```powershell
-pnpm theme:create my-theme --starter classic --category digital --category services
+pnpm theme:create my-theme --starter canvas --category digital --category services
 pnpm theme:create --help
 ```
 
-`classic` يبدأ بغلاف أفقي، و`studio` بعمود جانبي. كلاهما يعمل ببيانات المتجر ومناطق الهوية القائمة. حذف الخيارات يستخدم `classic` وتصنيف البداية. التصنيفات المقترحة: `multipurpose` و`digital` و`physical` و`services` و`subscriptions`، ويمكن تكرار `--category`. يستطيع المطور أيضاً تعريف تصنيف خاص بترجماته في `manifest.ts`. هذه أدوات اكتشاف وليست خدمات بيع أو صلاحيات؛ لا توجد حالياً مصادر منتجات أو دفع أو اشتراكات.
+Canvas هو نقطة البداية الوحيدة. يمكن اختياره صراحةً أو ترك الخيار الافتراضي. التصنيفات المقترحة: `multipurpose` و`digital` و`physical` و`services` و`subscriptions`، ويمكن تكرار `--category`. يستطيع المطور أيضاً تعريف تصنيف خاص بترجماته في `manifest.ts`. هذه أدوات اكتشاف وليست خدمات بيع أو صلاحيات.
 
 ```text
 themes/my-theme/
   manifest.ts                 تعريف الصفحات والخصائص والترجمات والتصنيفات
-  theme.tsx                   ربط التنفيذ بالتعريف
-  layouts/default.tsx         التخطيط الخادمي
-  pages/home.tsx              بيانات store-profile العامة
-  pages/identity.tsx          نماذج login/register/account التي يجهزها الكور
-  components/store-heading.tsx
+  theme.tsx                   التنفيذ الخادمي والتخطيطان وصفحات الهوية
+  products.tsx                صفحة المنتج وقائمته
+  commerce.tsx                خيارات المنتج والسعر والإضافة إلى السلة
   styles.css                 CSS الخاص بالثيم
   README.md                  أوامر الثيم وحدوده
 ```
@@ -160,7 +158,7 @@ bindings: {
 
 - الصفحة تحصل على DTO من `bindings`، و`store` و`locale/direction` و`settings` و`messages` و`params` و`images`. البيانات ليست استعلامات MongoDB أو جلسات خاماً.
 - `slots` عناصر React يجهزها الكور داخل حدود الانتظار والطلب. ضعها كما هي؛ لا تفحص محتواها أو تنسخ خدماتها. مصادر الهوية الحالية: `customer-menu` و`customer-login` و`customer-register` و`customer-account`.
-- `accent` يضبط `--theme-accent` تحت هوية الثيم. `show-menu` يتحكم في القائمة الاختيارية فقط؛ تجديد الجلسة يبقى مسؤولية الكور. قوالب `classic/studio` الأصلية تحتفظ بحقل `accent` وحده لقبول قيمها المحفوظة سابقاً؛ المولّد يضيف خيار القائمة إلى النسخة الجديدة.
+- `accent` يضبط `--theme-accent` تحت هوية الثيم. `show-menu` يتحكم في القائمة الاختيارية فقط؛ تجديد الجلسة يبقى مسؤولية الكور. يرث الثيم المولّد خصائص Canvas المعلنة.
 - الحقول الإضافية تأتي من أنواع العقد المنفذة: لون وخط مجهز وصورة وظهور مكوّن اختياري. عند تغيير مخطط ثيم مستخدم، راجع قيمه المحفوظة صراحةً؛ لا يملأ الكور الحقول الناقصة بصمت. مثال الصور والخطوط الكامل في `packages/themes/src/canvas/`.
 - استخدم `PageLink` ومعرف الصفحة ومعاملاتها؛ الكور يحل URL واللغة. استخدم كلاسات Tailwind كاملة؛ مدخل CSS يكتشف الصفحات والمكونات المتداخلة لجميع الثيمات المضمنة.
 - استورد CSS الموارد المحلي من `styles.css` واحصره تحت `[data-store-theme="my-theme"]`، أو استخدم CSS Modules. لا تضف reset أو قواعد `body/:root` ولا تغيّر مكونات shadcn. موارد `assets.images` المضمنة تستخدم مسارات عامة موجودة في البناء؛ صور المكتبة تُحل عبر الكور، ولا يصل الثيم إلى R2.
@@ -201,4 +199,4 @@ pnpm test:themes:isolated
 
 تدعم مناطق الطلب customer-cart وcustomer-checkout بلا معاملات؛ يجهز الكور بيانات الحساب والأسعار في الطلب الخاص. يمكن استخدام المنطقة الافتراضية أو renderer من fragments يستقبل CartPresentation وCartActions المعلنين في theme-contract/definition. لا يقرأ الثيم الجلسة أو قاعدة البيانات ولا ينفذ قواعد التسعير.
 
-لعرض الإضافة بجوار عرض ذي سعر متاح، استورد CartButton من @workspace/theme-contract/cart ومرر offerId وmarketId وcurrency. يحقن المضيف الفعل الخادمي والتحقق والرسائل؛ إعادة الطلب تحتفظ بهوية العملية حتى تأكيد النجاح. URL السلة والمراجعة يعرّفهما مؤلف الموقع في site.ts مع noindex. المثال الحالي Canvas وTweeq؛ لا يضاف مسار تلقائياً إلى مواقع المؤلف القديمة.
+لعرض الإضافة بجوار عرض ذي سعر متاح، استورد CartButton من @workspace/theme-contract/cart ومرر offerId وmarketId وcurrency. يحقن المضيف الفعل الخادمي والتحقق والرسائل؛ إعادة الطلب تحتفظ بهوية العملية حتى تأكيد النجاح. URL السلة والمراجعة يعرّفهما مؤلف الموقع في site.ts مع noindex. المثال الحالي Canvas؛ لا يضاف مسار تلقائياً إلى مواقع المؤلف القديمة.

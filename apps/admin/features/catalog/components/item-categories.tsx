@@ -2,6 +2,8 @@
 import { useState, useTransition } from "react"
 import { useLocale, useTranslations } from "@workspace/i18n"
 import type { ItemView } from "@workspace/catalog/items"
+import { Cancel01Icon, ReloadIcon } from "@hugeicons/core-free-icons"
+import { IconButton } from "@/components/icon-action"
 import { Button } from "@workspace/ui/components/button"
 import {
   Card,
@@ -11,20 +13,22 @@ import {
 } from "@workspace/ui/components/card"
 import { ParentPicker } from "@/features/categories/components/parent-picker"
 import { linkItemCategory, readItemCategories } from "../actions"
+export type ItemCategoryPage = Awaited<ReturnType<typeof readItemCategories>>
+
 export function ItemCategories({
+  initial,
   item,
   disabled,
   onRevision,
 }: {
+  initial: ItemCategoryPage
   item: ItemView
   disabled: boolean
   onRevision: (revision: number) => void
 }) {
   const t = useTranslations("Products"),
     locale = useLocale()
-  const [page, setPage] = useState<Awaited<
-    ReturnType<typeof readItemCategories>
-  > | null>(null)
+  const [page, setPage] = useState(initial)
   const [selected, setSelected] = useState<string | null>(null)
   const [status, setStatus] = useState<string | null>(null)
   const [pending, start] = useTransition()
@@ -56,15 +60,17 @@ export function ItemCategories({
       </CardHeader>
       <CardContent>
         <div className="grid gap-4" aria-busy={pending}>
-          <p className="text-sm text-muted-foreground">{t("linksHelp")}</p>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={pending}
-            onClick={() => load()}
-          >
-            {t("loadCategories")}
-          </Button>
+          {!page.ok && (
+            <div className="flex items-center justify-between gap-2">
+              <p role="alert">{t("failed")}</p>
+              <IconButton
+                icon={ReloadIcon}
+                label={t("loadCategories")}
+                disabled={pending}
+                onClick={() => load()}
+              />
+            </div>
+          )}
           {page?.ok &&
             page.data.categories.map((category) => (
               <div
@@ -74,20 +80,17 @@ export function ItemCategories({
                 <span>
                   {category.translations[locale]?.name ?? t("untranslated")}
                 </span>
-                <Button
-                  type="button"
-                  variant="outline"
+                <IconButton
+                  icon={Cancel01Icon}
+                  label={t("unlink")}
                   disabled={disabled || pending}
                   onClick={() => change(category.id, false)}
-                >
-                  {t("unlink")}
-                </Button>
+                />
               </div>
             ))}
           {page?.ok && page.data.items.length === 0 && (
             <p>{t("noCategories")}</p>
           )}
-          {page && !page.ok && <p role="alert">{t("failed")}</p>}
           {page?.ok && page.data.next && (
             <Button
               type="button"

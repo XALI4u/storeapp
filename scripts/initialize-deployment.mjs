@@ -1,3 +1,5 @@
+import { initializeOrders } from "../packages/orders/src/server.ts"
+import { initializeInventory } from "../packages/inventory/src/server.ts"
 import { initializeCarts } from "../packages/carts/src/initialize.ts"
 import { initializeMarkets } from "../packages/markets/src/initialize.ts"
 import { initializePricing } from "../packages/pricing/src/initialize.ts"
@@ -72,6 +74,14 @@ export async function initializeDeployment(env) {
         {
           id: "cart-indexes",
           run: () => initializeCarts(db),
+        },
+        {
+          id: "inventory-indexes",
+          run: () => initializeInventory(db),
+        },
+        {
+          id: "order-indexes",
+          run: () => initializeOrders(db),
         },
         {
           id: "category-indexes",

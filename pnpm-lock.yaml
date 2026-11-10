@@ -56,6 +56,9 @@ importers:
       '@workspace/money':
         specifier: workspace:*
         version: link:../../packages/money
+      '@workspace/orders':
+        specifier: workspace:*
+        version: link:../../packages/orders
       '@workspace/pricing':
         specifier: workspace:*
         version: link:../../packages/pricing
@@ -397,6 +400,25 @@ importers:
         specifier: ^5
         version: 5.9.3
 
+  packages/inventory:
+    dependencies:
+      mongodb:
+        specifier: 7.8.0
+        version: 7.8.0(socks@2.8.10)
+      server-only:
+        specifier: 0.0.1
+        version: 0.0.1
+    devDependencies:
+      '@types/node':
+        specifier: ^20
+        version: 20.19.43
+      '@workspace/typescript-config':
+        specifier: workspace:*
+        version: link:../typescript-config
+      typescript:
+        specifier: ^5
+        version: 5.9.3
+
   packages/markets:
     dependencies:
       '@workspace/auth':
@@ -426,6 +448,53 @@ importers:
         version: 5.9.3
 
   packages/money:
+    devDependencies:
+      '@types/node':
+        specifier: ^20
+        version: 20.19.43
+      '@workspace/typescript-config':
+        specifier: workspace:*
+        version: link:../typescript-config
+      typescript:
+        specifier: ^5
+        version: 5.9.3
+
+  packages/orders:
+    dependencies:
+      '@workspace/inventory':
+        specifier: workspace:*
+        version: link:../inventory
+      '@workspace/money':
+        specifier: workspace:*
+        version: link:../money
+      '@workspace/payments':
+        specifier: workspace:*
+        version: link:../payments
+      mongodb:
+        specifier: 7.8.0
+        version: 7.8.0(socks@2.8.10)
+      server-only:
+        specifier: 0.0.1
+        version: 0.0.1
+    devDependencies:
+      '@types/node':
+        specifier: ^20
+        version: 20.19.43
+      '@workspace/typescript-config':
+        specifier: workspace:*
+        version: link:../typescript-config
+      typescript:
+        specifier: ^5
+        version: 5.9.3
+
+  packages/payments:
+    dependencies:
+      '@workspace/money':
+        specifier: workspace:*
+        version: link:../money
+      server-only:
+        specifier: 0.0.1
+        version: 0.0.1
     devDependencies:
       '@types/node':
         specifier: ^20
@@ -489,6 +558,25 @@ importers:
 
   packages/seo:
     devDependencies:
+      '@workspace/typescript-config':
+        specifier: workspace:*
+        version: link:../typescript-config
+      typescript:
+        specifier: ^5
+        version: 5.9.3
+
+  packages/shipping:
+    dependencies:
+      '@workspace/money':
+        specifier: workspace:*
+        version: link:../money
+      server-only:
+        specifier: 0.0.1
+        version: 0.0.1
+    devDependencies:
+      '@types/node':
+        specifier: ^20
+        version: 20.19.43
       '@workspace/typescript-config':
         specifier: workspace:*
         version: link:../typescript-config

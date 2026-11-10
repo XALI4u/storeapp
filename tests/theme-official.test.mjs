@@ -4,8 +4,12 @@ import { mkdtemp, rm, symlink } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { createRequire } from "node:module"
-import { definition as classic } from "../packages/themes/src/classic/manifest.ts"
-import { definition as studio } from "../packages/themes/src/studio/manifest.ts"
+import { definition as canvas } from "../packages/themes/src/canvas/manifest.ts"
+import { builtinDefinitions } from "../packages/themes/src/builtins.ts"
+import {
+  storefrontSite as site,
+  themeSiteRequirements as requirements,
+} from "../packages/themes/src/site.ts"
 import {
   registerTheme,
   parseRegisteredSettings,
@@ -13,17 +17,12 @@ import {
 } from "../packages/themes/src/registration.ts"
 import { createThemeLoader } from "../packages/themes/src/loader.ts"
 import {
-  compileSite,
-  legacySite,
-} from "../packages/theme-contract/src/routing/index.ts"
-import {
   storefrontPaths,
-  privatePages,
   storefrontLocales,
 } from "../packages/themes/src/storefront-policy.ts"
 import { themeRuntime } from "./helpers/theme-runtime.mjs"
 
-test("official definitions retain saved accent and render distinct layouts and all core pages in both locales", async () => {
+test("Canvas is the only bundled theme and renders its storefront and identity pages in both locales", async () => {
   const folder = await mkdtemp(path.join(tmpdir(), "storeapp-official-"))
   try {
     await symlink(
@@ -43,34 +42,11 @@ test("official definitions retain saved accent and render distinct layouts and a
     const { PageNavigationProvider } = await loadModule(
       "packages/theme-contract/src/navigation.tsx"
     )
-    const site = compileSite(legacySite(storefrontPaths, privatePages), {
-      locales: storefrontLocales,
-      requiredPages: Object.keys(storefrontPaths),
-      privatePages,
-      rootPageId: "home",
-      reservedPaths: [],
-      reservedPrefixes: [],
-      redirectQueryKeys: [],
-    })
-    const requirements = {
-      pageIds: Object.keys(storefrontPaths),
-      locales: storefrontLocales,
-      availableSources: [
-        "store-profile",
-        "customer-menu",
-        "customer-login",
-        "customer-register",
-        "customer-account",
-      ],
-      requiredSlots: {
-        login: ["customer-login"],
-        register: ["customer-register"],
-        account: ["customer-account"],
-      },
-    }
-    const catalog = [classic, studio].map((definition) =>
-      registerTheme({ definition })
+    assert.deepEqual(
+      builtinDefinitions.map(({ id }) => id),
+      [canvas.id]
     )
+    const catalog = [registerTheme({ definition: canvas })]
     const loader = createThemeLoader(
       catalog,
       Object.fromEntries(
@@ -81,11 +57,13 @@ test("official definitions retain saved accent and render distinct layouts and a
         ])
       )
     )
-    const htmlByTheme = {}
     for (const entry of catalog) {
       const { definition } = entry
       assert.equal(Object.hasOwn(definition, "contractVersion"), false)
-      const stored = Object.freeze({ accent: "#123abc" })
+      const stored = Object.freeze({
+        ...entry.defaultSettings,
+        accent: "#123abc",
+      })
       const settings = parseRegisteredSettings(entry, stored)
       assert.deepEqual(settings, stored)
       assert.deepEqual(
@@ -116,13 +94,17 @@ test("official definitions retain saved accent and render distinct layouts and a
                   params: {},
                   messages: definition.messages[locale].strings,
                 },
+                pageData: {
+                  profile: { name: "Stored merchant name" },
+                  categories: { items: [], next: null },
+                  products: { items: [], next: null },
+                },
                 layoutSlots: { menu: h("span", null, "core-menu") },
                 pageSlots: { form: h("form", { "data-core-flow": pageId }) },
               })
             )
           )
           assert.match(html, /--theme-accent:#123abc/)
-          assert.match(html, /core-menu/)
           assert.match(html, new RegExp(`href="/${locale}/"`))
           assert.equal((html.match(/<main\b/g) ?? []).length, 1)
           if (pageId === "home") {
@@ -130,7 +112,7 @@ test("official definitions retain saved accent and render distinct layouts and a
               html.includes(definition.messages[locale].strings.welcome)
             )
             assert.ok(html.includes("Stored merchant name"))
-            htmlByTheme[definition.id] = html
+            assert.match(html, /core-menu/)
           } else {
             assert.ok(
               html.includes(definition.messages[locale].strings[pageId])
@@ -140,12 +122,6 @@ test("official definitions retain saved accent and render distinct layouts and a
         }
       }
     }
-    assert.match(htmlByTheme.studio, /md:grid-cols-\[minmax\(14rem,1fr\)_3fr\]/)
-    assert.doesNotMatch(htmlByTheme.classic, /md:grid-cols/)
-    assert.notEqual(
-      classic.layouts.default.mainClassName,
-      studio.layouts.default.mainClassName
-    )
   } finally {
     assert.equal(path.dirname(folder), path.resolve(tmpdir()))
     assert.match(path.basename(folder), /^storeapp-official-/)

@@ -1,4 +1,8 @@
-import { marketContext, marketPage } from "@/features/markets/server"
+import {
+  marketContext,
+  marketPage,
+  storePricingContext,
+} from "@/features/markets/server"
 import {
   saveMarketPreference,
   browseMarketPreferences,
@@ -100,6 +104,7 @@ export async function ThemeRequestSlot({
     switch (descriptor.source) {
       case "market-selector": {
         const t = await getTranslations({ locale, namespace: "MarketSelector" })
+        const selection = await marketSlot()
         const keys = [
           "choose",
           "country",
@@ -112,7 +117,9 @@ export async function ThemeRequestSlot({
         ] as const
         return (
           <MarketSelector
-            {...await marketSlot()}
+            key={`${locale}:${selection.data.market?.id ?? ""}:${selection.data.currency ?? ""}`}
+            {...selection}
+            baseCurrency={(await storePricingContext())?.currency ?? null}
             locale={locale}
             labels={
               Object.fromEntries(keys.map((key) => [key, t(key)])) as Record<

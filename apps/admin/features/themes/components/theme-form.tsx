@@ -88,7 +88,6 @@ function ImageSetting({
       <MediaPicker
         labels={field.labels}
         field={field.constraints}
-        direction={field.direction}
         disabled={disabled}
         onSelect={(item) => {
           setValue(`media:${item.id}`)

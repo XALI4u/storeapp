@@ -1,14 +1,10 @@
+import { IdentityPagination } from "./identity-pagination"
 import { getTranslations } from "@workspace/i18n/server"
 import { CAPABILITIES as C } from "@workspace/auth/access"
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardContent,
-} from "@workspace/ui/components/card"
+import { Badge } from "@workspace/ui/components/badge"
 import { Input } from "@workspace/ui/components/input"
 import { Label } from "@workspace/ui/components/label"
-import { Button, buttonVariants } from "@workspace/ui/components/button"
+import { Button } from "@workspace/ui/components/button"
 import { getAdminAuth } from "@/features/auth/server"
 import { AccessDenied } from "@/features/auth/components/access-denied"
 import { routes } from "@/config/routes"
@@ -43,52 +39,37 @@ export async function UsersScreen({
       </form>
       <p>{t("total", { count: result.total })}</p>
       {result.users.length === 0 && <p>{t("empty")}</p>}
-      <div className="grid gap-4 md:grid-cols-2">
-        {result.users.map((user) => (
-          <Card key={user.id}>
-            <CardHeader>
-              <CardTitle>{user.name}</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid gap-3">
-                <p dir="ltr">{user.email}</p>
-                <p>{t(user.banned ? "banned" : "active")}</p>
+      {result.users.length > 0 && (
+        <ul className="divide-y rounded-xl border bg-card">
+          {result.users.map((user) => (
+            <li
+              key={user.id}
+              className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
+            >
+              <div className="grid min-w-0 gap-1">
                 <Link
                   href={`${routes.users}/${user.id}`}
-                  className={buttonVariants({ variant: "outline" })}
+                  className="w-fit font-medium break-words hover:underline"
                 >
-                  {t("manage")}
+                  {user.name}
                 </Link>
+                <bdi className="text-sm break-all text-muted-foreground">
+                  {user.email}
+                </bdi>
               </div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-      <nav aria-label={t("pages")} className="flex gap-3">
-        {offset > 0 && (
-          <Link
-            href={{
-              pathname: routes.users,
-              query: {
-                search,
-                offset: Math.max(0, offset - IDENTITY_PAGE_SIZE),
-              },
-            }}
-          >
-            {t("previous")}
-          </Link>
-        )}
-        {offset + IDENTITY_PAGE_SIZE < result.total && (
-          <Link
-            href={{
-              pathname: routes.users,
-              query: { search, offset: offset + IDENTITY_PAGE_SIZE },
-            }}
-          >
-            {t("next")}
-          </Link>
-        )}
-      </nav>
+              <Badge variant="secondary">
+                {t(user.banned ? "banned" : "active")}
+              </Badge>
+            </li>
+          ))}
+        </ul>
+      )}
+      <IdentityPagination
+        pathname={routes.users}
+        offset={offset}
+        total={result.total}
+        search={search}
+      />
     </div>
   )
 }

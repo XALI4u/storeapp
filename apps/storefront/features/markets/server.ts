@@ -3,6 +3,8 @@ import { cache } from "react"
 import { cacheLife, cacheTag } from "next/cache"
 import { cookies, headers } from "next/headers"
 import { connectDatabase } from "@workspace/database/server"
+import { PRICE_CACHE_TAG } from "@workspace/pricing"
+import { readStorePricing } from "@workspace/pricing/public"
 import { MARKET_CACHE_TAG } from "@workspace/markets"
 import {
   listPublicMarkets,
@@ -41,15 +43,30 @@ export async function enabledMarket(
     ? readPublicMarketByCountry(db, key, locale, locales)
     : readPublicMarket(db, key, locale, locales)
 }
+export async function storePricingContext() {
+  "use cache"
+  cacheLife("minutes")
+  cacheTag(PRICE_CACHE_TAG)
+  const { db } = await connectDatabase(getStoreDatabaseConfig())
+  return readStorePricing(db)
+}
 export const marketContext = cache(
   async (
     locale: Locale,
     explicitMarket: string | null = null,
     explicitCurrency: string | null = null
   ) => {
+    const settings = await storePricingContext()
     if (explicitMarket) {
       const market = await enabledMarket(locale, explicitMarket, false)
-      return { market, currency: explicitCurrency ?? market?.currency ?? null }
+      return {
+        market,
+        currency:
+          explicitCurrency &&
+          market?.displayCurrencies.includes(explicitCurrency)
+            ? explicitCurrency
+            : (settings?.currency ?? market?.currency ?? null),
+      }
     }
     const stored = (await cookies()).get(marketPreferenceCookie)?.value ?? ""
     const [country, currency] = stored.split(":")
@@ -62,15 +79,23 @@ export const marketContext = cache(
         currency:
           currency && preferred.displayCurrencies.includes(currency)
             ? currency
-            : preferred.currency,
+            : (settings?.currency ?? preferred.currency),
       }
     const detected = usesVercelMarketGeolocation()
       ? (await headers()).get(marketCountryHeader)
       : null
-    const market = isCountryCode(detected)
+    const detectedMarket = isCountryCode(detected)
       ? await enabledMarket(locale, detected, true)
       : null
-    return { market, currency: market?.currency ?? null }
+    const market =
+      detectedMarket ??
+      (!isCountryCode(detected) && settings
+        ? await enabledMarket(locale, settings.country, true)
+        : null)
+    return {
+      market,
+      currency: market ? (settings?.currency ?? market.currency) : null,
+    }
   }
 )
 

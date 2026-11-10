@@ -1,5 +1,6 @@
+import { displayRate, formatEstimate } from "./display-fx"
 import { listPublicMarkets, readPublicMarket } from "@workspace/markets/public"
-import { quoteOffers } from "@workspace/pricing/public"
+import { quoteOffers, readStorePricing } from "@workspace/pricing/public"
 import { MARKET_CACHE_TAG } from "@workspace/markets"
 import { PRICE_CACHE_TAG } from "@workspace/pricing"
 import "server-only"
@@ -34,11 +35,13 @@ export async function getPublicCommerce(
   const selectedMarket = marketId
     ? await readPublicMarket(db, marketId, locale, locales)
     : null
-  const displayCurrency = currency ?? selectedMarket?.currency ?? null
+  const settings = await readStorePricing(db)
+  const displayCurrency =
+    settings?.currency ?? currency ?? selectedMarket?.currency ?? null
   const available = Boolean(
     selectedMarket &&
     displayCurrency &&
-    selectedMarket.displayCurrencies.includes(displayCurrency)
+    (settings || selectedMarket.displayCurrencies.includes(displayCurrency))
   )
   const quotes = available
     ? await quoteOffers(
@@ -50,16 +53,23 @@ export async function getPublicCommerce(
         locales
       )
     : []
+  const target =
+    settings && currency && selectedMarket?.displayCurrencies.includes(currency)
+      ? currency
+      : null
+  const rate =
+    target && settings ? await displayRate(settings.currency, target) : null
   return {
     ...commerce,
     pricing: {
       markets,
       selectedMarket,
-      currency: displayCurrency,
+      currency: target ?? displayCurrency,
       unavailable: Boolean(marketId && !available),
       quotes: quotes.map((quote) => ({
         offerId: quote.offerId,
         formatted: quote.formatted,
+        approximate: formatEstimate(quote.money, target, rate, locale),
         currency: quote.money.currency,
         taxPolicy: quote.taxPolicy,
       })),

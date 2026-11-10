@@ -1,4 +1,4 @@
-import { compileSite, legacySite } from "@workspace/theme-contract/routing"
+import { compileSite } from "@workspace/theme-contract/routing"
 import type { SiteRequirements } from "@workspace/theme-contract/definition"
 import { authoredSite } from "./generated/site.ts"
 import { reservedPublicPaths } from "./generated/public-paths.ts"
@@ -13,11 +13,12 @@ import {
   storefrontLocales,
   storefrontPaths,
   privatePages,
+  defaultStorefrontSite,
 } from "./storefront-policy.ts"
 
 // Shared by the activation check and the storefront that renders its result.
 export const storefrontSite = compileSite(
-  authoredSite ?? legacySite(storefrontPaths, privatePages),
+  authoredSite ?? defaultStorefrontSite,
   {
     locales: storefrontLocales,
     requiredPages: Object.keys(storefrontPaths),

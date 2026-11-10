@@ -1,3 +1,5 @@
+import { initializeOrders } from "../packages/orders/src/server.ts"
+import { initializeInventory } from "../packages/inventory/src/server.ts"
 import { initializeCarts } from "../packages/carts/src/initialize.ts"
 import { initializeMarkets } from "../packages/markets/src/initialize.ts"
 import { initializePricing } from "../packages/pricing/src/initialize.ts"
@@ -19,6 +21,8 @@ try {
   await initializeMarkets(db)
   await initializePricing(db)
   await initializeCarts(db)
+  await initializeInventory(db)
+  await initializeOrders(db)
   console.log("Item indexes are ready. Existing grants are unchanged.")
 } catch {
   console.error(

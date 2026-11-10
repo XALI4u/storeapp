@@ -1,3 +1,12 @@
+import Image from "next/image"
+import { HugeiconsIcon } from "@hugeicons/react"
+import {
+  Add01Icon,
+  PackageIcon,
+  PencilEdit01Icon,
+} from "@hugeicons/core-free-icons"
+import { IconLink } from "@/components/icon-action"
+import { mediaItemPath } from "@/features/media/paths"
 import { headers } from "next/headers"
 import { getLocale, getTranslations } from "@workspace/i18n/server"
 import { CAPABILITIES as C } from "@workspace/auth/access"
@@ -16,7 +25,7 @@ import { PublicationStatus } from "./publication-status"
 export async function ProductsScreen({
   searchParams,
 }: {
-  searchParams: Promise<{ parent?: string; after?: string }>
+  searchParams: Promise<{ after?: string }>
 }) {
   const requestHeaders = await headers()
   const access = await getAdminAuth().getAccess(requestHeaders, [C.catalogRead])
@@ -43,13 +52,17 @@ export async function ProductsScreen({
         </NextIntlClientProvider>
       )}
       <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold">{t("title")}</h1>
         {canWrite && result.initialized && (
           <Link
-            className={buttonVariants()}
-            href={{
-              pathname: `${routes.products}/new`,
-            }}
+            className={buttonVariants({ size: "lg" })}
+            href={`${routes.products}/new`}
           >
+            <HugeiconsIcon
+              icon={Add01Icon}
+              aria-hidden="true"
+              data-icon="inline-start"
+            />
             {t("create")}
           </Link>
         )}
@@ -62,62 +75,99 @@ export async function ProductsScreen({
           {t("notInitialized")}
         </p>
       )}
-      {result.items.length === 0 ? (
+      {result.items.length ? (
+        <ul className="divide-y rounded-xl border bg-card">
+          {result.items.map((item) => {
+            const translation =
+              item.translations[locale] ?? Object.values(item.translations)[0]
+            const href = `${routes.products}/${item.id}`
+            return (
+              <li
+                key={item.id}
+                className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 px-3 py-2.5 sm:px-4"
+              >
+                <Link
+                  href={href}
+                  className="flex min-w-0 items-center gap-3 rounded-md font-medium hover:underline"
+                >
+                  <span className="relative grid size-10 shrink-0 place-items-center overflow-hidden rounded-md border bg-muted">
+                    {item.imageId ? (
+                      <Image
+                        src={mediaItemPath(item.imageId)}
+                        alt=""
+                        fill
+                        sizes="40px"
+                        className="object-cover"
+                        unoptimized
+                      />
+                    ) : (
+                      <HugeiconsIcon
+                        icon={PackageIcon}
+                        aria-hidden="true"
+                        className="size-4 text-muted-foreground"
+                      />
+                    )}
+                  </span>
+                  <span className="truncate">
+                    {translation?.name ?? t("untranslated")}
+                  </span>
+                </Link>
+                <Badge
+                  variant={
+                    item.status === "published" ? "secondary" : "outline"
+                  }
+                >
+                  {t(item.status)}
+                </Badge>
+                {canWrite && (
+                  <IconLink
+                    href={href}
+                    icon={PencilEdit01Icon}
+                    label={t("editNamed", {
+                      name: translation?.name ?? t("untranslated"),
+                    })}
+                  />
+                )}
+              </li>
+            )
+          })}
+        </ul>
+      ) : result.initialized && !query.after ? (
         <Card>
           <CardContent>
-            <div className="grid justify-items-start gap-3 py-8">
-              <h2 className="text-lg font-semibold">{t("empty")}</h2>
-              <p className="text-sm text-muted-foreground">
-                {t("emptyDescription")}
-              </p>
+            <div className="grid justify-items-center gap-2 py-10 text-center">
+              <HugeiconsIcon
+                icon={PackageIcon}
+                aria-hidden="true"
+                className="size-6 text-muted-foreground"
+              />
+              <h2 className="font-semibold">{t("empty")}</h2>
             </div>
           </CardContent>
         </Card>
-      ) : (
-        <div className="grid gap-3">
-          {result.items.map((item) => (
-            <Card key={item.id}>
-              <CardContent>
-                <div className="flex flex-wrap items-center justify-between gap-4 py-2">
-                  <div className="grid gap-2">
-                    <div className="flex items-center gap-3">
-                      <h2 className="font-semibold">
-                        {item.translations[locale]?.name ?? t("untranslated")}
-                      </h2>
-                      <Badge variant="secondary">{t(item.status)}</Badge>
-                    </div>
-                    <p className="text-sm text-muted-foreground">
-                      {t("translationCount", {
-                        count: Object.keys(item.translations).length,
-                      })}
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    <Link
-                      className={buttonVariants({ variant: "outline" })}
-                      href={`${routes.products}/${item.id}`}
-                    >
-                      {t("edit")}
-                    </Link>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      )}
-      {result.next && (
-        <Link
-          className={buttonVariants({ variant: "outline" })}
-          href={{
-            pathname: routes.products,
-            query: {
-              after: result.next,
-            },
-          }}
-        >
-          {t("next")}
-        </Link>
+      ) : null}
+      {(query.after || result.next) && (
+        <nav className="flex flex-wrap gap-2" aria-label={t("title")}>
+          {query.after && (
+            <Link
+              className={buttonVariants({ variant: "outline" })}
+              href={routes.products}
+            >
+              {t("firstPage")}
+            </Link>
+          )}
+          {result.next && (
+            <Link
+              className={buttonVariants({ variant: "outline" })}
+              href={{
+                pathname: routes.products,
+                query: { after: result.next },
+              }}
+            >
+              {t("next")}
+            </Link>
+          )}
+        </nav>
       )}
     </div>
   )

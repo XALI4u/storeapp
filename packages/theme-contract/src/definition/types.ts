@@ -110,6 +110,7 @@ export type PublicData = {
       unavailable: boolean
       quotes: readonly {
         offerId: string
+        approximate?: string | null
         formatted: string
         currency: string
         taxPolicy: "inclusive" | "exclusive"
@@ -396,6 +397,7 @@ export type CartPresentation =
           group: string
           value: string
         }>[]
+        approximate?: string | null
         unit: string | null
         line: string | null
         available: boolean
@@ -403,6 +405,7 @@ export type CartPresentation =
       next: string | null
       markets: Readonly<{ items: readonly MarketChoice[]; next: string | null }>
       review: Readonly<{
+        approximate?: string | null
         subtotal: string | null
         lineCount: number
         unavailableCount: number

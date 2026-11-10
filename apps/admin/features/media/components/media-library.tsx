@@ -1,5 +1,19 @@
 "use client"
 
+import { Delete02Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@workspace/ui/components/alert-dialog"
+import { Alert, AlertDescription } from "@workspace/ui/components/alert"
 import Image from "next/image"
 import { useEffect, useId, useState, useTransition } from "react"
 import { Button } from "@workspace/ui/components/button"
@@ -175,7 +189,7 @@ export function MediaLibrary({
               : labels.upload}
         </Button>
       </div>
-      {failure && (
+      {failure && !confirm && (
         <p role="alert" className="text-sm">
           {labels[failure]}
         </p>
@@ -227,34 +241,66 @@ export function MediaLibrary({
                 >
                   {fits && !fits(item) ? labels.incompatible : labels.choose}
                 </Button>
-              ) : confirm === item.id ? (
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    type="button"
-                    variant="destructive"
-                    disabled={busy}
-                    onClick={() => remove(item.id)}
-                  >
-                    {labels.confirm}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={busy}
-                    onClick={() => setConfirm(undefined)}
-                  >
-                    {labels.cancel}
-                  </Button>
-                </div>
               ) : (
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={busy}
-                  onClick={() => setConfirm(item.id)}
+                <AlertDialog
+                  open={confirm === item.id}
+                  onOpenChange={(open, details) => {
+                    if (busy) details.cancel()
+                    else {
+                      setFailure(undefined)
+                      setConfirm(open ? item.id : undefined)
+                    }
+                  }}
                 >
-                  {item.deleting ? labels.retry : labels.remove}
-                </Button>
+                  <div className="justify-self-end">
+                    <AlertDialogTrigger
+                      render={
+                        <Button
+                          type="button"
+                          disabled={busy}
+                          variant={item.deleting ? "outline" : "ghost"}
+                          size={item.deleting ? "default" : "icon-lg"}
+                          aria-label={
+                            item.deleting ? labels.retry : labels.remove
+                          }
+                          title={item.deleting ? labels.retry : labels.remove}
+                        />
+                      }
+                    >
+                      {item.deleting ? (
+                        labels.retry
+                      ) : (
+                        <HugeiconsIcon icon={Delete02Icon} aria-hidden="true" />
+                      )}
+                    </AlertDialogTrigger>
+                  </div>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>{labels.confirm}</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        {item.name}
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    {failure && (
+                      <Alert variant="destructive">
+                        <AlertDescription>{labels[failure]}</AlertDescription>
+                      </Alert>
+                    )}
+                    <AlertDialogFooter>
+                      <AlertDialogCancel type="button" disabled={busy}>
+                        {labels.cancel}
+                      </AlertDialogCancel>
+                      <AlertDialogAction
+                        type="button"
+                        variant="destructive"
+                        disabled={busy}
+                        onClick={() => remove(item.id)}
+                      >
+                        {labels.remove}
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
               )}
             </li>
           ))}

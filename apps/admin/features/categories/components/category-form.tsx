@@ -1,4 +1,6 @@
 "use client"
+import { Cancel01Icon, Delete02Icon } from "@hugeicons/core-free-icons"
+import { IconButton } from "@/components/icon-action"
 import { useState, useTransition, type FormEvent } from "react"
 import Image from "next/image"
 import { useLocale, useTranslations } from "@workspace/i18n"
@@ -349,22 +351,19 @@ export function CategoryForm({
                   labels={mediaLabels}
                   field={{}}
                   disabled={readOnly}
-                  direction={localeInfo[locale].direction}
                   onSelect={(image) =>
                     setInput((previous) => ({ ...previous, imageId: image.id }))
                   }
                 />
                 {input.imageId && (
-                  <Button
-                    type="button"
-                    variant="outline"
+                  <IconButton
+                    icon={Cancel01Icon}
+                    label={t("clearImage")}
                     disabled={readOnly}
                     onClick={() =>
                       setInput((previous) => ({ ...previous, imageId: null }))
                     }
-                  >
-                    {t("clearImage")}
-                  </Button>
+                  />
                 )}
               </div>
             </CardContent>
@@ -376,14 +375,16 @@ export function CategoryForm({
           {t(pending ? "saving" : "save")}
         </Button>
         {current && canDelete && (
-          <Button
-            type="button"
-            variant="outline"
+          <IconButton
+            icon={Delete02Icon}
+            label={t("delete")}
+            aria-expanded={confirmDelete}
+            aria-controls={
+              confirmDelete ? "category-delete-confirmation" : undefined
+            }
             disabled={pending}
             onClick={() => setConfirmDelete(!confirmDelete)}
-          >
-            {t("delete")}
-          </Button>
+          />
         )}
         <p
           role={
@@ -398,7 +399,10 @@ export function CategoryForm({
         </p>
       </div>
       {confirmDelete && current && (
-        <div className="border-danger-border bg-danger text-danger-foreground grid justify-items-start gap-3 rounded-xl border p-4">
+        <div
+          id="category-delete-confirmation"
+          className="border-danger-border bg-danger text-danger-foreground grid justify-items-start gap-3 rounded-xl border p-4"
+        >
           <p>{t("deleteHelp")}</p>
           <Button
             type="button"

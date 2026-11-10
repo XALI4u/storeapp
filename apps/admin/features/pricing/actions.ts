@@ -6,7 +6,11 @@ import { PriceError, type PriceInput, type PriceView } from "@workspace/pricing"
 import { getAdminAuth } from "@/features/auth/server"
 import { getMarketService } from "@/features/markets/server"
 import { locales } from "@/i18n/config"
-import { getPricingService, publishPriceChanges } from "./server"
+import {
+  getPricingService,
+  getStorePricingSettings,
+  publishPriceChanges,
+} from "./server"
 export async function browsePrices(
   after: string | null = null,
   offerId: string | null = null
@@ -33,7 +37,10 @@ export async function savePrice(
 ): Promise<PriceResult> {
   if (!hasLocale(locales, locale)) return { status: "invalid" }
   try {
-    const price = await getPricingService().save(id, revision, input)
+    const service = getPricingService()
+    if (id === null && !(await getStorePricingSettings())?.settings)
+      return { status: "invalid" }
+    const price = await service.save(id, revision, input)
     return {
       status: "saved",
       price,

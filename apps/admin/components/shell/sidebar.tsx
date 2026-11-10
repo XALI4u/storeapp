@@ -19,6 +19,7 @@ import {
 } from "@workspace/ui/components/sidebar"
 import { localeInfo } from "@/i18n/config"
 import { Link, usePathname } from "@/i18n/navigation"
+import { AdminDrawer } from "@/components/admin-drawer"
 import { AppSidebarHeader } from "./sidebar-header"
 import { dashboardMetrics } from "@/features/dashboard/metrics"
 
@@ -27,7 +28,7 @@ export function AppSidebar() {
   const t = useTranslations("AdminShell")
   const metrics = useTranslations("Dashboard.metrics")
   const direction = localeInfo[useLocale()].direction
-  const { isMobile, setOpenMobile } = useSidebar()
+  const { isMobile, openMobile, setOpenMobile } = useSidebar()
   const [query, setQuery] = useState("")
   const visible = dashboardMetrics.filter((item) =>
     metrics(`${item.key}.title`)
@@ -38,13 +39,8 @@ export function AppSidebar() {
     if (isMobile) setOpenMobile(false)
   }
 
-  return (
-    <Sidebar
-      variant="inset"
-      collapsible="icon"
-      side={direction === "rtl" ? "right" : "left"}
-      dir={direction}
-    >
+  const navigation = (
+    <>
       <AppSidebarHeader
         query={query}
         onQueryChange={setQuery}
@@ -57,8 +53,10 @@ export function AppSidebar() {
               {(
                 [
                   "products",
+                  "settings",
                   "markets",
                   "pricing",
+                  "orders",
                   "categories",
                   "users",
                   "apiKeys",
@@ -136,6 +134,29 @@ export function AppSidebar() {
           {t("workspace")}
         </p>
       </SidebarFooter>
+    </>
+  )
+  if (isMobile) {
+    return (
+      <AdminDrawer
+        open={openMobile}
+        onOpenChange={setOpenMobile}
+        side="start"
+        title={t("title")}
+        closeLabel={t("closeNavigation")}
+      >
+        {navigation}
+      </AdminDrawer>
+    )
+  }
+  return (
+    <Sidebar
+      variant="inset"
+      collapsible="icon"
+      side={direction === "rtl" ? "right" : "left"}
+      dir={direction}
+    >
+      {navigation}
     </Sidebar>
   )
 }

@@ -1,4 +1,6 @@
 import type { Money } from "@workspace/money"
+export const DEFAULT_PRICE_MARKET = "default"
+export type StorePricingSettings = { country: string; currency: string }
 export const PRICE_CACHE_TAG = "store:prices"
 export const PRICE_LIMITS = { pageSize: 20, batchSize: 20 } as const
 export type PriceInput = {

@@ -1,4 +1,5 @@
 import "server-only"
+import type { StorePricingSettings } from "./contracts.ts"
 import type { Db } from "mongodb"
 export type PriceRecord = {
   _id: string
@@ -19,4 +20,5 @@ export const priceState = (db: Db) =>
     _id: string
     revision: number
     revalidationPending: boolean
+    settings?: StorePricingSettings
   }>("priceState")

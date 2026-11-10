@@ -1,12 +1,12 @@
 import "server-only"
 import { randomUUID } from "node:crypto"
-import type { Db } from "mongodb"
+import type { ClientSession, Db } from "mongodb"
 import { connectDatabase } from "@workspace/database/server"
 import type { DatabaseConfig } from "@workspace/database/config"
 import { moneyFromMinor } from "@workspace/money"
 import { readPublicMarket } from "@workspace/markets/public"
 import { isMarketId } from "@workspace/markets/server"
-import { quoteOffers } from "@workspace/pricing/public"
+import { quoteOffers, readStorePricing } from "@workspace/pricing/public"
 import { cartOfferViews } from "@workspace/catalog/offers/references"
 import {
   CART_LIMITS,
@@ -19,6 +19,7 @@ import {
   cartLines,
   cartOperations,
   cartState,
+  simulatedOrders,
   type CartLineRecord,
 } from "./records.ts"
 function quantity(value: unknown): value is number {
@@ -79,26 +80,38 @@ export function createCartService(config: {
     locale: string,
     cart: Awaited<ReturnType<typeof ensure>> | null,
     rows: CartLineRecord[],
-    next: string | null
+    next: string | null,
+    session?: ClientSession
   ): Promise<CartView> {
     const market = cart?.marketId
-        ? await readPublicMarket(db, cart.marketId, locale, config.locales)
+        ? await readPublicMarket(
+            db,
+            cart.marketId,
+            locale,
+            config.locales,
+            session
+          )
         : null,
-      currency = cart?.currency ?? null
+      currency =
+        (await readStorePricing(db, session))?.currency ??
+        cart?.currency ??
+        null
     const offers = await cartOfferViews(
       db,
       rows.map((row) => row.offerId),
-      locale
+      locale,
+      session
     )
     const quotes =
-      market && currency && market.displayCurrencies.includes(currency)
+      market && currency
         ? await quoteOffers(
             db,
             rows.map((row) => row.offerId),
             market.id,
             currency,
             locale,
-            config.locales
+            config.locales,
+            session
           )
         : []
     return {
@@ -156,6 +169,98 @@ export function createCartService(config: {
         cart,
         page,
         rows.length > CART_LIMITS.pageSize ? page.at(-1)!._id : null
+      )
+    },
+    async simulateCheckout(
+      locale: string,
+      expectedRevision: number,
+      destination: string
+    ) {
+      revision(expectedRevision)
+      if (
+        !config.locales.includes(locale) ||
+        typeof destination !== "string" ||
+        !destination.trim() ||
+        destination.length > CART_LIMITS.deliveryAddressLength
+      )
+        throw new CartError("invalid")
+      const { db, client, userId } = await read()
+      const now = new Date()
+      return client.withSession((session) =>
+        session.withTransaction(async () => {
+          const cart = await cartRecords(db).findOne({ userId }, { session })
+          if (!cart) throw new CartError("unavailable")
+          const orders = simulatedOrders(db)
+          const id = JSON.stringify([cart._id, expectedRevision])
+          const existing = await orders.findOne(
+            { _id: id, userId },
+            { session }
+          )
+          if (existing) {
+            if (existing.destination !== destination.trim())
+              throw new CartError("conflict")
+            return { id: existing.reference }
+          }
+          const locked = await cartRecords(db).updateOne(
+            { _id: cart._id, userId, revision: expectedRevision },
+            { $inc: { revision: 1 }, $set: { updatedAt: now } },
+            { session }
+          )
+          if (!locked.matchedCount) throw new CartError("conflict")
+          const lines: CartView["lines"] = []
+          let after: string | null = null
+          do {
+            const rows: CartLineRecord[] = await cartLines(db)
+              .find(
+                { cartId: cart._id, ...(after ? { _id: { $gt: after } } : {}) },
+                { session }
+              )
+              .sort({ _id: 1 })
+              .limit(CART_LIMITS.pageSize)
+              .toArray()
+            if (!rows.length) break
+            const page = await resolve(db, locale, cart, rows, null, session)
+            if (!page.market || page.lines.some((line) => !line.available))
+              throw new CartError("unavailable")
+            lines.push(...page.lines)
+            after =
+              rows.length === CART_LIMITS.pageSize ? rows.at(-1)!._id : null
+          } while (after)
+          const first = lines[0]?.line
+          if (!first || !cart.marketId) throw new CartError("unavailable")
+          let total = 0n
+          for (const line of lines) {
+            if (
+              !line.line ||
+              line.line.currency !== first.currency ||
+              line.line.scale !== first.scale
+            )
+              throw new CartError("unavailable")
+            total += BigInt(line.line.minor)
+          }
+          const reference = randomUUID()
+          await orders.insertOne(
+            {
+              _id: id,
+              reference,
+              userId,
+              marketId: cart.marketId,
+              destination: destination.trim(),
+              lines,
+              subtotal: moneyFromMinor(
+                total.toString(),
+                first.currency,
+                first.scale
+              ),
+              payment: "simulated",
+              shipping: "simulated",
+              createdAt: now,
+            },
+            { session }
+          )
+          await cartLines(db).deleteMany({ cartId: cart._id }, { session })
+          return { id: reference }
+        })
       )
     },
     async add(locale: string, raw: unknown) {
@@ -223,15 +328,16 @@ export function createCartService(config: {
               config.locales,
               session
             )
+            const settings = await readStorePricing(db, session)
+            const currency = settings?.currency ?? input.currency
             if (
               !market ||
-              !market.displayCurrencies.includes(input.currency) ||
               (
                 await quoteOffers(
                   db,
                   [input.offerId],
                   market.id,
-                  input.currency,
+                  currency,
                   locale,
                   config.locales,
                   session
@@ -242,7 +348,7 @@ export function createCartService(config: {
             if (
               current.marketId &&
               (current.marketId !== input.marketId ||
-                current.currency !== input.currency) &&
+                (!settings && current.currency !== currency)) &&
               (await cartLines(db).findOne(
                 { cartId: cart._id },
                 { session, projection: { _id: 1 } }
@@ -272,7 +378,7 @@ export function createCartService(config: {
               {
                 $set: {
                   marketId: input.marketId,
-                  currency: input.currency,
+                  currency,
                   updatedAt: new Date(),
                 },
                 $inc: { revision: 1 },
@@ -376,13 +482,21 @@ export function createCartService(config: {
         locale,
         config.locales
       )
-      if (!market || !market.displayCurrencies.includes(currency))
+      const settings = await readStorePricing(db)
+      if (
+        !market ||
+        (!settings && !market.displayCurrencies.includes(currency))
+      )
         throw new CartError("unavailable")
       const cart = await ensure(db, userId)
       const changed = await cartRecords(db).updateOne(
         { _id: cart._id, userId, revision: expectedRevision },
         {
-          $set: { marketId, currency, updatedAt: new Date() },
+          $set: {
+            marketId,
+            currency: settings?.currency ?? currency,
+            updatedAt: new Date(),
+          },
           $inc: { revision: 1 },
         }
       )

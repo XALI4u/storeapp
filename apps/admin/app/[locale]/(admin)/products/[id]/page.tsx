@@ -1,6 +1,5 @@
 import { PHYSICAL_MODES, type PhysicalMode } from "@workspace/catalog/variants"
 import { Suspense } from "react"
-import { getTranslations } from "@workspace/i18n/server"
 import { ItemEditor } from "@/features/catalog/components/item-editor"
 import { ItemSkeleton } from "@/features/catalog/components/item-skeleton"
 type Props = {
@@ -8,11 +7,9 @@ type Props = {
   searchParams: Promise<{ preparation?: string | string[] }>
 }
 
-export default async function Page(props: Props) {
-  const t = await getTranslations("Products")
+export default function Page(props: Props) {
   return (
     <section className="grid gap-6 p-6">
-      <h1 className="text-2xl font-semibold">{t("edit")}</h1>
       <Suspense fallback={<ItemSkeleton />}>
         <Editor {...props} />
       </Suspense>

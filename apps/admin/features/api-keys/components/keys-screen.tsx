@@ -1,3 +1,4 @@
+import { IdentityPagination } from "@/features/identity/components/identity-pagination"
 import { getTranslations } from "@workspace/i18n/server"
 import { API_KEY_SCOPES, CAPABILITIES as C } from "@workspace/auth/access"
 import { ActionForm } from "@workspace/ui/compositions/action-form"
@@ -11,7 +12,6 @@ import {
   IDENTITY_PAGE_SIZE,
   pageOffset,
 } from "@/features/identity/server"
-import { Link } from "@/i18n/navigation"
 import { routes } from "@/config/routes"
 import { issueKey, revokeKey } from "../actions"
 export async function KeysScreen({
@@ -67,28 +67,11 @@ export async function KeysScreen({
           )}
         </div>
       ))}
-      <nav aria-label={t("pages")} className="flex gap-3">
-        {offset > 0 && (
-          <Link
-            href={{
-              pathname: routes.apiKeys,
-              query: { offset: Math.max(0, offset - IDENTITY_PAGE_SIZE) },
-            }}
-          >
-            {t("previous")}
-          </Link>
-        )}
-        {offset + IDENTITY_PAGE_SIZE < result.total && (
-          <Link
-            href={{
-              pathname: routes.apiKeys,
-              query: { offset: offset + IDENTITY_PAGE_SIZE },
-            }}
-          >
-            {t("next")}
-          </Link>
-        )}
-      </nav>
+      <IdentityPagination
+        pathname={routes.apiKeys}
+        offset={offset}
+        total={result.total}
+      />
     </div>
   )
 }

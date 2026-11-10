@@ -11,6 +11,7 @@ export const CAPABILITIES = {
   keysRevoke: "api-keys:revoke",
   marketsRead: "markets:read",
   marketsWrite: "markets:write",
+  ordersRead: "orders:read",
   pricingRead: "pricing:read",
   pricingWrite: "pricing:write",
   offersRead: "offers:read",

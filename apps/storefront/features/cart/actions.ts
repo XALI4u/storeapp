@@ -12,7 +12,23 @@ import { locales } from "@/i18n/config"
 import { site, siteHref } from "@/config/site"
 import { getPathname } from "@/i18n/navigation"
 import { rememberMarket } from "@/features/markets/server"
-import { cartService, cartPresentation } from "./server"
+import {
+  cartService,
+  cartPresentation,
+  checkoutSimulationEnabled,
+} from "./server"
+
+function revalidateCartPages() {
+  for (const pageId of ["cart", "checkout"])
+    if (site.definition.routes[pageId])
+      for (const language of locales)
+        revalidatePath(
+          getPathname({
+            locale: language,
+            href: siteHref({ pageId, locale: language }),
+          })
+        )
+}
 
 export async function mutateCart(
   locale: string,
@@ -64,15 +80,7 @@ export async function mutateCart(
         break
       }
     }
-    for (const pageId of ["cart", "checkout"])
-      if (site.definition.routes[pageId])
-        for (const language of locales)
-          revalidatePath(
-            getPathname({
-              locale: language,
-              href: siteHref({ pageId, locale: language }),
-            })
-          )
+    revalidateCartPages()
     return { status: "saved" }
   } catch (error) {
     return { status: error instanceof CartError ? error.code : "failed" }
@@ -88,5 +96,27 @@ export async function readCart(
     return await cartPresentation(locale, after, marketsAfter)
   } catch {
     throw new Error("CART_UNAVAILABLE")
+  }
+}
+
+export async function placeSimulatedOrder(
+  locale: string,
+  revision: number,
+  destination: string
+) {
+  if (!hasLocale(locales, locale) || !checkoutSimulationEnabled())
+    return { status: "unavailable" } as const
+  try {
+    const order = await cartService().simulateCheckout(
+      locale,
+      revision,
+      destination
+    )
+    revalidateCartPages()
+    return { status: "created", id: order.id } as const
+  } catch (error) {
+    return {
+      status: error instanceof CartError ? error.code : "failed",
+    } as const
   }
 }

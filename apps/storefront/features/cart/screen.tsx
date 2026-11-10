@@ -1,7 +1,7 @@
 import { getTranslations } from "@workspace/i18n/server"
 import type { Locale } from "@/i18n/config"
-import { cartPresentation } from "./server"
-import { mutateCart, readCart } from "./actions"
+import { cartPresentation, checkoutSimulationEnabled } from "./server"
+import { mutateCart, readCart, placeSimulatedOrder } from "./actions"
 import { CartEditor } from "./editor"
 
 export async function CartScreen({
@@ -20,9 +20,6 @@ export async function CartScreen({
     "empty",
     "quantity",
     "remove",
-    "save",
-    "pending",
-    "saved",
     "unauthenticated",
     "invalid",
     "conflict",
@@ -30,17 +27,19 @@ export async function CartScreen({
     "marketConflict",
     "notInitialized",
     "failed",
-    "market",
-    "currency",
-    "selectMarket",
     "next",
-    "moreMarkets",
-    "refresh",
+    "firstPage",
+    "retry",
+    "increase",
+    "decrease",
     "subtotal",
+    "approximate",
     "reviewNotice",
+    "simulationNotice",
+    "deliveryAddress",
+    "placeSimulation",
+    "orderPlaced",
     "unavailableLines",
-    "inclusive",
-    "exclusive",
   ] as const
   const messages = Object.fromEntries(keys.map((key) => [key, t(key)]))
   return (
@@ -53,6 +52,11 @@ export async function CartScreen({
       }}
       messages={messages}
       reviewOnly={reviewOnly}
+      simulate={
+        reviewOnly && checkoutSimulationEnabled()
+          ? placeSimulatedOrder.bind(null, locale)
+          : undefined
+      }
     />
   )
 }

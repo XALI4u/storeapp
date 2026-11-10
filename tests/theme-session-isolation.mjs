@@ -343,7 +343,7 @@ try {
     await mutateTheme(
       db,
       "activate",
-      await form("classic"),
+      await form("canvas"),
       inactiveInvalidation
     ),
     "incompatible"

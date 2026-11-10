@@ -28,6 +28,8 @@ export function themeRuntime(output) {
       let dependency
       if (specifier === "@workspace/theme-contract/navigation")
         dependency = path.resolve("packages/theme-contract/src/navigation.tsx")
+      else if (specifier === "@workspace/theme-contract/cart")
+        dependency = path.resolve("packages/theme-contract/src/cart.tsx")
       else if (specifier.startsWith(".")) {
         const base = path.resolve(path.dirname(file), specifier)
         dependency = [base, `${base}.ts`, `${base}.tsx`].find(existsSync)

@@ -1,14 +1,14 @@
 import { headers } from "next/headers"
 import { notFound } from "next/navigation"
 import { NextIntlClientProvider } from "@workspace/i18n"
-import { getMessages, getTranslations } from "@workspace/i18n/server"
+import { getLocale, getMessages, getTranslations } from "@workspace/i18n/server"
 import { CAPABILITIES as C } from "@workspace/auth/access"
 import { getAdminAuth } from "@/features/auth/server"
 import { AccessDenied } from "@/features/auth/components/access-denied"
 import { localeInfo } from "@/i18n/config"
 import { storefrontLocales } from "@workspace/themes/site"
 import { mediaLabels } from "@/features/media/messages"
-import { Link } from "@/i18n/navigation"
+import { DetailHeading } from "@/components/icon-action"
 import { routes } from "@/config/routes"
 import { getCategoryService } from "../server"
 import { CategoryForm } from "./category-form"
@@ -43,16 +43,24 @@ export async function CategoryEditor({
     can(C.categoriesDelete),
   ])
   const t = await getTranslations("Categories"),
+    locale = await getLocale(),
     messages = await getMessages()
   const publication = await getCategoryService().publication()
   return (
     <div className="grid gap-6">
-      <Link
-        href={routes.categories}
-        className="w-fit text-sm underline-offset-4 hover:underline"
-      >
-        {t("back")}
-      </Link>
+      <DetailHeading
+        href={{
+          pathname: routes.categories,
+          query: { parent: category?.parentId ?? parentId ?? undefined },
+        }}
+        label={t("back")}
+        locale={locale}
+        title={
+          category
+            ? (category.translations[locale]?.name ?? t("edit"))
+            : t("create")
+        }
+      />
       <NextIntlClientProvider messages={{ Categories: messages.Categories }}>
         {publication?.revalidationPending && (
           <PublicationStatus canRetry={canPublish} />

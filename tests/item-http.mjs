@@ -318,7 +318,7 @@ try {
   assert.ok(basePrice.id)
   await invalidate("markets")
   await invalidate("pricing")
-  for (const theme of ["canvas", "tweeq"]) {
+  for (const theme of ["canvas"]) {
     await db
       .collection("storePresentation")
       .updateOne(
@@ -461,7 +461,7 @@ try {
           `/en/p/http-product?variant=${variant.id}&market=${market.id}`
         )
       ).text()
-    ).includes("The market or display currency is unavailable.")
+    ).includes("This offer is unavailable in the selected market or currency.")
   )
   market = await markets.save(market.id, market.revision, marketInput)
   await invalidate("markets")
@@ -619,7 +619,7 @@ try {
   )
   assert.ok(otherRead.body.includes('"lines":[]'))
   assert.ok(!otherRead.body.includes(baseOffer.id))
-  for (const theme of ["canvas", "tweeq"]) {
+  for (const theme of ["canvas"]) {
     await db
       .collection("storePresentation")
       .updateOne(
@@ -837,7 +837,7 @@ try {
   assert.ok(!html.includes("<title>Changed Product SEO</title>"))
   assert.deepEqual(failures, [])
   console.log(
-    "Product acceptance passed: Canvas/Tweeq, both languages, real admin authentication/grants, publication, translated slugs, lists, metadata, sitemap, variants, physical offers, exact market pricing and invalidation without rebuild."
+    "Product acceptance passed: Canvas, both languages, real admin authentication/grants, publication, translated slugs, lists, metadata, sitemap, variants, physical offers, exact market pricing and invalidation without rebuild."
   )
 } finally {
   for (const child of children.reverse())

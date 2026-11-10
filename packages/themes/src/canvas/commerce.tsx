@@ -126,6 +126,12 @@ export function Commerce({
                           {messages[quote.taxPolicy]}
                         </span>
                       </p>
+                      {quote.approximate && (
+                        <p className="text-sm text-muted-foreground">
+                          {messages["approximate-price"]}{" "}
+                          <bdi>{quote.approximate}</bdi>
+                        </p>
+                      )}
                       <CartButton
                         offerId={offer.id}
                         marketId={pricing.selectedMarket.id}

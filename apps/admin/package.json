@@ -34,6 +34,7 @@
     "sharp": "0.35.5",
     "@workspace/money": "workspace:*",
     "@workspace/markets": "workspace:*",
+    "@workspace/orders": "workspace:*",
     "@workspace/pricing": "workspace:*"
   },
   "devDependencies": {
