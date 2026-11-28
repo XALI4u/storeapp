@@ -7,53 +7,38 @@ import {
   saveMarketPreference,
   browseMarketPreferences,
 } from "@/features/markets/actions"
-import { MarketSelector } from "@/features/markets/selector"
-import { isMarketId } from "@workspace/markets/server"
+import { isMarketId } from "@workspace/commerce/markets/server"
 import type { PageSearchParams } from "./public-data"
-import { getTranslations } from "@workspace/i18n/server"
 import { loadRegisteredTheme } from "@workspace/themes/server"
 import type {
   RequestSlot,
-  RequestSource,
   ViewContext,
 } from "@workspace/theme-contract/definition"
+import { getAuthConfig } from "@/server/auth-config"
 import { getCustomer, getCustomerAuth } from "@/features/auth/server"
 import { authenticate, saveProfile, signOut } from "@/features/auth/actions"
-import {
-  AuthScreen,
-  AccountScreen,
-} from "@/features/auth/components/auth-screen"
-import { CustomerMenu } from "@/features/auth/components/customer-menu"
 import { SessionRefresh } from "@/features/auth/components/session-refresh"
 import { redirect } from "@/i18n/navigation"
 import { siteHref } from "@/config/site"
 import type { Locale } from "@/i18n/config"
-import { CartScreen } from "@/features/cart/screen"
+import { checkoutPresentation } from "@/features/checkout/presentation"
 import { cartPresentation } from "@/features/cart/server"
 import { mutateCart, readCart } from "@/features/cart/actions"
-
-export async function SlotPending({ source }: { source?: RequestSource }) {
-  const t = await getTranslations("Account")
-  if (source === "customer-cart" || source === "customer-checkout")
-    return (
-      <div
-        role="status"
-        aria-label={t("loading")}
-        className="grid animate-pulse gap-4"
-      >
-        <div className="h-9 rounded-md bg-muted" />
-        <div className="h-40 rounded-lg bg-muted" />
-        <div className="h-40 rounded-lg bg-muted" />
-      </div>
-    )
-  return (
-    <span
-      role="status"
-      aria-label={t("loading")}
-      className="inline-block size-4 animate-pulse rounded bg-muted"
-    />
-  )
-}
+import { hostedQuery, moyasarQuery } from "@/features/checkout/sandbox"
+import {
+  downloadPresentation,
+  downloadsQuery,
+} from "@/features/checkout/downloads"
+import {
+  manageSubscription,
+  resumeSubscriptionPayment,
+  startSelectedSubscription,
+  startSubscription,
+} from "@/features/subscriptions/actions"
+import {
+  subscriptionAccountView,
+  subscriptionCheckoutView,
+} from "@/features/subscriptions/server"
 
 export async function SessionMaintenance() {
   if (!(await getCustomer())) return null
@@ -90,67 +75,27 @@ export async function ThemeRequestSlot({
       isMarketId(market) ? market : null,
       typeof currency === "string" ? currency : null
     )
-    const page = await marketPage(locale)
+    const [page, pricing] = await Promise.all([
+      marketPage(locale),
+      storePricingContext(),
+    ])
+    const queryKeys = marketKeys.flatMap(({ market, currency, cursor }) =>
+      [market, currency, cursor].filter(
+        (key): key is string => key !== undefined
+      )
+    )
     return {
-      data: { ...current, choices: page.items, next: page.next },
+      data: {
+        ...current,
+        choices: page.items,
+        next: page.next,
+        baseCurrency: pricing?.currency ?? null,
+        queryKeys,
+      },
       actions: {
         save: saveMarketPreference.bind(null, locale),
         browse: browseMarketPreferences.bind(null, locale),
       },
-    }
-  }
-  // This component is only executed inside the request Suspense boundary.
-  if (!descriptor.renderer) {
-    switch (descriptor.source) {
-      case "market-selector": {
-        const t = await getTranslations({ locale, namespace: "MarketSelector" })
-        const selection = await marketSlot()
-        const keys = [
-          "choose",
-          "country",
-          "currency",
-          "save",
-          "pending",
-          "error",
-          "more",
-          "empty",
-        ] as const
-        return (
-          <MarketSelector
-            key={`${locale}:${selection.data.market?.id ?? ""}:${selection.data.currency ?? ""}`}
-            {...selection}
-            baseCurrency={(await storePricingContext())?.currency ?? null}
-            locale={locale}
-            labels={
-              Object.fromEntries(keys.map((key) => [key, t(key)])) as Record<
-                (typeof keys)[number],
-                string
-              >
-            }
-            queryKeys={marketKeys.flatMap(({ market, currency, cursor }) => [
-              market,
-              ...(currency ? [currency] : []),
-              ...(cursor ? [cursor] : []),
-            ])}
-          />
-        )
-      }
-      case "customer-cart":
-      case "customer-checkout":
-        return (
-          <CartScreen
-            locale={context.locale}
-            reviewOnly={descriptor.source === "customer-checkout"}
-          />
-        )
-      case "customer-menu":
-        return <CustomerMenu refreshSession={false} />
-      case "customer-account":
-        return <AccountScreen refreshSession={false} />
-      case "customer-login":
-        return <AuthScreen mode="login" />
-      case "customer-register":
-        return <AuthScreen mode="register" />
     }
   }
   const loaded = await loadRegisteredTheme(themeId)
@@ -164,8 +109,33 @@ export async function ThemeRequestSlot({
   }
   const customer = await getCustomer()
   switch (fragment.source) {
-    case "customer-cart":
+    case "subscription-checkout": {
+      const Render = fragment.render
+      const { first, data } = await subscriptionCheckoutView(
+        locale,
+        customer?.id
+      )
+      return (
+        <Render
+          {...context}
+          data={data}
+          actions={{
+            begin: startSubscription.bind(null, locale, first),
+            beginPlan: startSelectedSubscription.bind(null, locale),
+          }}
+        />
+      )
+    }
     case "customer-checkout": {
+      const Render = fragment.render
+      const query = await searchParams
+      const presentation = await checkoutPresentation(
+        locale,
+        query?.[hostedQuery] ?? query?.[moyasarQuery]
+      )
+      return <Render {...context} {...presentation} />
+    }
+    case "customer-cart": {
       const Render = fragment.render
       return (
         <Render
@@ -203,10 +173,16 @@ export async function ThemeRequestSlot({
             name: customer.name,
             email: customer.email,
             username: customer.username ?? null,
+            subscriptions: await subscriptionAccountView(customer.id, locale),
+            downloads: await downloadPresentation(customer.id, locale, {
+              before: (await searchParams)?.[downloadsQuery],
+            }),
           }}
           actions={{
             saveProfile: saveProfile.bind(null, locale),
             signOut: signOut.bind(null, locale),
+            manageSubscription: manageSubscription.bind(null, locale),
+            resumeSubscription: resumeSubscriptionPayment,
           }}
         />
       )
@@ -221,7 +197,7 @@ export async function ThemeRequestSlot({
       return (
         <Render
           {...context}
-          data={{ mode: "login" }}
+          data={{ mode: "login", passwordPolicy: getAuthConfig().password }}
           actions={{ authenticate: authenticate.bind(null, locale, "login") }}
         />
       )
@@ -236,7 +212,7 @@ export async function ThemeRequestSlot({
       return (
         <Render
           {...context}
-          data={{ mode: "register" }}
+          data={{ mode: "register", passwordPolicy: getAuthConfig().password }}
           actions={{
             authenticate: authenticate.bind(null, locale, "register"),
           }}

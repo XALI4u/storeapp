@@ -1,4 +1,5 @@
 import { IdentityPagination } from "./identity-pagination"
+import Form from "next/form"
 import { getTranslations } from "@workspace/i18n/server"
 import { CAPABILITIES as C } from "@workspace/auth/access"
 import { Badge } from "@workspace/ui/components/badge"
@@ -10,6 +11,7 @@ import { AccessDenied } from "@/features/auth/components/access-denied"
 import { routes } from "@/config/routes"
 import { Link } from "@/i18n/navigation"
 import { identityAccess, IDENTITY_PAGE_SIZE, pageOffset } from "../server"
+import { AdminTable } from "@/components/admin-table"
 
 export async function UsersScreen({
   searchParams,
@@ -21,7 +23,7 @@ export async function UsersScreen({
   const t = await getTranslations("Identity"),
     query = await searchParams
   const offset = pageOffset(query.offset),
-    search = typeof query.search === "string" ? query.search : ""
+    search = typeof query.search === "string" ? query.search.trim() : ""
   const result = await getAdminAuth().listUsers(
     headers,
     offset,
@@ -30,40 +32,59 @@ export async function UsersScreen({
   )
   return (
     <div className="grid gap-6">
-      <form className="flex flex-wrap items-end gap-3">
+      <Form
+        action=""
+        key={search}
+        prefetch={false}
+        className="flex flex-wrap items-end gap-3"
+      >
         <div className="grid gap-2">
           <Label htmlFor="user-search">{t("search")}</Label>
-          <Input id="user-search" name="search" defaultValue={search} />
+          <Input
+            id="user-search"
+            type="search"
+            name="search"
+            defaultValue={search}
+          />
         </div>
-        <Button type="submit">{t("search")}</Button>
-      </form>
-      <p>{t("total", { count: result.total })}</p>
-      {result.users.length === 0 && <p>{t("empty")}</p>}
-      {result.users.length > 0 && (
-        <ul className="divide-y rounded-xl border bg-card">
-          {result.users.map((user) => (
-            <li
-              key={user.id}
-              className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
-            >
-              <div className="grid min-w-0 gap-1">
+        <Button type="submit">{t("applySearch")}</Button>
+      </Form>
+      <p className="text-sm text-muted-foreground">
+        {t("total", { count: result.total })}
+      </p>
+      <AdminTable
+        caption={t("users")}
+        rows={result.users}
+        getKey={(user) => user.id}
+        empty={t("empty")}
+        columns={[
+          {
+            key: "user",
+            heading: t("name"),
+            cell: (user) => (
+              <div className="grid max-w-[24rem] gap-1 [overflow-wrap:anywhere] whitespace-normal">
                 <Link
                   href={`${routes.users}/${user.id}`}
-                  className="w-fit font-medium break-words hover:underline"
+                  prefetch={false}
+                  className="w-fit font-medium hover:underline"
                 >
                   {user.name}
                 </Link>
-                <bdi className="text-sm break-all text-muted-foreground">
-                  {user.email}
-                </bdi>
+                <bdi className="text-muted-foreground">{user.email}</bdi>
               </div>
-              <Badge variant="secondary">
+            ),
+          },
+          {
+            key: "status",
+            heading: t("statusColumn"),
+            cell: (user) => (
+              <Badge variant={user.banned ? "outline" : "secondary"}>
                 {t(user.banned ? "banned" : "active")}
               </Badge>
-            </li>
-          ))}
-        </ul>
-      )}
+            ),
+          },
+        ]}
+      />
       <IdentityPagination
         pathname={routes.users}
         offset={offset}

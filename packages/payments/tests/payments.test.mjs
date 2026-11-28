@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { moneyFromMinor } from "@workspace/money"
+import { moneyFromMinor } from "@workspace/commerce/money"
 import { verifyPayment } from "../src/contracts.ts"
 import { createMoyasarReader } from "../src/moyasar.ts"
 

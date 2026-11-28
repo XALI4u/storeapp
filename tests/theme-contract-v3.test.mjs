@@ -12,6 +12,7 @@ import {
   defaultSettings,
   parseSettings,
   validateThemeForSite,
+  isThemePageDisabled,
   ThemeValidationError,
 } from "../packages/theme-contract/src/definition/index.ts"
 import {
@@ -25,6 +26,52 @@ import {
   implementationFixture,
   siteFixture,
 } from "./fixtures/theme-v3.mjs"
+
+import {
+  marketCurrencies,
+  marketPreferenceLocation,
+  mergeMarketChoices,
+} from "../packages/theme-contract/src/market-preference.ts"
+
+test("market controls use display currencies, preserve the selected market and merge pages by ID", () => {
+  const first = { id: "sa", country: "SA", currency: "SAR", displayCurrencies: ["AED", "USD"] }
+  const second = { id: "ae", country: "AE", currency: "AED", displayCurrencies: ["USD"] }
+  const updated = { ...first, displayCurrencies: ["AED"] }
+
+  assert.deepEqual(marketCurrencies(null, "USD"), [])
+  assert.deepEqual(marketCurrencies(first, null), ["AED", "USD"])
+  assert.deepEqual(marketCurrencies(first, "USD"), ["USD", "AED"])
+  assert.deepEqual(mergeMarketChoices([first], [second, updated]), [updated, second])
+})
+
+test("changing market removes only the previous market query keys and preserves the anchor", () => {
+  const original = "https://example.test/ar/p/item?market=sa&tag=A&currency=USD&tag=B&cursor=next#details"
+  assert.equal(
+    marketPreferenceLocation(original, ["market", "currency", "cursor"]),
+    "https://example.test/ar/p/item?tag=A&tag=B#details"
+  )
+  assert.equal(marketPreferenceLocation(original, ["another-key"]), original)
+})
+
+test("subscription themes use direct checkout and omit the cart", () => {
+  const definition = definitionFixture()
+  definition.purchaseMode = "subscription"
+  definition.pages.checkout = {
+    ...definition.pages.home,
+    slots: { offer: { source: "subscription-checkout", params: {}, renderer: "plans" } },
+  }
+  const site = {
+    ...siteFixture(),
+    pageIds: [...siteFixture().pageIds, "cart", "checkout"],
+    availableSources: [...siteFixture().availableSources, "customer-cart", "customer-checkout", "subscription-checkout"],
+    requiredSlots: { ...siteFixture().requiredSlots, cart: ["customer-cart"], checkout: ["customer-checkout"] },
+  }
+  const settings = defaultSettings(definition)
+  assert.equal(validateThemeForSite(definition, site, settings).ok, true)
+  assert.equal(isThemePageDisabled(definition, "cart"), true)
+  definition.pages.checkout.slots.offer.source = "customer-checkout"
+  assert.equal(validateThemeForSite(definition, site, settings).ok, false)
+})
 
 test("category bindings validate their source-specific arguments and resource requirements", () => {
   const definition = definitionFixture()
@@ -251,6 +298,12 @@ test("activation detects missing pages, capabilities, languages and required flo
   )
 })
 
+test("a request slot must declare a theme-owned renderer", () => {
+  const definition = definitionFixture()
+  delete definition.pages.login.slots.form.renderer
+  assert.throws(() => validateThemeDefinition(definition), /MISSING_FIELD: .*\.renderer/)
+})
+
 test("renderer loading checks keys, fragment sources, fonts and matching catalog data", () => {
   const definition = definitionFixture()
   for (const mutate of [
@@ -295,6 +348,7 @@ test("renderer loading checks keys, fragment sources, fonts and matching catalog
   const implementation = implementationFixture()
   implementation.definition.layouts.default.slots["customer-menu"].renderer =
     "menu"
+  delete implementation.fragments["customer-menu"]
   implementation.fragments.menu = {
     source: "customer-account",
     render: () => null,

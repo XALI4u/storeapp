@@ -1,4 +1,6 @@
 "use server"
+import { applyBlueprint } from "@workspace/commerce/catalog/variants/library"
+import { storefrontLocales } from "@workspace/themes/site"
 import { revalidatePath } from "next/cache"
 import { hasLocale } from "@workspace/i18n"
 import {
@@ -6,16 +8,32 @@ import {
   type ItemInput,
   type ItemView,
   type ItemErrorCode,
-} from "@workspace/catalog/items"
+} from "@workspace/commerce/catalog/items"
+import {
+  VariantError,
+  type OptionBlueprint,
+} from "@workspace/commerce/catalog/variants"
 import { locales } from "@/i18n/config"
 import { routes } from "@/config/routes"
-import { getItemService, publishItemChanges } from "./server"
+import {
+  getCommerceService,
+  getItemService,
+  publishItemChanges,
+} from "./server"
 import { getAdminAuth } from "@/features/auth/server"
 import { headers } from "next/headers"
 import { CAPABILITIES } from "@workspace/auth/access"
 
 export type ItemActionState = {
-  status: "idle" | "saved" | "deleted" | "failed" | ItemErrorCode
+  status:
+    | "idle"
+    | "saved"
+    | "deleted"
+    | "failed"
+    | ItemErrorCode
+    | "invalidSelection"
+    | "duplicateCombination"
+    | "compositionLocked"
   revision?: number
   item?: ItemView
   revalidationPending?: boolean
@@ -24,11 +42,30 @@ export async function saveItem(
   locale: string,
   id: string | null,
   revision: number | null,
-  input: ItemInput
+  input: ItemInput,
+  blueprint?: OptionBlueprint
 ): Promise<ItemActionState> {
   if (!hasLocale(locales, locale)) return { status: "invalid" }
   try {
-    const item = await getItemService().save(id, revision, input)
+    const item = await getItemService().save(
+      id,
+      revision,
+      input,
+      blueprint
+        ? async (db, itemId, session) => {
+            await applyBlueprint(
+              db,
+              session,
+              getCommerceService(),
+              storefrontLocales,
+              blueprint,
+              itemId,
+              "draft",
+              null
+            )
+          }
+        : undefined
+    )
     revalidatePath(routes.products, "layout")
     return {
       status: "saved",
@@ -36,6 +73,16 @@ export async function saveItem(
       revalidationPending: !(await publishItemChanges()),
     }
   } catch (error) {
+    if (error instanceof VariantError)
+      return {
+        status:
+          error.code === "forbidden" ||
+          error.code === "notInitialized" ||
+          error.code === "compositionLocked" ||
+          error.code === "duplicateCombination"
+            ? error.code
+            : "invalidSelection",
+      }
     return { status: error instanceof ItemError ? error.code : "failed" }
   }
 }

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict"
+import { readFileSync } from "node:fs"
 import { createRequire } from "node:module"
 import { pathToFileURL } from "node:url"
 import vm from "node:vm"
@@ -8,6 +9,7 @@ const require = createRequire(
   new URL("../apps/admin/package.json", import.meta.url)
 )
 const React = require("react")
+const ts = require("typescript")
 const { renderToString } = require("react-dom/server")
 
 for (const entry of ["CommonJS", "ESM"]) {
@@ -64,4 +66,37 @@ for (const entry of ["CommonJS", "ESM"]) {
       assert.equal(root.style.colorScheme, expected)
     }
   })
+}
+
+for (const app of ["admin", "storefront"]) {
+  const appRequire = createRequire(
+    new URL(`../apps/${app}/package.json`, import.meta.url)
+  )
+  const commonJs = appRequire.resolve("next-themes")
+  for (const entry of [commonJs, commonJs.replace(/index\.js$/, "index.mjs")]) {
+    test(`${app}: ${entry.endsWith(".mjs") ? "ESM" : "CommonJS"} omits the bootstrap on client remount`, () => {
+      const { outputText } = ts.transpileModule(readFileSync(entry, "utf8"), {
+        fileName: "theme-package.js",
+        compilerOptions: { module: ts.ModuleKind.CommonJS, allowJs: true },
+      })
+      const module = { exports: {} }
+      vm.runInNewContext(outputText, {
+        module,
+        exports: module.exports,
+        require(name) {
+          return name === "react"
+            ? {
+                ...React,
+                useSyncExternalStore: (_subscribe, getSnapshot) =>
+                  getSnapshot(),
+              }
+            : appRequire(name)
+        },
+      })
+      const html = renderToString(
+        React.createElement(module.exports.ThemeProvider, null, "Fixture")
+      )
+      assert.equal(html, "Fixture")
+    })
+  }
 }

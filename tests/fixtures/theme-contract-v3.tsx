@@ -30,16 +30,16 @@ const definition = defineTheme({
     plain: {
       bindings: {},
       slots: {},
-      mainClassName: "",
-      skipLinkClassName: "",
-      skipLinkLabelKey: "skip",
+
+
+
     },
   },
   pages: {
     home: {
       layoutId: "plain",
       bindings: { profile: { source: "store-profile", params: {} } },
-      slots: { menu: { source: "customer-menu", params: {} } },
+      slots: { menu: { source: "customer-menu", params: {}, renderer: "menu" } },
       metadata: {
         title: { kind: "message", key: "title" },
         description: { kind: "message", key: "description" },
@@ -71,6 +71,6 @@ export const theme = defineImplementation({
   definition,
   pages: { home: Home },
   layouts: { plain: Layout },
-  fragments: {},
+  fragments: { menu: { source: "customer-menu", render: () => null } },
   fonts: {},
 })

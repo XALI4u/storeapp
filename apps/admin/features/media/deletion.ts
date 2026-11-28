@@ -1,8 +1,8 @@
 import "server-only"
 import type { connectDatabase } from "@workspace/database/server"
 type Db = Awaited<ReturnType<typeof connectDatabase>>["db"]
-import { itemUsesMedia } from "@workspace/catalog/items/server"
-import { categoryUsesMedia } from "@workspace/catalog/categories/server"
+import { itemUsesMedia } from "@workspace/commerce/catalog/items/server"
+import { categoryUsesMedia } from "@workspace/commerce/catalog/categories/server"
 import {
   mediaIds,
   mediaRecords,

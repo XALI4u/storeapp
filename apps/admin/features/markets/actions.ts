@@ -1,7 +1,7 @@
 "use server"
 import { headers } from "next/headers"
 import { hasLocale } from "@workspace/i18n"
-import { MarketError, type MarketView } from "@workspace/markets"
+import { MarketError, type MarketView } from "@workspace/commerce/markets"
 import { CAPABILITIES as C } from "@workspace/auth/access"
 import { getAdminAuth } from "@/features/auth/server"
 import { locales } from "@/i18n/config"
@@ -14,7 +14,7 @@ export async function browseMarkets(after: string | null = null) {
   }
 }
 export type MarketResult = {
-  status: "saved" | "failed" | import("@workspace/markets").MarketErrorCode
+  status: "saved" | "failed" | import("@workspace/commerce/markets").MarketErrorCode
   market?: MarketView
   revalidationPending?: boolean
 }

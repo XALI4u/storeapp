@@ -1,7 +1,8 @@
-import { Geist_Mono, Inter, Noto_Sans_Arabic } from "next/font/google"
+import localFont from "next/font/local"
 import { NextIntlClientProvider } from "@workspace/i18n"
 import { getLocale } from "@workspace/i18n/server"
 import { localeInfo, locales, type Locale } from "@/i18n/config"
+import { TooltipProvider } from "@workspace/ui/components/tooltip"
 import { DirectionProvider } from "@workspace/ui/components/direction"
 import { cn } from "@workspace/ui/lib/utils"
 
@@ -9,12 +10,24 @@ import "../globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
 import { PageNavigation } from "@/components/page-navigation"
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-sans" })
-const arabic = Noto_Sans_Arabic({
-  subsets: ["arabic"],
+const inter = localFont({
+  src: "../../../../packages/ui/fonts/Inter-Latin.woff2",
+  weight: "100 900",
+  display: "swap",
   variable: "--font-sans",
 })
-const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono" })
+const arabic = localFont({
+  src: "../../../../packages/ui/fonts/NotoSansArabic-Variable.ttf",
+  weight: "100 900",
+  display: "swap",
+  variable: "--font-sans",
+})
+const mono = localFont({
+  src: "../../../../packages/ui/fonts/GeistMono-Latin.woff2",
+  weight: "100 900",
+  display: "swap",
+  variable: "--font-mono",
+})
 const fonts = { ar: arabic, en: inter } satisfies Record<
   Locale,
   { variable: string }
@@ -31,21 +44,20 @@ export default async function RootLayout({
   const direction = localeInfo[locale].direction
 
   return (
-    <html
-      lang={locale}
-      dir={direction}
-      suppressHydrationWarning
-      className={cn(
-        "font-sans antialiased",
-        mono.variable,
-        fonts[locale].variable
-      )}
-    >
-      <body>
+    <html lang={locale} dir={direction} suppressHydrationWarning>
+      <body
+        className={cn(
+          "font-sans antialiased",
+          mono.variable,
+          fonts[locale].variable
+        )}
+      >
         <NextIntlClientProvider>
           <DirectionProvider direction={direction}>
             <ThemeProvider>
-              <PageNavigation>{children}</PageNavigation>
+              <TooltipProvider delay={350}>
+                <PageNavigation>{children}</PageNavigation>
+              </TooltipProvider>
             </ThemeProvider>
           </DirectionProvider>
         </NextIntlClientProvider>

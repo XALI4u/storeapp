@@ -1,10 +1,80 @@
 "use client"
 
-import { useState, useTransition } from "react"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { Globe02Icon } from "@hugeicons/core-free-icons"
+import { useId } from "react"
+import { useMarketSelection } from "@workspace/theme-contract/markets"
+import { Button } from "@workspace/ui/components/button"
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@workspace/ui/components/dialog"
+import { Field, FieldLabel } from "@workspace/ui/components/field"
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@workspace/ui/components/select"
+import { ToolbarTooltip } from "@workspace/ui/compositions/toolbar-tooltip"
 import type {
   MarketSelection,
   MarketSelectionActions,
 } from "@workspace/theme-contract/definition"
+
+type Option = { value: string; label: string }
+
+function MarketField({
+  label,
+  value,
+  placeholder,
+  items,
+  disabled,
+  onChange,
+}: {
+  label: string
+  value: string | null
+  placeholder?: string
+  items: Option[]
+  disabled: boolean
+  onChange: (value: string) => void
+}) {
+  const id = useId()
+
+  return (
+    <Field data-disabled={disabled}>
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <Select
+        value={value}
+        items={items}
+        disabled={disabled}
+        onValueChange={(nextValue) => {
+          if (nextValue !== null) onChange(nextValue)
+        }}
+      >
+        <SelectTrigger id={id}>
+          <SelectValue placeholder={placeholder} />
+        </SelectTrigger>
+        <SelectContent align="start" alignItemWithTrigger={false}>
+          <SelectGroup>
+            {items.map(({ value, label }) => (
+              <SelectItem key={value} value={value}>
+                {label}
+              </SelectItem>
+            ))}
+          </SelectGroup>
+        </SelectContent>
+      </Select>
+    </Field>
+  )
+}
 
 export function MarketSelector({
   data,
@@ -24,152 +94,126 @@ export function MarketSelector({
     | "pending"
     | "error"
     | "more"
-    | "empty",
+    | "empty"
+    | "cancel"
+    | "selectCountry",
     string
   >
   locale: string
   queryKeys: readonly string[]
   baseCurrency: string | null
 }) {
-  const [choices, setChoices] = useState(() =>
-    data.market && !data.choices.some((choice) => choice.id === data.market?.id)
-      ? [data.market, ...data.choices]
-      : data.choices
-  )
-  const [next, setNext] = useState(data.next)
-  const [country, setCountry] = useState(data.market?.country ?? "")
-  const [currency, setCurrency] = useState(data.currency ?? "")
-  const [pending, start] = useTransition()
-  const [failed, setFailed] = useState(false)
-  const market = choices.find((choice) => choice.country === country)
-  const currencyChoices = [
-    ...new Set([
-      ...(baseCurrency ? [baseCurrency] : []),
-      ...(market?.displayCurrencies ?? []),
-    ]),
-  ]
+  const {
+    choices,
+    country,
+    currency,
+    selectedMarket: market,
+    currencies: currencyChoices,
+    pending,
+    saving,
+    failed,
+    canSave,
+    hasMore,
+    chooseCountry,
+    chooseCurrency,
+    save,
+    browseMore,
+    reset,
+  } = useMarketSelection({ ...data, baseCurrency, queryKeys }, actions)
   const countries = new Intl.DisplayNames(locale, { type: "region" })
   const currencies = new Intl.DisplayNames(locale, { type: "currency" })
+
   return (
-    <details className="relative text-sm">
-      <summary className="cursor-pointer rounded-md border px-3 py-2">
-        {data.market
-          ? data.currency
-            ? `${countries.of(data.market.country)} · ${data.currency}`
-            : countries.of(data.market.country)
-          : labels.choose}
-      </summary>
-      <form
-        className="absolute end-0 z-20 mt-2 grid w-64 gap-3 rounded-lg border bg-background p-4 shadow-lg"
-        onSubmit={(event) => {
-          event.preventDefault()
-          start(async () => {
-            setFailed(false)
-            try {
-              if (!(await actions.save(country, currency))) {
-                setFailed(true)
-                return
-              }
-              const url = new URL(window.location.href)
-              for (const key of queryKeys) url.searchParams.delete(key)
-              window.location.replace(url.href)
-            } catch {
-              setFailed(true)
-            }
-          })
-        }}
-      >
-        {choices.length ? (
-          <>
-            <label className="grid gap-1">
-              {labels.country}
-              <select
-                required
-                disabled={pending}
-                value={country}
-                className="w-full rounded border bg-background p-2"
-                onChange={(event) => {
-                  setCountry(event.target.value)
-                  setCurrency(
-                    baseCurrency ??
-                      choices.find(
-                        (choice) => choice.country === event.target.value
-                      )?.currency ??
-                      ""
-                  )
-                }}
-              >
-                <option value="">{labels.choose}</option>
-                {choices.map((choice) => (
-                  <option key={choice.id} value={choice.country}>
-                    {countries.of(choice.country)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {market && (
-              <label className="grid gap-1">
-                {labels.currency}
-                <select
-                  disabled={pending}
-                  value={currency}
-                  className="w-full rounded border bg-background p-2"
-                  onChange={(event) => setCurrency(event.target.value)}
-                >
-                  {currencyChoices.map((code) => (
-                    <option key={code} value={code}>
-                      {currencies.of(code)} ({code})
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-            <button
-              type="submit"
-              disabled={
-                pending || !market || !currencyChoices.includes(currency)
-              }
-              className="rounded bg-primary p-2 text-primary-foreground disabled:opacity-50"
-            >
-              {pending ? labels.pending : labels.save}
-            </button>
-          </>
-        ) : (
-          <p>{labels.empty}</p>
-        )}
-        {next && (
-          <button
-            type="button"
-            disabled={pending}
-            className="underline"
-            onClick={() =>
-              start(async () => {
-                try {
-                  const page = await actions.browse(next)
-                  if (!page) {
-                    setFailed(true)
-                    return
-                  }
-                  setChoices((previous) => [
-                    ...previous,
-                    ...page.items.filter(
-                      (choice) =>
-                        !previous.some((existing) => existing.id === choice.id)
-                    ),
-                  ])
-                  setNext(page.next)
-                  setFailed(false)
-                } catch {
-                  setFailed(true)
-                }
-              })
-            }
+    <Dialog
+      onOpenChange={(open, event) => {
+        if (pending) {
+          event.cancel()
+          return
+        }
+        if (open) reset()
+      }}
+    >
+      <ToolbarTooltip
+        label={labels.choose}
+        trigger={
+          <DialogTrigger
+            render={<Button type="button" variant="ghost" size="icon-lg" />}
+            aria-label={labels.choose}
           >
-            {labels.more}
-          </button>
-        )}
-        {failed && <p role="alert">{labels.error}</p>}
-      </form>
-    </details>
+            <HugeiconsIcon icon={Globe02Icon} aria-hidden="true" />
+          </DialogTrigger>
+        }
+      />
+      <DialogContent showCloseButton={false}>
+        <DialogHeader>
+          <DialogTitle>{labels.choose}</DialogTitle>
+        </DialogHeader>
+        <form
+          className="grid gap-4"
+          aria-busy={pending}
+          onSubmit={(event) => {
+            event.preventDefault()
+            void save()
+          }}
+        >
+          {choices.length > 0 ? (
+            <div className="grid gap-4">
+              <MarketField
+                label={labels.country}
+                placeholder={labels.selectCountry}
+                value={country || null}
+                items={choices.map((choice) => ({
+                  value: choice.country,
+                  label: countries.of(choice.country) ?? choice.country,
+                }))}
+                disabled={pending}
+                onChange={chooseCountry}
+              />
+              {market && (
+                <MarketField
+                  label={labels.currency}
+                  value={currency || null}
+                  items={currencyChoices.map((code) => ({
+                    value: code,
+                    label: `${currencies.of(code) ?? code} (${code})`,
+                  }))}
+                  disabled={pending}
+                  onChange={chooseCurrency}
+                />
+              )}
+            </div>
+          ) : (
+            <p>{labels.empty}</p>
+          )}
+          {hasMore && (
+            <div>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={pending}
+                onClick={browseMore}
+              >
+                {labels.more}
+              </Button>
+            </div>
+          )}
+          {failed && <p role="alert">{labels.error}</p>}
+          <DialogFooter>
+            <DialogClose
+              render={
+                <Button type="button" variant="outline" disabled={pending} />
+              }
+            >
+              {labels.cancel}
+            </DialogClose>
+            {choices.length > 0 && (
+              <Button type="submit" disabled={pending || !canSave}>
+                {saving ? labels.pending : labels.save}
+              </Button>
+            )}
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   )
 }

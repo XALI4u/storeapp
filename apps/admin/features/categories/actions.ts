@@ -6,7 +6,7 @@ import {
   type CategoryInput,
   type CategoryView,
   type CategoryErrorCode,
-} from "@workspace/catalog/categories"
+} from "@workspace/commerce/catalog/categories"
 import { locales } from "@/i18n/config"
 import { routes } from "@/config/routes"
 import { getCategoryService, publishCategoryChanges } from "./server"

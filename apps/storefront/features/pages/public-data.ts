@@ -1,13 +1,14 @@
-import { currencyScale, MoneyError } from "@workspace/money"
+import { parseVariantSelection } from "@workspace/commerce/catalog/variants/public"
+import { currencyScale, MoneyError } from "@workspace/commerce/money"
 import { getPublicCommerce } from "@/server/commerce"
-import { VariantError } from "@workspace/catalog/variants"
+import { VariantError } from "@workspace/commerce/catalog/variants"
 import "server-only"
-import { parseItemCursor } from "@workspace/catalog/items/public"
-import { ItemError } from "@workspace/catalog/items"
+import { parseItemCursor } from "@workspace/commerce/catalog/items/public"
+import { ItemError } from "@workspace/commerce/catalog/items"
 import { getItemList } from "@/server/items"
 import { notFound } from "next/navigation"
-import { parseCategoryCursor } from "@workspace/catalog/categories/public"
-import { CategoryError } from "@workspace/catalog/categories"
+import { parseCategoryCursor } from "@workspace/commerce/catalog/categories/public"
+import { CategoryError } from "@workspace/commerce/catalog/categories"
 import type {
   PublicBinding,
   PublicBindingValues,
@@ -75,6 +76,19 @@ export async function publicQueries(
           currencyScale(value)
           return [name, value as string]
         }
+        if (
+          value &&
+          groups.some((group) =>
+            Object.values(group).some(
+              (binding) =>
+                binding.source === "item-commerce" &&
+                binding.params.variantQuery === name
+            )
+          )
+        ) {
+          parseVariantSelection(value)
+          return [name, value]
+        }
         if (isItem || isCommerce) return [name, parseItemCursor(value)]
         const cursor = parseCategoryCursor(value)
         return [name, cursor ? `${cursor.position}:${cursor.id}` : null]
@@ -82,7 +96,8 @@ export async function publicQueries(
         if (
           error instanceof CategoryError ||
           error instanceof ItemError ||
-          error instanceof MoneyError
+          error instanceof MoneyError ||
+          error instanceof VariantError
         )
           notFound()
         throw error
@@ -135,7 +150,8 @@ export async function resolvePublicBindings(
           binding.params.marketsCursorQuery
             ? (queries[binding.params.marketsCursorQuery] ?? null)
             : null,
-          Boolean(binding.params.marketQuery)
+          Boolean(binding.params.marketQuery),
+          binding.params.offerMode
         )
         if (!commerce) notFound()
         result[key] = { ...commerce, queries: binding.params }
@@ -153,7 +169,8 @@ export async function resolvePublicBindings(
         binding.params.category === "current" ? resource!.id : null,
         binding.params.cursorQuery
           ? (queries[binding.params.cursorQuery] ?? null)
-          : null
+          : null,
+        binding.params.offerMode
       )
       result[key] = {
         items: list.items.map((item) => ({

@@ -1,10 +1,44 @@
-import { moneyFromMinor, type Money } from "@workspace/money"
+import type { ShippingLocation, ShippingParcel } from "@workspace/commerce/orders/delivery"
+export type { ShippingAddress, ShippingLocation, ShippingParcel } from "@workspace/commerce/orders/delivery"
+import { currencyScale, moneyFromMinor, type Money } from "@workspace/commerce/money"
 
 export type ShippingRate = {
   provider: string
   optionId: string
   carrier: string
+  serviceName?: string
   cost: Money
+}
+
+export type ShippingRateInput = {
+  origin: ShippingLocation
+  destination: ShippingLocation
+  currency: string
+  parcel: ShippingParcel
+}
+
+export function validateShippingRateInput({
+  origin,
+  destination,
+  currency,
+  parcel,
+}: ShippingRateInput) {
+  currencyScale(currency)
+  if (
+    !/^[A-Z]{2}$/.test(origin.country) ||
+    !/^[A-Z]{2}$/.test(destination.country) ||
+    !origin.city.trim() ||
+    !destination.city.trim() ||
+    ![
+      parcel.actualWeightGrams,
+      parcel.volumetricWeightGrams,
+      parcel.lengthMm,
+      parcel.widthMm,
+      parcel.heightMm,
+      parcel.count,
+    ].every((value) => Number.isSafeInteger(value) && value > 0)
+  )
+    throw new Error("INVALID_SHIPPING_RATE_INPUT")
 }
 
 export type ShippingQuoteScope = {
@@ -20,7 +54,7 @@ export type ShippingQuote = {
   rates: readonly ShippingRate[]
 }
 
-export type ShippingQuoteReader<Input> = {
+export type ShippingQuoteReader<Input = ShippingRateInput> = {
   id: string
   rates: (
     input: Input,
@@ -28,10 +62,12 @@ export type ShippingQuoteReader<Input> = {
   ) => Promise<readonly ShippingRate[]>
 }
 
+export type ShippingRateSelection = Pick<ShippingRate, "provider" | "optionId">
+
 export function selectShippingRate(
   quote: ShippingQuote,
   scope: ShippingQuoteScope,
-  selection: { provider: string; optionId: string },
+  selection: ShippingRateSelection,
   now: Date
 ) {
   if (

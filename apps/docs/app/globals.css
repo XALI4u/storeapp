@@ -1,0 +1,17 @@
+@import "tailwindcss";
+@import "fumadocs-ui/css/neutral.css";
+@import "fumadocs-ui/css/preset.css";
+
+@theme inline {
+  --font-sans: Tahoma, "Segoe UI", Arial, sans-serif;
+}
+
+pre {
+  direction: ltr;
+  text-align: left;
+}
+
+:not(pre) > code {
+  unicode-bidi: isolate;
+  direction: ltr;
+}

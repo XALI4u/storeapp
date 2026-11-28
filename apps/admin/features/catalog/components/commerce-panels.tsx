@@ -16,6 +16,7 @@ import {
 } from "@workspace/ui/components/alert-dialog"
 import { HugeiconsIcon } from "@hugeicons/react"
 import type { CommerceResult } from "../commerce-actions"
+import { storeBlueprint, storeProductGroup } from "../library-actions"
 import { Button } from "@workspace/ui/components/button"
 import {
   Card,
@@ -26,8 +27,15 @@ import {
 } from "@workspace/ui/components/card"
 import { TextField } from "@/components/forms/text-field"
 import { IconButton } from "@/components/icon-action"
-import { PencilEdit01Icon, Delete02Icon } from "@hugeicons/core-free-icons"
-import { VARIANT_LIMITS } from "@workspace/catalog/variants"
+import {
+  PencilEdit01Icon,
+  Delete02Icon,
+  Bookmark01Icon,
+  ArrowDown01Icon,
+  Add01Icon,
+  Tag01Icon,
+} from "@hugeicons/core-free-icons"
+import { VARIANT_LIMITS } from "@workspace/commerce/catalog/variants"
 import {
   readSimpleSku,
   saveSimpleSku,
@@ -40,6 +48,31 @@ import {
   VariantFields,
   type CommerceModel,
 } from "./commerce-fields"
+
+function SaveLibraryButton({
+  model,
+  save,
+}: {
+  model: CommerceModel
+  save: () => Promise<{ ok: boolean }>
+}) {
+  const [status, setStatus] = useState<"saved" | "failed" | null>(null)
+  return (
+    <div>
+      <IconButton
+        icon={Bookmark01Icon}
+        label={model.t("saveLibrary")}
+        disabled={model.pending}
+        onClick={() =>
+          model.start(async () => {
+            setStatus((await save()).ok ? "saved" : "failed")
+          })
+        }
+      />
+      {status && <p role="status">{model.t(status)}</p>}
+    </div>
+  )
+}
 
 function CommerceDrawer({
   model,
@@ -207,7 +240,7 @@ export function OptionsPanel({ model }: { model: CommerceModel }) {
     <>
       <Card>
         <CardHeader>
-          <CardTitle>{t("groups")}</CardTitle>
+          <CardTitle className="sr-only">{t("groups")}</CardTitle>
           {permissions.write && (
             <CardAction>
               <Button
@@ -236,24 +269,37 @@ export function OptionsPanel({ model }: { model: CommerceModel }) {
                 key={row.id}
                 className="flex flex-wrap items-center gap-2 border-b py-2"
               >
-                <span className="min-w-0 flex-1 font-medium break-words">
-                  {groupName(row)}
-                </span>
                 <Button
                   type="button"
-                  variant={group?.id === row.id ? "secondary" : "outline"}
-                  aria-pressed={group?.id === row.id}
+                  variant="ghost"
+                  className="h-auto min-w-0 flex-1 justify-start text-start whitespace-normal"
+                  aria-expanded={group?.id === row.id}
                   disabled={pending}
                   onClick={() =>
                     start(async () => {
+                      if (group?.id === row.id) {
+                        setGroup(null)
+                        return
+                      }
                       setGroup(row)
                       setValues({ items: [], next: null })
                       await load("values", null, row.id)
                     })
                   }
                 >
-                  {t("browseValues")}
+                  <HugeiconsIcon
+                    icon={ArrowDown01Icon}
+                    className={group?.id === row.id ? "rotate-180" : undefined}
+                    aria-hidden="true"
+                  />
+                  {groupName(row)}
                 </Button>
+                {permissions.write && (
+                  <SaveLibraryButton
+                    model={model}
+                    save={() => storeProductGroup(itemId, row)}
+                  />
+                )}
                 <IconButton
                   icon={PencilEdit01Icon}
                   label={t("edit")}
@@ -280,6 +326,72 @@ export function OptionsPanel({ model }: { model: CommerceModel }) {
                     }
                   />
                 )}
+                {group?.id === row.id && (
+                  <div className="grid w-full gap-2 border-s ps-3">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={pending || !permissions.write}
+                      onClick={(event) => {
+                        openEditor("option", event.currentTarget)
+                        setOptionKind("value")
+                        setOption(null)
+                        setLabels({})
+                      }}
+                    >
+                      {t("newValue")}
+                    </Button>
+                    {values.items.length === 0 && (
+                      <CommerceEmpty title={t("emptyValues")} />
+                    )}
+                    {values.items.map((row) => (
+                      <div
+                        key={row.id}
+                        className="flex flex-wrap items-center gap-2 border-b py-2"
+                      >
+                        <span className="min-w-0 flex-1 font-medium break-words">
+                          {groupName(row)}
+                        </span>
+                        <IconButton
+                          icon={PencilEdit01Icon}
+                          label={t("edit")}
+                          disabled={pending || !permissions.write}
+                          onClick={(event) => {
+                            openEditor("option", event.currentTarget)
+                            setOptionKind("value")
+                            setOption(row)
+                            setLabels({ ...row.labels })
+                          }}
+                        />
+                        {permissions.remove && (
+                          <DeleteDraft
+                            model={model}
+                            name={groupName(row)}
+                            remove={() =>
+                              removeCommerce(
+                                locale,
+                                itemId,
+                                "option",
+                                row.id,
+                                row.revision
+                              )
+                            }
+                          />
+                        )}
+                      </div>
+                    ))}
+                    {values.next && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={pending}
+                        onClick={() => start(() => load("values", values.next))}
+                      >
+                        {t("next")}
+                      </Button>
+                    )}
+                  </div>
+                )}
               </div>
             ))}
             {groups.next && (
@@ -291,73 +403,6 @@ export function OptionsPanel({ model }: { model: CommerceModel }) {
               >
                 {t("next")}
               </Button>
-            )}
-            {group && (
-              <div className="grid gap-3 rounded-lg border p-4">
-                <h3 className="font-medium">{groupName(group)}</h3>
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={pending || !permissions.write}
-                  onClick={(event) => {
-                    openEditor("option", event.currentTarget)
-                    setOptionKind("value")
-                    setOption(null)
-                    setLabels({})
-                  }}
-                >
-                  {t("newValue")}
-                </Button>
-                {values.items.length === 0 && (
-                  <CommerceEmpty title={t("emptyValues")} />
-                )}
-                {values.items.map((row) => (
-                  <div
-                    key={row.id}
-                    className="flex flex-wrap items-center gap-2 border-b py-2"
-                  >
-                    <span className="min-w-0 flex-1 font-medium break-words">
-                      {groupName(row)}
-                    </span>
-                    <IconButton
-                      icon={PencilEdit01Icon}
-                      label={t("edit")}
-                      disabled={pending || !permissions.write}
-                      onClick={(event) => {
-                        openEditor("option", event.currentTarget)
-                        setOptionKind("value")
-                        setOption(row)
-                        setLabels({ ...row.labels })
-                      }}
-                    />
-                    {permissions.remove && (
-                      <DeleteDraft
-                        model={model}
-                        name={groupName(row)}
-                        remove={() =>
-                          removeCommerce(
-                            locale,
-                            itemId,
-                            "option",
-                            row.id,
-                            row.revision
-                          )
-                        }
-                      />
-                    )}
-                  </div>
-                ))}
-                {values.next && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={pending}
-                    onClick={() => start(() => load("values", values.next))}
-                  >
-                    {t("next")}
-                  </Button>
-                )}
-              </div>
             )}
             <CommerceDrawer
               model={model}
@@ -392,7 +437,8 @@ export function OptionsPanel({ model }: { model: CommerceModel }) {
                 labels,
                 setLabels,
                 pending || !permissions.write,
-                "option-name"
+                "option-name",
+                t(optionKind === "group" ? "groupExample" : "valueExample")
               )}
             </CommerceDrawer>
           </div>
@@ -477,7 +523,7 @@ export function VariantsPanel({ model }: { model: CommerceModel }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{t("variants")}</CardTitle>
+        <CardTitle className="sr-only">{t("variants")}</CardTitle>
         {permissions.write && (
           <CardAction>
             <Button
@@ -515,6 +561,20 @@ export function VariantsPanel({ model }: { model: CommerceModel }) {
                   <bdi className="text-sm text-muted-foreground">{row.sku}</bdi>
                 ) : null}
               </div>
+              {permissions.write && !!row.choiceLabels?.length && (
+                <SaveLibraryButton
+                  model={model}
+                  save={() =>
+                    storeBlueprint({
+                      groups: row.choiceLabels!.map((choice) => ({
+                        labels: choice.group,
+                        values: [choice.value],
+                        selected: 0,
+                      })),
+                    })
+                  }
+                />
+              )}
               <Badge variant="secondary">{t(row.status)}</Badge>
               <IconButton
                 icon={PencilEdit01Icon}
@@ -531,9 +591,9 @@ export function VariantsPanel({ model }: { model: CommerceModel }) {
                 }}
               />
               {permissions.offersRead && permissions.offersWrite && (
-                <Button
-                  type="button"
-                  variant="outline"
+                <IconButton
+                  icon={Add01Icon}
+                  label={t("newOffer")}
                   disabled={pending || !permissions.offersWrite}
                   onClick={(event) => {
                     openEditor("offer", event.currentTarget)
@@ -546,9 +606,7 @@ export function VariantsPanel({ model }: { model: CommerceModel }) {
                     })
                     setStep("offers")
                   }}
-                >
-                  {t("newOffer")}
-                </Button>
+                />
               )}
               {permissions.remove && !row.published && (
                 <DeleteDraft
@@ -632,7 +690,7 @@ export function OffersPanel({ model }: { model: CommerceModel }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{t("offers")}</CardTitle>
+        <CardTitle className="sr-only">{t("offers")}</CardTitle>
         {permissions.offersWrite && (
           <CardAction>
             <Button
@@ -688,14 +746,12 @@ export function OffersPanel({ model }: { model: CommerceModel }) {
                 }}
               />
               {permissions.pricingRead && (
-                <Button
-                  type="button"
-                  variant="outline"
+                <IconButton
+                  icon={Tag01Icon}
+                  label={t("prices")}
                   disabled={pending}
                   onClick={() => start(() => showPricing(row.id))}
-                >
-                  {t("prices")}
-                </Button>
+                />
               )}
               {permissions.offersDelete && !row.published && (
                 <DeleteDraft

@@ -6,9 +6,9 @@ import type {
   OfferView,
   VariantInput,
   OfferInput,
-  PhysicalMode,
+  OfferMode,
   CatalogPage,
-} from "@workspace/catalog/variants"
+} from "@workspace/commerce/catalog/variants"
 import { openOfferPricing } from "@/features/pricing/actions"
 import { readCommerce, type CommerceResult } from "./commerce-actions"
 
@@ -28,6 +28,7 @@ export function useCommerceEditor({
   itemId,
   productLabels,
   preparation = "ready",
+  fixedMode,
   simpleSku: initialSimpleSku,
   contentLocales,
   permissions,
@@ -38,7 +39,8 @@ export function useCommerceEditor({
 }: {
   itemId: string
   productLabels: Readonly<Record<string, string>>
-  preparation?: PhysicalMode
+  preparation?: OfferMode
+  fixedMode?: OfferMode
   simpleSku: { sku: string | null; revision: number }
   contentLocales: readonly { value: string; label: string }[]
   permissions: Permissions
@@ -104,7 +106,15 @@ export function useCommerceEditor({
   ) => {
     const response = await readCommerce(itemId, kind, groupId, after)
     if (!response.ok) return false
-    if (response.kind === "groups") setGroups(response.data)
+    if (response.kind === "groups")
+      setGroups((previous) =>
+        after
+          ? {
+              items: [...previous.items, ...response.data.items],
+              next: response.data.next,
+            }
+          : response.data
+      )
     if (response.kind === "values") setValues(response.data)
     if (response.kind === "variants") setVariants(response.data)
     if (response.kind === "offers") setOffers(response.data)
@@ -158,6 +168,7 @@ export function useCommerceEditor({
     contentLocales,
     permissions,
     preparation,
+    fixedMode,
     productLabels,
     step,
     setStep,

@@ -1,9 +1,10 @@
-import { initializeOrders } from "../packages/orders/src/server.ts"
-import { initializeInventory } from "../packages/inventory/src/server.ts"
-import { initializeCarts } from "../packages/carts/src/initialize.ts"
-import { initializeMarkets } from "../packages/markets/src/initialize.ts"
-import { initializePricing } from "../packages/pricing/src/initialize.ts"
-import { initializeCommerce } from "../packages/catalog/src/variants/initialize.ts"
+import { initializePaymentAdmin } from "../packages/payments/src/payment-admin.ts"
+import { initializeOrders } from "../packages/commerce/src/orders/server.ts"
+import { initializeInventory } from "../packages/commerce/src/inventory/server.ts"
+import { initializeCarts } from "../packages/commerce/src/carts/initialize.ts"
+import { initializeMarkets } from "../packages/commerce/src/markets/initialize.ts"
+import { initializePricing } from "../packages/commerce/src/pricing/initialize.ts"
+import { initializeCommerce } from "../packages/commerce/src/catalog/variants/initialize.ts"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { readAuthConfig } from "../packages/auth/src/config.ts"
@@ -17,8 +18,8 @@ import {
   initializeDatabase,
   readInitializationPolicy,
 } from "../packages/database/src/initialization.ts"
-import { initializeItems } from "../packages/catalog/src/items/initialize.ts"
-import { initializeCategories } from "../packages/catalog/src/categories/initialize.ts"
+import { initializeItems } from "../packages/commerce/src/catalog/items/initialize.ts"
+import { initializeCategories } from "../packages/commerce/src/catalog/categories/initialize.ts"
 import {
   initializePresentation,
   readPresentation,
@@ -82,6 +83,10 @@ export async function initializeDeployment(env) {
         {
           id: "order-indexes",
           run: () => initializeOrders(db),
+        },
+        {
+          id: "payment-admin-indexes",
+          run: () => initializePaymentAdmin(db),
         },
         {
           id: "category-indexes",

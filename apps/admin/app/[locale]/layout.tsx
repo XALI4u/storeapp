@@ -1,4 +1,3 @@
-import { Geist_Mono, Inter } from "next/font/google"
 import localFont from "next/font/local"
 import { NextIntlClientProvider } from "@workspace/i18n"
 import { getLocale } from "@workspace/i18n/server"
@@ -10,15 +9,25 @@ import "../globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
 import { getClientMessages } from "@/i18n/client-messages"
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-sans" })
+const inter = localFont({
+  src: "../../../../packages/ui/fonts/Inter-Latin.woff2",
+  weight: "100 900",
+  display: "swap",
+  variable: "--font-sans",
+})
 const arabic = localFont({
-  src: "../fonts/NotoSansArabic-Variable.ttf",
+  src: "../../../../packages/ui/fonts/NotoSansArabic-Variable.ttf",
   weight: "100 900",
   style: "normal",
   display: "swap",
   variable: "--font-sans",
 })
-const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono" })
+const mono = localFont({
+  src: "../../../../packages/ui/fonts/GeistMono-Latin.woff2",
+  weight: "100 900",
+  display: "swap",
+  variable: "--font-mono",
+})
 const fonts = { ar: arabic, en: inter } satisfies Record<
   Locale,
   { variable: string }

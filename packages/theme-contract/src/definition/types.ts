@@ -1,3 +1,4 @@
+import type { DownloadListView, OfferPresentation } from "../downloads.tsx"
 import type { ReactNode } from "react"
 import type { PageTarget } from "../routing/types.ts"
 
@@ -73,6 +74,7 @@ export type PublicBinding =
         marketsCursorQuery?: string
         variantsCursorQuery: string
         offersCursorQuery: string
+        offerMode?: "digital"
       }>
     }>
   | Readonly<{ source: "item"; params: Readonly<Record<string, never>> }>
@@ -80,6 +82,7 @@ export type PublicBinding =
       source: "item-list"
       params: Readonly<{
         category: "all" | "current"
+        offerMode?: "digital"
         pageId: string | null
         cursorQuery?: string
       }>
@@ -117,6 +120,13 @@ export type PublicData = {
       }[]
     }>
 
+    picker: Readonly<{
+      token: string | null
+      previousSteps?: readonly { choices: readonly { groupId: string; group: string; valueId: string; value: string; token: string }[]; next: string | null }[]
+      chosen: readonly { groupId: string; group: string; valueId: string; value: string; before: string | null }[]
+      choices: readonly { groupId: string; group: string; valueId: string; value: string; token: string }[]
+      next: string | null
+    }>
     variants: readonly {
       id: string
       choices: readonly {
@@ -135,12 +145,8 @@ export type PublicData = {
         value: string
       }[]
     } | null
-    offers: readonly {
-      id: string
-      variantId: string | null
-      name: string
-      mode: "ready" | "made-to-order"
-    }[]
+    optionOffers?: readonly OfferPresentation[]
+    offers: readonly OfferPresentation[]
     variantsNext: string | null
     offersNext: string | null
     queries: Readonly<{
@@ -170,11 +176,12 @@ export type RequestSource =
   | "customer-register"
   | "customer-cart"
   | "customer-checkout"
+  | "subscription-checkout"
   | "market-selector"
 export type RequestSlot = Readonly<{
   source: RequestSource
   params: Readonly<Record<string, never>>
-  renderer?: string
+  renderer: string
   /** References a visibility field; only optional core sources may be hidden. */
   visibility?: string
 }>
@@ -189,9 +196,6 @@ export type PageMetadata = Readonly<{
 export type LayoutDefinition = Readonly<{
   bindings: Readonly<Record<string, PublicBinding>>
   slots: Readonly<Record<string, RequestSlot>>
-  mainClassName: string
-  skipLinkClassName: string
-  skipLinkLabelKey: string
 }>
 export type PageDefinition = Readonly<{
   layoutId: string
@@ -206,6 +210,7 @@ export type ThemeMessages = Readonly<{
 }>
 export type ThemeDefinition = Readonly<{
   id: string
+  purchaseMode?: "subscription"
   messages: Readonly<Record<string, ThemeMessages>>
   categories: readonly Readonly<{ id: string; labelKey: string }>[]
   settings: ThemeSettingsSchema
@@ -247,9 +252,12 @@ export type LayoutProps<
 > = ViewContext<D> &
   Readonly<{
     content: ReactNode
+    pending: boolean
     data: BindingData<D["layouts"][K]["bindings"]>
     slots: SlotElements<D["layouts"][K]["slots"]>
   }>
+
+type PasswordPolicy = Readonly<{ minLength: number; maxLength: number }>
 
 export type IdentityResult = Readonly<{
   error?: "invalid" | "rateLimited" | "unavailable"
@@ -260,6 +268,8 @@ export type IdentityAction = (
   form: FormData
 ) => Promise<IdentityResult>
 export type MarketSelection = Readonly<{
+  baseCurrency?: string | null
+  queryKeys?: readonly string[]
   market: MarketChoice | null
   currency: string | null
   choices: readonly MarketChoice[]
@@ -271,10 +281,45 @@ export type MarketSelectionActions = Readonly<{
     after: string
   ) => Promise<{ items: readonly MarketChoice[]; next: string | null } | null>
 }>
+type SubscriptionAvailability = "available" | "unavailable" | "sign-in" | "subscribed"
+type SubscriptionPlanView = Readonly<{ name: string; description: string; monthlyPrice: string }>
+
+export type RenewalChange = "pause" | "resume" | "cancel"
+export type SubscriptionAccountEntry = Readonly<{
+  id: string
+  serviceName: string | null
+  planName: string
+  state: string
+  paidUntil?: Readonly<{ iso: string; label: string }>
+  nextPaymentAt?: Readonly<{ iso: string; label: string }>
+  paymentHref?: string
+  pendingCheckout?: "resume" | "start"
+  renewal: readonly Readonly<{
+    id: RenewalChange
+    label: string
+    description: string
+    destructive: boolean
+  }>[]
+  content: string | null
+}>
+
 export type RequestData = {
   "market-selector": MarketSelection
   "customer-cart": CartPresentation
-  "customer-checkout": CartPresentation
+  "customer-checkout": CheckoutPresentation
+  "subscription-checkout": Readonly<{
+    plan: SubscriptionPlanView | null
+    availability: SubscriptionAvailability
+    services: readonly Readonly<{
+      id: string
+      name: string
+      plans: readonly (SubscriptionPlanView & Readonly<{
+        id: string
+        revision: number
+        availability: SubscriptionAvailability
+      }>)[]
+    }>[]
+  }>
   "customer-menu":
     | Readonly<{ status: "guest" }>
     | Readonly<{ status: "authenticated"; name: string }>
@@ -282,18 +327,23 @@ export type RequestData = {
     name: string
     email: string
     username: string | null
+    downloads?: DownloadListView
+    subscriptions?: readonly SubscriptionAccountEntry[]
   }>
-  "customer-login": Readonly<{ mode: "login" }>
-  "customer-register": Readonly<{ mode: "register" }>
+  "customer-login": Readonly<{ mode: "login"; passwordPolicy?: PasswordPolicy }>
+  "customer-register": Readonly<{ mode: "register"; passwordPolicy?: PasswordPolicy }>
 }
 export type RequestActions = {
   "market-selector": MarketSelectionActions
   "customer-cart": CartActions
-  "customer-checkout": CartActions
+  "customer-checkout": CheckoutActions
+  "subscription-checkout": Readonly<{ begin: IdentityAction; beginPlan: IdentityAction }>
   "customer-menu": Readonly<Record<string, never>>
   "customer-account": Readonly<{
     saveProfile: IdentityAction
     signOut: IdentityAction
+    manageSubscription?: (id: string, change: RenewalChange) => Promise<boolean>
+    resumeSubscription?: (id: string) => Promise<IdentityResult>
   }>
   "customer-login": Readonly<{ authenticate: IdentityAction }>
   "customer-register": Readonly<{ authenticate: IdentityAction }>
@@ -418,4 +468,63 @@ export type CartActions = Readonly<{
     after: string | null,
     marketsAfter: string | null
   ) => Promise<CartPresentation>
+}>
+export type CheckoutGateway = "moyasar" | "stripe" | "tabby" | "tamara"
+
+export type SecurePaymentData = Readonly<{
+  reference: string
+  amount: number
+  currency: string
+  description: string
+  callbackUrl: string
+  returnPath: string
+  publishableKey: string
+  intent: { id: string; clientSecret: string }
+  options: {
+    methods: ("creditcard" | "stcpay" | "applepay")[]
+    applePay: { origin: string; country: string; label: string; validateMerchantUrl: string } | null
+  }
+}>
+
+export type ShippingAddressInput = { city: string; street: string; postalCode: string }
+export type CheckoutAddress = string | { quoteId: string; optionId: string; address: ShippingAddressInput } | null
+export type CheckoutContact = { firstName: string; lastName: string; phone: string; region?: string; addressLine2?: string }
+export type CheckoutFailure = Readonly<{ status: "error"; code: string }>
+export type CheckoutStart =
+  | (SecurePaymentData & { status: "ready" })
+  | { status: "hosted"; url: string }
+  | { status: "receipt"; returnPath: string }
+  | CheckoutFailure
+export type CheckoutQuote =
+  | { status: "shippingOptions"; id: string; options: readonly {
+      optionId: string; carrier: string; serviceName?: string; shipping: string; total: string; reviewedMinor: string
+    }[] }
+  | CheckoutFailure
+
+export type CheckoutReview = Readonly<{
+  delivery: "none" | "address" | "quote"
+  providers: readonly { id: CheckoutGateway; contactFields: readonly (keyof CheckoutContact)[] }[]
+  tax: string
+  shipping?: string
+  total?: string
+  reviewedMinor?: string
+  country?: string
+}>
+
+export type CheckoutPresentation = CartPresentation & Readonly<{
+  notice?: string
+  receipt?: Readonly<{
+    reference: string
+    status: "awaiting-payment" | "payment-failed" | "expired" | "paid" | "needs-settlement"
+    total: string
+    downloads?: DownloadListView
+  }>
+  payment?: CheckoutReview
+  restriction?: { message: string; currency: string; market: { id: string } | null }
+}>
+
+export type CheckoutActions = CartActions & Readonly<{
+  begin?: (minor: string, revision: number, address: CheckoutAddress, provider: CheckoutGateway, contact?: CheckoutContact) => Promise<CheckoutStart>
+  quote?: (revision: number, form: FormData) => Promise<CheckoutQuote>
+  simulate?: (revision: number, address: string) => Promise<{ status: "created"; id: string } | CheckoutFailure>
 }>

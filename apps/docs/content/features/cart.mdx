@@ -1,0 +1,26 @@
+---
+title: "السلة"
+description: "عرض بنود سلة العميل وإضافتها وتعديلها عبر الكور."
+---
+
+## 1. اربط زر الإضافة في صفحة المنتج
+
+مرّر `offerId` و`marketId` و`currency` من العرض والسعر اللذين أتاحهما الكور. يستعمل `useAddToCart` إجراء الإضافة المشترك ويعيد حالة الانتظار ونتيجة الطلب.
+
+<include lang="tsx">../../examples/commerce.tsx#buy</include>
+
+## 2. اعرض السلة ووصل تعديل الكمية
+
+استعمل موضع `customer-cart`. تعامل مع `data.status` قبل قراءة البنود. في حالة `authenticated` مرّر `revision` الحالي مع تعديل الكمية أو الحذف، واقرأ صفحات البنود عن طريق `actions.read`. إذا عادت `conflict` فأعد القراءة قبل محاولة التعديل على نسخة قديمة.
+
+<include lang="ts">../../examples/commerce.tsx#cart</include>
+
+يفحص الكور الملكية والإتاحة والأسعار. اعرض `review.subtotal` كمجموع فرعي وانتقل إلى صفحة `checkout` لمراجعة [الدفع](/features/payment).
+
+## 3. تحقّق من النتيجة
+
+سجّل الدخول بحساب اختبار وأضف منتجًا متاحًا في السوق الحالي. افتح `/ar/cart` وعدّل الكمية، ثم افحص المجموع الفرعي. احذف البند الأخير وتأكد من ظهور حالة السلة الفارغة.
+
+## المصدر في المستودع
+
+`themes/fihris/catalog/bag-button.tsx` و`themes/fihris/flows/bag.tsx` و`apps/storefront/features/cart/actions.ts`.

@@ -120,6 +120,14 @@ test("generated CSS discovers nested page utilities and theme resources through 
     await cp("themes/package.json", path.join(root, "themes/package.json"))
     await createTheme("resources", root)
     const folder = path.join(root, "themes/resources")
+    assert.match(
+      await readFile(path.join(folder, "styles.css"), "utf8"),
+      /\[data-store-theme="resources"\]/
+    )
+    assert.match(
+      await readFile(path.join(folder, "ui/button.tsx"), "utf8"),
+      /buttonStyles/
+    )
     await mkdir(path.join(folder, "pages/company/story"), { recursive: true })
     await writeFile(
       path.join(folder, "pages/company/story/page.tsx"),
@@ -144,6 +152,13 @@ test("generated CSS discovers nested page utilities and theme resources through 
       "junction"
     )
     await syncThemes(root)
+    await mkdir(path.join(root, "packages/themes/src/canvas"), {
+      recursive: true,
+    })
+    await cp(
+      "packages/themes/src/canvas/styles.css",
+      path.join(root, "packages/themes/src/canvas/styles.css")
+    )
     const require = createRequire(
       new URL("../packages/ui/package.json", import.meta.url)
     )

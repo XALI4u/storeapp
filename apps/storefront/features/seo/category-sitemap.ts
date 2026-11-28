@@ -2,21 +2,21 @@ import "server-only"
 import { cacheLife, cacheTag } from "next/cache"
 import type { MetadataRoute } from "next"
 import { MAX_SITEMAP_URLS } from "@workspace/seo"
-import { CATEGORY_CACHE_TAG } from "@workspace/catalog/categories"
+import { CATEGORY_CACHE_TAG } from "@workspace/commerce/catalog/categories"
 import {
   countPublishedCategories,
   readCategorySitemapBatch,
-} from "@workspace/catalog/categories/public"
+} from "@workspace/commerce/catalog/categories/public"
 import { connectDatabase } from "@workspace/database/server"
 import { site } from "@/config/site"
 import { locales } from "@/i18n/config"
 import { getStoreDatabaseConfig } from "@/server/store-config"
-import { getStorePresentation } from "@/server/presentation"
 import { getSeoConfig } from "@/server/seo-config"
 import { getPathname } from "@/i18n/navigation"
 import { categoryTarget } from "../pages/resources"
 import { pageHref } from "@workspace/theme-contract/routing"
 import { THEME_CACHE_TAG } from "@workspace/theme-contract"
+import { publishedResourcePages } from "./metadata"
 
 const pages = Object.entries(site.definition.routes)
   .filter(
@@ -28,19 +28,11 @@ const batchSize = Math.max(
   1,
   Math.floor(MAX_SITEMAP_URLS / Math.max(1, locales.length * pages.length))
 )
-async function enabled() {
-  return (
-    pages.length > 0 &&
-    getSeoConfig().index &&
-    (await getStorePresentation()).status === "ready"
-  )
-}
-
 export async function categorySitemapIds() {
   "use cache"
   cacheLife("minutes")
   cacheTag(CATEGORY_CACHE_TAG, THEME_CACHE_TAG)
-  if (!(await enabled())) return [{ id: "0" }]
+  if (!(await publishedResourcePages(pages)).length) return [{ id: "0" }]
   const { db } = await connectDatabase(getStoreDatabaseConfig())
   const count = await countPublishedCategories(db)
   return Array.from(
@@ -54,10 +46,11 @@ export async function categorySitemap(
   "use cache"
   cacheLife("minutes")
   cacheTag(CATEGORY_CACHE_TAG, THEME_CACHE_TAG)
+  const published = await publishedResourcePages(pages)
   if (
     !/^\d+$/.test(id) ||
     !Number.isSafeInteger(Number(id) * batchSize) ||
-    !(await enabled())
+    !published.length
   )
     return []
   const { db } = await connectDatabase(getStoreDatabaseConfig())
@@ -70,7 +63,7 @@ export async function categorySitemap(
   const origin = getSeoConfig().origin,
     result: MetadataRoute.Sitemap = []
   for (const row of rows)
-    for (const pageId of pages) {
+    for (const pageId of published) {
       const languages = Object.fromEntries(
         locales.flatMap((locale) => {
           const slug = row.translatedSlugs[locale]
@@ -103,7 +96,7 @@ export async function sitemapLocations() {
   cacheTag(CATEGORY_CACHE_TAG, THEME_CACHE_TAG)
   const origin = getSeoConfig().origin
   const urls = [new URL("/sitemap.xml", origin).href]
-  if (await enabled())
+  if ((await publishedResourcePages(pages)).length)
     for (const { id } of await categorySitemapIds())
       urls.push(new URL(`/sitemaps/categories/sitemap/${id}.xml`, origin).href)
   return urls

@@ -1,5 +1,7 @@
 @import "@workspace/ui/globals.css";
 
+@source "../";
+
 /* Only admin additions; shared token mappings are inherited from the import. */
 @theme inline {
   --radius-frame: var(--frame-radius);

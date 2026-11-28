@@ -47,46 +47,27 @@ export function ThemeView({
     <div
       data-store-theme={theme.definition.id}
       data-theme-layout="defined"
+      data-store-state={pending ? "loading" : undefined}
       className={fonts.join(" ")}
       style={variables as CSSProperties}
     >
-      <a href="#store-content" className={layout.skipLinkClassName}>
-        {context.messages[layout.skipLinkLabelKey]}
-      </a>
       <Layout
         {...context}
         data={publicBindings(layout.bindings, context.store, layoutData)}
         slots={layoutSlots}
+        pending={pending}
         content={
-          <main
-            id="store-content"
-            tabIndex={-1}
-            className={layout.mainClassName}
-          >
-            {pending ? (
-              <div
-                data-store-state="loading"
-                aria-busy="true"
-                className="grid animate-pulse gap-6 py-12"
-              >
-                <div
-                  aria-hidden="true"
-                  className="h-10 w-1/2 rounded bg-muted"
-                />
-                <div aria-hidden="true" className="h-40 rounded bg-muted" />
-              </div>
-            ) : (
-              <Page
-                {...context}
-                data={publicBindings(
-                  definition.bindings,
-                  context.store,
-                  pageData
-                )}
-                slots={pageSlots}
-              />
-            )}
-          </main>
+          pending ? null : (
+            <Page
+              {...context}
+              data={publicBindings(
+                definition.bindings,
+                context.store,
+                pageData
+              )}
+              slots={pageSlots}
+            />
+          )
         }
       />
     </div>

@@ -6,12 +6,12 @@ import {
   readPublicCategory,
   listPublicCategories,
   parseCategoryCursor,
-} from "@workspace/catalog/categories/public"
-import { CATEGORY_CACHE_TAG } from "@workspace/catalog/categories"
+} from "@workspace/commerce/catalog/categories/public"
+import { CATEGORY_CACHE_TAG } from "@workspace/commerce/catalog/categories"
 import { publicMediaPath, readReadyMedia } from "@workspace/database/media"
 import { locales, type Locale } from "@/i18n/config"
 import { getMediaOrigin, getStoreDatabaseConfig } from "./store-config"
-import type { PublicCategory } from "@workspace/catalog/categories"
+import type { PublicCategory } from "@workspace/commerce/catalog/categories"
 import type { ImageView } from "@workspace/theme-contract/definition"
 
 export const getCategoryResource = cache(

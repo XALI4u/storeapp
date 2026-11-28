@@ -9,10 +9,11 @@ import {
 } from "../packages/theme-contract/src/definition/index.ts"
 test("account cart and checkout are private request sources and cannot become public bindings", () => {
   const definition = definitionFixture()
-  definition.pages.home.slots.cart = { source: "customer-cart", params: {} }
+  definition.pages.home.slots.cart = { source: "customer-cart", params: {}, renderer: "cart" }
   definition.pages.home.slots.checkout = {
     source: "customer-checkout",
     params: {},
+    renderer: "checkout",
   }
   validateThemeDefinition(definition)
   const site = siteFixture()

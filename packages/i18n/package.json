@@ -25,6 +25,7 @@
   "devDependencies": {
     "@types/react": "^19",
     "@workspace/typescript-config": "workspace:*",
+    "next": "16.4.6",
     "typescript": "^5"
   }
 }

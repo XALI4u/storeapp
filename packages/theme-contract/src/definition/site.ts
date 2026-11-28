@@ -8,6 +8,13 @@ import type {
   ValidationResult,
 } from "./types.ts"
 
+export function isThemePageDisabled(definition: ThemeDefinition, pageId: string) {
+  return definition.purchaseMode === "subscription" && (
+    pageId === "cart" ||
+    ((pageId === "product" || pageId === "category") && !Object.hasOwn(definition.pages, pageId))
+  )
+}
+
 export function validateThemeForSite(
   definition: ThemeDefinition,
   site: SiteRequirements,
@@ -27,7 +34,10 @@ export function validateThemeForSite(
     if (!Object.hasOwn(definition.messages, locale))
       add("UNSUPPORTED_LOCALE", locale)
   const pageIds = new Set([...site.pageIds, ...Object.keys(site.requiredSlots)])
+  if (definition.purchaseMode === "subscription" && definition.pages.cart)
+    add("SUBSCRIPTION_CART_PAGE", "pages.cart")
   for (const pageId of pageIds) {
+    if (isThemePageDisabled(definition, pageId)) continue
     const page = definition.pages[pageId]
     if (!page) {
       add("MISSING_PAGE", `pages.${pageId}`)
@@ -78,7 +88,10 @@ export function validateThemeForSite(
           add("UNAVAILABLE_SOURCE", `${path}.slots.${key}`)
     }
     const slots = [...Object.values(page.slots), ...Object.values(layout.slots)]
-    for (const source of site.requiredSlots[pageId] ?? [])
+    const required = pageId === "checkout" && definition.purchaseMode === "subscription"
+      ? ["subscription-checkout"]
+      : site.requiredSlots[pageId] ?? []
+    for (const source of required)
       if (!slots.some((slot) => slot.source === source && !slot.visibility))
         add("MISSING_REQUIRED_SLOT", `pages.${pageId}.${source}`)
   }

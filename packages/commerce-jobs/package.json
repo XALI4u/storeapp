@@ -1,0 +1,26 @@
+{
+  "name": "@workspace/commerce-jobs",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./shipment-runs": "./src/shipment-runs.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@trigger.dev/sdk": "4.8.7",
+    "@workspace/database": "workspace:*",
+    "@workspace/payments": "workspace:*",
+    "@workspace/shipping": "workspace:*",
+    "server-only": "0.0.1",
+    "@workspace/commerce": "workspace:*"
+  },
+  "devDependencies": {
+    "@trigger.dev/build": "4.8.7",
+    "@types/node": "^20",
+    "@workspace/typescript-config": "workspace:*",
+    "typescript": "^5"
+  }
+}

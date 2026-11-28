@@ -1,7 +1,7 @@
 import { beginMediaDeletion } from "./deletion"
-import { publicItemUsesMedia } from "@workspace/catalog/items/server"
+import { publicItemUsesMedia } from "@workspace/commerce/catalog/items/server"
 import "server-only"
-import { publicCategoryUsesMedia } from "@workspace/catalog/categories/server"
+import { publicCategoryUsesMedia } from "@workspace/commerce/catalog/categories/server"
 import { storefrontLocales } from "@workspace/themes/site"
 import { createHash, randomUUID } from "node:crypto"
 import { connectDatabase } from "@workspace/database/server"
@@ -20,6 +20,7 @@ import { getAuthConfig } from "@/server/auth-config"
 import { getMediaStorage } from "@/server/media-storage"
 import type { MediaItem, MediaPage } from "./contracts"
 import { validateImage } from "./image"
+import { imagePolicy } from "./policy"
 
 const pageSize = 24
 const mediaDb = async () => (await connectDatabase(getAuthConfig().database)).db
@@ -166,6 +167,8 @@ export async function mediaResponse(
   }
   const record = await mediaRecords(db).findOne({ _id: id, state: "ready" })
   if (!record?.key) return missing()
+  const unavailable = () => new Response(null, { status: 503, headers })
+  if (record.byteLength > imagePolicy.maxBytes) return unavailable()
   const result = await getMediaStorage().get({ key: record.key }, { signal })
   if (!result.ok)
     return new Response(null, {
@@ -177,9 +180,12 @@ export async function mediaResponse(
     result.value.metadata.byteLength !== record.byteLength
   ) {
     await result.value.body.cancel()
-    return new Response(null, { status: 503, headers })
+    return unavailable()
   }
-  return new Response(result.value.body, {
+  // Finish the bounded image read before committing a successful HTTP response.
+  const body = await new Response(result.value.body).arrayBuffer().catch(() => null)
+  if (!body || body.byteLength !== record.byteLength) return unavailable()
+  return new Response(body, {
     headers: {
       ...headers,
       "Content-Type": record.contentType,

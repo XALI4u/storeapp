@@ -1,4 +1,4 @@
-import { CATEGORY_CACHE_TAG } from "@workspace/catalog/categories"
+import { CATEGORY_CACHE_TAG } from "@workspace/commerce/catalog/categories"
 import "server-only"
 import { cache } from "react"
 import { cacheLife, cacheTag } from "next/cache"
@@ -7,12 +7,12 @@ import {
   readPublicItem,
   listPublicItems,
   parseItemCursor,
-} from "@workspace/catalog/items/public"
-import { ITEM_CACHE_TAG } from "@workspace/catalog/items"
+} from "@workspace/commerce/catalog/items/public"
+import { ITEM_CACHE_TAG } from "@workspace/commerce/catalog/items"
 import { publicMediaPath, readReadyMedia } from "@workspace/database/media"
 import { locales, type Locale } from "@/i18n/config"
 import { getMediaOrigin, getStoreDatabaseConfig } from "./store-config"
-import type { PublicItem } from "@workspace/catalog/items"
+import type { PublicItem } from "@workspace/commerce/catalog/items"
 import type { ImageView } from "@workspace/theme-contract/definition"
 
 export const getItemResource = cache(async (locale: Locale, slug: string) => {
@@ -53,7 +53,8 @@ async function images(items: readonly PublicItem[]) {
 export async function getItemList(
   locale: Locale,
   categoryId: string | null,
-  cursor: string | null
+  cursor: string | null,
+  offerMode?: "digital"
 ) {
   "use cache"
   cacheLife("minutes")
@@ -61,6 +62,7 @@ export async function getItemList(
   const { db } = await connectDatabase(getStoreDatabaseConfig())
   const result = await listPublicItems(db, locale, locales, {
     after: parseItemCursor(cursor),
+    offerMode,
     ...(categoryId ? { categoryId } : {}),
   })
   const resolved = await images(result.items)

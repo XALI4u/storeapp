@@ -66,6 +66,19 @@ export function readAuthConfig(
   } catch {
     throw new AuthConfigurationError(originKey)
   }
+  // A local Next.js production build can use the same loopback services as dev.
+  // Deployment and setup-token issuance still use the production origin policy.
+  const localHttpPreview =
+    usage === "http-server" &&
+    env.VERCEL !== "1" &&
+    !env.CI &&
+    origin.protocol === "http:" &&
+    ["localhost", "127.0.0.1", "[::1]"].includes(origin.hostname) &&
+    /^mongodb:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?(?:\/|$)/i.test(
+      env.MONGODB_URI ?? ""
+    )
+  const requiresProductionIngress =
+    env.NODE_ENV === "production" && !localHttpPreview
   if (
     !["https:", "http:"].includes(origin.protocol) ||
     origin.username ||
@@ -73,7 +86,7 @@ export function readAuthConfig(
     origin.search ||
     origin.hash ||
     origin.pathname !== "/" ||
-    (env.NODE_ENV === "production" && origin.protocol !== "https:")
+    (requiresProductionIngress && origin.protocol !== "https:")
   )
     throw new AuthConfigurationError(originKey)
 
@@ -90,11 +103,7 @@ export function readAuthConfig(
     throw new AuthConfigurationError("AUTH_PASSWORD_MAX_LENGTH")
   const trustedIpHeader = env.AUTH_TRUSTED_IP_HEADER?.trim().toLowerCase()
   // An operator issuing a token handles no visitor requests or forwarded IPs.
-  if (
-    usage === "http-server" &&
-    env.NODE_ENV === "production" &&
-    !trustedIpHeader
-  )
+  if (usage === "http-server" && requiresProductionIngress && !trustedIpHeader)
     throw new AuthConfigurationError("AUTH_TRUSTED_IP_HEADER")
   if (trustedIpHeader && !/^[a-z0-9-]+$/.test(trustedIpHeader))
     throw new AuthConfigurationError("AUTH_TRUSTED_IP_HEADER")

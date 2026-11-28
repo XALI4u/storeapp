@@ -12,13 +12,13 @@ import {
   type SetStateAction,
 } from "react"
 import { useLocale, useTranslations } from "@workspace/i18n"
-import { decimalMoney, formatMoney } from "@workspace/money"
-import type { MarketView } from "@workspace/markets"
+import { decimalMoney, formatMoney } from "@workspace/commerce/money"
+import type { MarketView } from "@workspace/commerce/markets"
 import {
   DEFAULT_PRICE_MARKET,
   type PriceInput,
   type PriceView,
-} from "@workspace/pricing"
+} from "@workspace/commerce/pricing"
 import { Button } from "@workspace/ui/components/button"
 import { Switch } from "@workspace/ui/components/switch"
 import { Badge } from "@workspace/ui/components/badge"

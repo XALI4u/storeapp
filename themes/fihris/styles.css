@@ -1,0 +1,328 @@
+[data-store-theme="fihris"] {
+  --fihris-paper: oklch(97% 0.013 74);
+  --fihris-ink: oklch(23% 0.031 148);
+  --fihris-soft: oklch(91% 0.03 81);
+  --fihris-rule: oklch(82% 0.031 76);
+  --fihris-night: oklch(28% 0.039 153);
+  --fihris-light: oklch(98% 0.013 81);
+  --fihris-gutter: clamp(1rem, 4vw, 4rem);
+  --fihris-width: 90rem;
+  --background: var(--fihris-paper);
+  --foreground: var(--fihris-ink);
+  --border: var(--fihris-rule);
+  --ring: var(--fihris-night);
+  --primary: var(--fihris-night);
+  --primary-foreground: var(--fihris-light);
+  background: var(--background);
+  color: var(--foreground);
+  color-scheme: light;
+}
+
+[data-store-theme="fihris"] .fihris-store {
+  display: flex;
+  min-block-size: 100svh;
+  flex-direction: column;
+}
+
+[data-store-theme="fihris"] .fihris-header {
+  display: grid;
+  text-align: center;
+  border-block-end: 1px solid var(--fihris-rule);
+}
+
+[data-store-theme="fihris"] .fihris-tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  align-items: center;
+  gap: 0.4rem 1.25rem;
+  min-block-size: 3rem;
+  padding: 0.5rem var(--fihris-gutter);
+  background: var(--fihris-night);
+  color: var(--fihris-light);
+  font-size: 0.875rem;
+}
+
+[data-store-theme="fihris"] .fihris-tools select {
+  max-inline-size: 100%;
+  font: inherit;
+}
+
+[data-store-theme="fihris"] .fihris-tools option {
+  background: var(--fihris-night);
+  color: var(--fihris-light);
+}
+
+[data-store-theme="fihris"] .fihris-wordmark {
+  justify-self: center;
+  max-inline-size: 100%;
+  padding: 1.25rem var(--fihris-gutter) 0.625rem;
+  font-size: clamp(1.5rem, 4vw, 3.25rem);
+  font-weight: 750;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+[data-store-theme="fihris"] .fihris-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem 2rem;
+  padding: 0.5rem var(--fihris-gutter) 1.25rem;
+}
+
+[data-store-theme="fihris"]
+  :is(.fihris-tools, .fihris-navigation, .fihris-footer)
+  a:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+[data-store-theme="fihris"] .fihris-main {
+  inline-size: min(100%, var(--fihris-width));
+  min-inline-size: 0;
+  margin-inline: auto;
+  padding: clamp(1.5rem, 5vw, 4rem) var(--fihris-gutter) clamp(3rem, 8vw, 7rem);
+}
+
+[data-store-theme="fihris"] .fihris-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-block-start: auto;
+  padding: 2rem var(--fihris-gutter);
+  background: var(--fihris-night);
+  color: var(--fihris-light);
+}
+
+[data-store-theme="fihris"] .fihris-browse {
+  display: grid;
+  gap: clamp(2.5rem, 7vw, 6rem);
+}
+
+[data-store-theme="fihris"] :is(.fihris-hero, .fihris-collection) {
+  display: grid;
+  background: var(--fihris-soft);
+}
+
+[data-store-theme="fihris"] .fihris-hero {
+  background: var(--fihris-night);
+  color: var(--fihris-light);
+}
+
+[data-store-theme="fihris"] :is(.fihris-hero, .fihris-collection) > div {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 1.25rem;
+  min-inline-size: 0;
+  padding: clamp(1.5rem, 6vw, 5rem);
+}
+
+[data-store-theme="fihris"] :is(.fihris-hero, .fihris-collection) > img {
+  inline-size: 100%;
+  block-size: 100%;
+  max-block-size: 36rem;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+
+[data-store-theme="fihris"] .fihris-title {
+  font-size: clamp(2.2rem, 5.5vw, 5.75rem);
+  font-weight: 650;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+[data-store-theme="fihris"] .fihris-description {
+  max-inline-size: 62ch;
+  line-height: 1.75;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+[data-store-theme="fihris"] .fihris-listing {
+  display: grid;
+  gap: 1.25rem;
+  scroll-margin-block: 1rem;
+}
+
+[data-store-theme="fihris"]
+  :is(.fihris-listing, .fihris-summary, .fihris-fields)
+  h2 {
+  font-size: clamp(1.15rem, 2vw, 1.625rem);
+  font-weight: 650;
+}
+
+[data-store-theme="fihris"] .fihris-listing[data-kind="categories"] ul,
+[data-store-theme="fihris"] :is(.fihris-pills, .fihris-actions) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+  align-items: end;
+}
+
+[data-store-theme="fihris"]
+  :is(.fihris-pills, [data-kind="categories"])
+  li
+  > :is(a, div) {
+  display: block;
+  padding: 0.625rem 1rem;
+  border: 1px solid var(--fihris-rule);
+  border-radius: 999px;
+  overflow-wrap: anywhere;
+}
+
+[data-store-theme="fihris"] .fihris-listing[data-kind="products"] ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
+  gap: clamp(1rem, 3vw, 2rem);
+}
+
+[data-store-theme="fihris"] .fihris-tile-image {
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  margin-block-end: 0.75rem;
+  background: var(--fihris-soft);
+}
+
+[data-store-theme="fihris"] .fihris-tile-image img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+[data-store-theme="fihris"] :is(.fihris-listing, .fihris-pills) a:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+[data-store-theme="fihris"] :is(.fihris-empty, .fihris-summary) {
+  padding: clamp(1rem, 3vw, 2rem);
+  background: var(--fihris-soft);
+}
+
+[data-store-theme="fihris"] .fihris-detail {
+  display: grid;
+  gap: clamp(2rem, 5vw, 5rem);
+  align-items: start;
+}
+
+[data-store-theme="fihris"] .fihris-detail figure {
+  background: var(--fihris-soft);
+}
+
+[data-store-theme="fihris"] .fihris-detail img {
+  inline-size: 100%;
+  max-block-size: 45rem;
+  object-fit: contain;
+}
+
+[data-store-theme="fihris"] .fihris-offers > li,
+[data-store-theme="fihris"] .fihris-bag-lines > li {
+  padding-block: 1rem;
+  border-block-start: 1px solid var(--fihris-rule);
+}
+
+[data-store-theme="fihris"]
+  :is(
+    .fihris-fields,
+    .fihris-flow,
+    .fihris-summary,
+    .fihris-account-grid,
+    .fihris-order-grid
+  ) {
+  display: grid;
+  min-inline-size: 0;
+  gap: 1rem;
+}
+
+[data-store-theme="fihris"] :is(.fihris-account-grid, .fihris-order-grid) {
+  gap: clamp(2rem, 5vw, 4rem);
+  align-items: start;
+}
+
+[data-store-theme="fihris"] .fihris-auth-flow {
+  max-inline-size: 32rem;
+  margin-inline: auto;
+}
+
+[data-store-theme="fihris"] .fihris-flow-heading {
+  border-block-end: 1px solid var(--fihris-rule);
+  padding-block-end: 1.25rem;
+  margin-block-end: 1rem;
+}
+
+[data-store-theme="fihris"] :is(.fihris-fields, .fihris-actions) label {
+  display: grid;
+  gap: 0.375rem;
+}
+
+[data-store-theme="fihris"]
+  :is(.fihris-fields, .fihris-actions)
+  > label
+  > :is(input, select, textarea) {
+  max-inline-size: 100%;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--fihris-rule);
+  background: var(--fihris-light);
+}
+
+[data-store-theme="fihris"] .fihris-actions input[type="number"] {
+  inline-size: 5rem;
+}
+
+[data-store-theme="fihris"]
+  :is(
+    .fihris-text-link,
+    .fihris-links a,
+    .fihris-actions button:not([data-variant="primary"])
+  ) {
+  justify-self: start;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+[data-store-theme="fihris"]
+  :is(a, button, input, select, textarea):not(
+    [data-fihris-secure] *
+  ):focus-visible {
+  outline: 2px solid var(--theme-accent);
+  outline-offset: 3px;
+}
+
+[data-store-theme="fihris"]
+  :is(button, select):not(:disabled, [data-fihris-secure] *) {
+  cursor: pointer;
+}
+[data-store-theme="fihris"] :disabled:not([data-fihris-secure] *) {
+  opacity: 0.58;
+}
+
+[data-store-theme="fihris"] .fihris-dialog {
+  inline-size: min(32rem, calc(100% - 2rem));
+  max-block-size: calc(100% - 2rem);
+  margin: auto;
+  padding: clamp(1.25rem, 4vw, 2.5rem);
+  color: var(--fihris-ink);
+  background: var(--fihris-paper);
+  text-align: start;
+}
+
+[data-store-theme="fihris"] .fihris-dialog::backdrop {
+  background: oklch(15% 0.015 153 / 70%);
+}
+
+@media (width >= 52rem) {
+  [data-store-theme="fihris"]
+    :is(.fihris-hero, .fihris-collection)[data-image="true"],
+  [data-store-theme="fihris"] .fihris-detail:has(figure),
+  [data-store-theme="fihris"] .fihris-account-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  [data-store-theme="fihris"] .fihris-order-grid {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+}

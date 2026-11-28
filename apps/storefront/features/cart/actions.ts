@@ -1,34 +1,20 @@
 "use server"
 
 import { hasLocale } from "@workspace/i18n"
-import { revalidatePath } from "next/cache"
-import { CartError } from "@workspace/carts"
+import { refresh } from "next/cache"
+import { CartError } from "@workspace/commerce/carts"
 import type {
   CartMutation,
   CartResult,
   CartPresentation,
 } from "@workspace/theme-contract/definition"
 import { locales } from "@/i18n/config"
-import { site, siteHref } from "@/config/site"
-import { getPathname } from "@/i18n/navigation"
 import { rememberMarket } from "@/features/markets/server"
 import {
   cartService,
   cartPresentation,
   checkoutSimulationEnabled,
 } from "./server"
-
-function revalidateCartPages() {
-  for (const pageId of ["cart", "checkout"])
-    if (site.definition.routes[pageId])
-      for (const language of locales)
-        revalidatePath(
-          getPathname({
-            locale: language,
-            href: siteHref({ pageId, locale: language }),
-          })
-        )
-}
 
 export async function mutateCart(
   locale: string,
@@ -80,9 +66,10 @@ export async function mutateCart(
         break
       }
     }
-    revalidateCartPages()
+    refresh()
     return { status: "saved" }
   } catch (error) {
+    if (error instanceof CartError && error.code === "conflict") refresh()
     return { status: error instanceof CartError ? error.code : "failed" }
   }
 }
@@ -112,11 +99,21 @@ export async function placeSimulatedOrder(
       revision,
       destination
     )
-    revalidateCartPages()
+    refresh()
     return { status: "created", id: order.id } as const
   } catch (error) {
+    if (error instanceof CartError && error.code === "conflict") refresh()
     return {
       status: error instanceof CartError ? error.code : "failed",
     } as const
   }
+}
+
+export async function simulateThemeCheckout(
+  ...args: Parameters<typeof placeSimulatedOrder>
+): Promise<Awaited<ReturnType<NonNullable<import("@workspace/theme-contract/definition").CheckoutActions["simulate"]>>>> {
+  const result = await placeSimulatedOrder(...args)
+  return "id" in result && result.id
+    ? { status: "created", id: result.id }
+    : { status: "error", code: result.status }
 }

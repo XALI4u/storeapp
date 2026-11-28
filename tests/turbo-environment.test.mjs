@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process"
 import { readFile } from "node:fs/promises"
 import { createRequire } from "node:module"
 import test from "node:test"
+import { selectEnvironment } from "../scripts/environment.mjs"
 
 const turbo = createRequire(import.meta.url).resolve("turbo/bin/turbo")
 function plan(app, env, taskName = "build") {
@@ -28,31 +29,42 @@ function plan(app, env, taskName = "build") {
 }
 
 test("application build environments cover operator settings under Turbo strict mode", async () => {
+  const example = await readFile(".env.example", "utf8")
+  const fields = Object.fromEntries(
+    [...example.matchAll(/^(?:# )?([A-Z][A-Z0-9_]+)=/gm)]
+      .map((match) => [match[1], "test-build-value"])
+  )
+  const scopes = ["admin", "storefront", "jobs", "tests"]
+  const declared = new Set(scopes.flatMap((scope) => Object.keys(selectEnvironment(scope, fields))))
+  assert.deepEqual(declared, new Set(Object.keys(fields)))
   for (const app of ["admin", "storefront"]) {
-    const example = await readFile(`apps/${app}/.env.example`, "utf8")
-    // Include optional driver settings, but not the operator's test-only DB URI.
-    const keys = [...example.matchAll(/^(?:# )?([A-Z][A-Z0-9_]+)=/gm)]
-      .map((match) => match[1])
-      .filter((key) => key !== "MONGODB_TEST_URI")
-    const env = Object.fromEntries(keys.map((key) => [key, "test-build-value"]))
-    const task = plan(app, env)
+    const env = selectEnvironment(app, fields)
+    const task = plan(app, fields)
     const configured = task.environmentVariables.configured.map(
       (value) => value.split("=")[0]
     )
-    for (const key of keys)
-      assert.ok(configured.includes(key), `${app} build filters out ${key}`)
-    const foreign =
-      app === "storefront" ? "R2_SECRET_ACCESS_KEY" : "STOREFRONT_INDEXING"
-    assert.ok(
-      !plan(app, {
-        ...env,
-        [foreign]: "other-app-value",
-      }).environmentVariables.configured.some((value) =>
-        value.startsWith(`${foreign}=`)
-      ),
-      `${app} inherited unrelated application settings`
-    )
+    assert.deepEqual(configured.filter((key) => Object.hasOwn(fields, key)).sort(), Object.keys(env).sort())
   }
+})
+
+test("local configuration keeps service identities, payment vault and test database in their owning scopes", () => {
+  const fields = {
+    MONGODB_URI: "local",
+    PAYMENT_ADMIN_PRIVATE_KEY: "admin",
+    PAYMENT_VAULT_KEYS: "storefront",
+    PAYMENT_JOBS_PRIVATE_KEY: "jobs",
+    MONGODB_TEST_URI: "tests",
+  }
+  assert.deepEqual(selectEnvironment("admin", fields), {
+    MONGODB_URI: "local", PAYMENT_ADMIN_PRIVATE_KEY: "admin",
+  })
+  assert.deepEqual(selectEnvironment("storefront", fields), {
+    MONGODB_URI: "local", PAYMENT_VAULT_KEYS: "storefront",
+  })
+  assert.deepEqual(selectEnvironment("jobs", fields), {
+    MONGODB_URI: "local", PAYMENT_JOBS_PRIVATE_KEY: "jobs",
+  })
+  assert.deepEqual(selectEnvironment("tests", fields), { MONGODB_TEST_URI: "tests" })
 })
 
 test("changing indexing policy invalidates the storefront build cache", () => {

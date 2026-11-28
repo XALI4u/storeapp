@@ -21,6 +21,7 @@ export type LocaleSelectProps = {
   value: string
   options: readonly LocaleOption[]
   label: string
+  hideLabel?: boolean
   disabled: boolean
   onValueChange: (value: string) => void
 }
@@ -29,6 +30,7 @@ export function LocaleSelect({
   value,
   options,
   label,
+  hideLabel = false,
   disabled,
   onValueChange,
 }: LocaleSelectProps) {
@@ -36,7 +38,7 @@ export function LocaleSelect({
 
   return (
     <Field data-disabled={disabled}>
-      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      {!hideLabel && <FieldLabel htmlFor={id}>{label}</FieldLabel>}
       <Select
         items={options}
         value={value}
@@ -47,7 +49,7 @@ export function LocaleSelect({
           }
         }}
       >
-        <SelectTrigger id={id}>
+        <SelectTrigger id={id} aria-label={hideLabel ? label : undefined}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

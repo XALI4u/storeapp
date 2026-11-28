@@ -3,11 +3,11 @@ import { headers } from "next/headers"
 import {
   createCategoryService,
   completeCategoryRevalidation,
-} from "@workspace/catalog/categories/server"
+} from "@workspace/commerce/catalog/categories/server"
 import { connectDatabase } from "@workspace/database/server"
 import { requestRevalidation } from "@workspace/revalidation/server"
 import { getCategoryRevalidationTarget } from "@/server/category-config"
-import { CategoryError } from "@workspace/catalog/categories"
+import { CategoryError } from "@workspace/commerce/catalog/categories"
 import { getAdminAuth } from "@/features/auth/server"
 import { getAuthConfig } from "@/server/auth-config"
 import { storefrontLocales } from "@workspace/themes/site"

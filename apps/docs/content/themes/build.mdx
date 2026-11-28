@@ -1,0 +1,66 @@
+---
+title: "ابنِ ثيمك الأول"
+description: "من أمر الإنشاء إلى إعداد الصفحات وفحص التوافق والتفعيل."
+---
+
+## 1. أنشئ ثيمًا من جذر المستودع
+
+```powershell
+pnpm theme:create my-theme
+```
+
+يولّد الأمر بداية Canvas داخل `themes/my-theme/`. بعد الإنشاء يملك المؤلف ملفات الثيم. التزم بالمداخل `manifest.ts` و`theme.tsx` و`styles.css`، ونظّم بقية الملفات حسب مشروعك. مثال فهرس يستخدم `shell/` و`catalog/` و`flows/`.
+
+| الملف            | المسؤولية                                                                        |
+| ---------------- | -------------------------------------------------------------------------------- |
+| `manifest.ts`    | `defineTheme` يعلن البيانات والترجمات والخصائص ومناطق الطلب والصفحات والتخطيطات. |
+| `theme.tsx`      | `defineImplementation` يربط تعريف الثيم بمكوّنات العرض و`fragments` والخطوط.     |
+| `styles.css`     | تنسيق الثيم. احصر القواعد المخصصة داخل `[data-store-theme="my-theme"]`.          |
+| `themes/site.ts` | خريطة الموقع المشتركة. تملك معرفات الصفحات والمسارات ومعاملات المورد.            |
+
+## 2. غيّر نصّ الرئيسية
+
+1. افتح `themes/my-theme/manifest.ts`. داخل `messages.ar.strings` غيّر قيمة `welcome` إلى `"أهلاً بك في متجرنا الجديد."`.
+2. افتح `themes/my-theme/theme.tsx` وابحث عن `function Home`. ستجد أن المكوّن يعرض `messages.welcome`.
+3. عدّل القيمة المقابلة تحت `messages.en.strings` إذا أردت تغيير النص الإنجليزي أيضًا.
+
+## 3. افحص التسجيل والتوافق
+
+من جذر المشروع شغّل الأوامر بالترتيب.
+
+```powershell
+pnpm themes:sync
+pnpm themes:check my-theme
+pnpm --filter @workspace/custom-themes typecheck
+```
+
+تأكد أن الفحص يعرض توافق `my-theme` مع خريطة الموقع. إذا ذكر صفحة مفقودة، طابق معرفها في `themes/site.ts` مع المفتاح في `pages` داخل `manifest.ts` و`theme.tsx`.
+
+## 4. فعّل الثيم وشاهد التغيير
+
+1. شغّل `pnpm dev` من الجذر. تحتاج التجربة متجرًا محليًا مهيأً وحساب إدارة.
+2. افتح [إدارة الثيمات](http://localhost:3001/themes)، اختر `my-theme` وفعّله.
+3. افتح [الرئيسية العربية](http://localhost:3000/ar). يفترض أن يظهر النص الذي وضعته في الخطوة 2.
+4. عند تجهيز نسخة للنشر، شغّل `pnpm --filter storefront build` لبناء التطبيق مع الثيم.
+
+## 5. تتبّع بيانات صفحة المنتج
+
+افتح `themes/fihris/manifest.ts` وابحث عن `pages.product`. هذا تعريف مصادر البيانات التي يطلبها فهرس.
+
+<include lang="ts">../../examples/theme.tsx#page</include>
+
+افتح `themes/fihris/theme.tsx` لترى الربط `product: Product`. ثم افتح `catalog/product.tsx` داخل الثيم. يستقبل المكوّن `PageProps<typeof definition, "product">` ويقرأ `data.product` و`data.commerce` حتى يرسم الاسم والصورة والعروض. بعد هذه التجربة انتقل إلى [ربط نموذج الدخول](/themes/contracts).
+
+## المصدر في المستودع
+
+`scripts/theme-starter.mjs` و`themes/site.ts` و`themes/fihris/manifest.ts` و`themes/fihris/theme.tsx`.
+
+## 6. ارسم غلاف الثيم
+
+افتح `themes/fihris/shell/index-shell.tsx` لرؤية الغلاف الذي يسجله الثيم في `layouts`. في ثيمك ضع الهيدر والفوتر حيث تريد. ضع `content` داخل `main` واربط رابط تجاوز بمُعرّفه. يعطيك `LayoutProps` قيمة `pending` لترسم انتظار بيانات الصفحة داخل الغلاف. أثناء الانتقال المسبق قد يستخدم المتجر غلاف الصفحة الرئيسية للثيم المفعّل قبل تحديد الوجهة. تصل مواضع الطلب في هذه الحالة فارغة ويعرض الثيم ما يختاره لحالة الانتظار. اربط مواضع الطلب المعلنة بعارضاتك، ثم ضعها في الغلاف أو الصفحة بحسب موضعها في التعريف.
+
+## 7. حدّد متغيرات العرض وعناصر الثيم
+
+في ملف `styles.css` داخل الثيم المولّد عدّل قيم الأدوار مثل `--background` و`--primary` و`--border` تحت محدّد `data-store-theme` الخاص به. يستخدم Canvas هذه القيم عبر `bg-background` و`bg-primary` و`border-border`. شغّل Tailwind من مدخل المتجر الذي يكتشف ملفات الثيم أثناء البناء.
+
+افتح `ui/button.tsx` لتعديل أحجام الزر وأنماطه، و`ui/field.tsx` لتعديل الحقول. استخدم أسماء كلاسات مكتملة داخل خرائط الخيارات. تستطيع استبدال العناصر وتنظيم الملفات داخل الثيم.

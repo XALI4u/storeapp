@@ -1,7 +1,12 @@
 import "server-only"
 
-import { currencyScale, parseMoney } from "@workspace/money"
-import type { ShippingQuoteReader, ShippingRate } from "./contracts.ts"
+import { currencyScale, parseMoney } from "@workspace/commerce/money"
+import {
+  validateShippingRateInput,
+  type ShippingQuoteReader,
+  type ShippingRate,
+} from "./contracts.ts"
+import { createOtoAuth } from "./oto-auth.ts"
 
 const endpoints = {
   live: "https://api.tryoto.com",
@@ -9,27 +14,15 @@ const endpoints = {
 } as const
 const provider = "oto"
 const ratePath = "/rest/v2/checkOTODeliveryFee"
+const refreshPath = "/rest/v2/refreshToken"
+// Node timers accept delays up to a signed 32-bit integer.
+const maxTimeoutMs = 2 ** 31 - 1
 
-type Location = { city: string; country: string }
-type QuoteInput = {
-  origin: Location
-  destination: Location
-  currency: string
-  parcel: {
-    actualWeightGrams: number
-    volumetricWeightGrams: number
-    lengthMm: number
-    widthMm: number
-    heightMm: number
-    count: number
-  }
-}
-
-function isLocation({ city, country }: Location) {
-  return city.trim().length > 0 && /^[A-Z]{2}$/.test(country)
-}
-
-function parseRate(data: unknown, currency: string): ShippingRate {
+function parseRate(
+  data: unknown,
+  currency: string,
+  accountCurrency: string
+): ShippingRate {
   if (
     !data ||
     typeof data !== "object" ||
@@ -40,8 +33,7 @@ function parseRate(data: unknown, currency: string): ShippingRate {
     !("deliveryCompanyName" in data) ||
     typeof data.deliveryCompanyName !== "string" ||
     !data.deliveryCompanyName.trim() ||
-    !("currency" in data) ||
-    data.currency !== currency ||
+    ("currency" in data ? data.currency : accountCurrency) !== currency ||
     !("price" in data) ||
     typeof data.price !== "number" ||
     !Number.isFinite(data.price) ||
@@ -53,69 +45,102 @@ function parseRate(data: unknown, currency: string): ShippingRate {
   return {
     provider,
     optionId: String(data.deliveryOptionId),
-    carrier: data.deliveryCompanyName,
+    carrier: data.deliveryCompanyName.trim(),
+    ...("deliveryOptionName" in data &&
+      typeof data.deliveryOptionName === "string" &&
+      data.deliveryOptionName.trim() && {
+        serviceName: data.deliveryOptionName.trim(),
+      }),
     cost: parseMoney(String(data.price), currency),
   }
 }
 
 export function createOtoQuoteReader({
   environment,
-  getAccessToken,
+  accountCountry,
+  accountCurrency,
+  refreshToken,
+  timeoutMs,
   fetcher = fetch,
 }: {
   environment: keyof typeof endpoints
-  getAccessToken: (signal?: AbortSignal) => Promise<string>
+  accountCountry: string
+  accountCurrency: string
+  refreshToken: string
+  timeoutMs: number
   fetcher?: typeof fetch
-}): ShippingQuoteReader<QuoteInput> {
-  if (!Object.hasOwn(endpoints, environment))
-    throw new Error("INVALID_OTO_ENVIRONMENT")
+}): ShippingQuoteReader {
+  if (
+    !Object.hasOwn(endpoints, environment) ||
+    !/^[A-Z]{2}$/.test(accountCountry) ||
+    !Number.isSafeInteger(timeoutMs) ||
+    timeoutMs <= 0 ||
+    timeoutMs > maxTimeoutMs
+  )
+    throw new Error("INVALID_OTO_CONFIG")
+  currencyScale(accountCurrency)
 
+  function post(
+    path: string,
+    body: string,
+    signal: AbortSignal,
+    token?: string
+  ) {
+    return fetcher(endpoints[environment] + path, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        ...(token ? { authorization: "Bearer " + token } : {}),
+      },
+      redirect: "error",
+      cache: "no-store",
+      signal,
+      body,
+    })
+  }
+
+  const auth = createOtoAuth({
+    refreshToken,
+    refresh: (body) => post(refreshPath, body, AbortSignal.timeout(timeoutMs)),
+  })
   return {
     id: provider,
-    async rates({ origin, destination, currency, parcel }, signal) {
-      currencyScale(currency)
+    async rates(input, signal) {
+      signal?.throwIfAborted()
+      validateShippingRateInput(input)
+      const { origin, destination, currency, parcel } = input
+      // This endpoint documents city strings and account-based coverage.
       if (
-        !isLocation(origin) ||
-        !isLocation(destination) ||
-        ![
-          parcel.actualWeightGrams,
-          parcel.volumetricWeightGrams,
-          parcel.lengthMm,
-          parcel.widthMm,
-          parcel.heightMm,
-          parcel.count,
-        ].every((value) => Number.isSafeInteger(value) && value > 0)
+        origin.country !== accountCountry ||
+        destination.country !== accountCountry
       )
-        throw new Error("INVALID_OTO_QUOTE_INPUT")
-      const token = await getAccessToken(signal)
-      if (!token || /\s/.test(token)) throw new Error("INVALID_OTO_TOKEN")
+        throw new Error("OTO_ROUTE_UNSUPPORTED")
 
-      const response = await fetcher(endpoints[environment] + ratePath, {
-        method: "POST",
-        headers: {
-          authorization: "Bearer " + token,
-          "content-type": "application/json",
-        },
-        redirect: "error",
-        cache: "no-store",
-        signal,
-        body: JSON.stringify({
-          originCity: origin.city,
-          originCountry: origin.country,
-          destinationCity: destination.city,
-          destinationCountry: destination.country,
-          currency,
-          weight:
-            Math.max(parcel.actualWeightGrams, parcel.volumetricWeightGrams) /
-            1000,
-          length: parcel.lengthMm / 10,
-          width: parcel.widthMm / 10,
-          height: parcel.heightMm / 10,
-          packageCount: parcel.count,
-        }),
+      const token = await auth.getToken(timeoutMs)
+      signal?.throwIfAborted()
+      const deadline = AbortSignal.timeout(timeoutMs)
+      const body = JSON.stringify({
+        originCity: origin.city,
+        destinationCity: destination.city,
+        currency,
+        weight:
+          Math.max(parcel.actualWeightGrams, parcel.volumetricWeightGrams) /
+          1000,
+        length: parcel.lengthMm / 10,
+        width: parcel.widthMm / 10,
+        height: parcel.heightMm / 10,
+        packageCount: parcel.count,
+        deliveryType: "toCustomerDoorstep",
       })
+      const response = await post(
+        ratePath,
+        body,
+        signal ? AbortSignal.any([signal, deadline]) : deadline,
+        token.value
+      )
+      if (response.status === 401) auth.invalidate(token)
       if (!response.ok) throw new Error("OTO_QUOTE_FAILED")
-      const data: unknown = await response.json()
+      const data: unknown = await response.json().catch(() => undefined)
       if (
         !data ||
         typeof data !== "object" ||
@@ -126,7 +151,7 @@ export function createOtoQuoteReader({
       )
         throw new Error("INVALID_OTO_RESPONSE")
       return data.deliveryCompany.map((rate: unknown) =>
-        parseRate(rate, currency)
+        parseRate(rate, currency, accountCurrency)
       )
     },
   }

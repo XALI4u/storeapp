@@ -1,0 +1,24 @@
+---
+title: "الحساب والملف الشخصي"
+description: "عرض الحساب وتحديث الاسم واسم المستخدم وتسجيل الخروج."
+---
+
+## 1. حدّد موضع الحساب
+
+أضف customer-menu في الغلاف عند الحاجة. اربط نموذج صفحة account بالمصدر customer-account والمكوّن Profile.
+
+## 2. املأ الحقول ووصل أفعال الحساب
+
+استخدم `customer-menu` في الغلاف لربط حالة الزائر بصفحة `login` وحالة العميل بصفحة `account`. وفي صفحة الحساب استخدم `customer-account`. يطلب المضيف جلسة عميل قبل تمرير بيانات الحساب إلى العارض.
+
+<include lang="tsx">../../examples/identity.tsx#account</include>
+
+يرسل المثال `name` و`username` إلى `actions.saveProfile`. استخدم `actions.signOut` كفعل لنموذج الخروج. هذا العارض يستطيع أيضًا ترتيب [التنزيلات](/features/downloads) و[الاشتراكات](/features/subscriptions) من البيانات التي يرسلها الكور.
+
+## 3. تحقّق من النتيجة
+
+غيّر اسم حساب اختبار واحفظه، ثم افتح الصفحة من جديد. تحقق من القيمة الجديدة، وسجّل الخروج ثم جرّب فتح الحساب.
+
+## المصدر في المستودع
+
+`themes/fihris/flows/identity.tsx` و`apps/storefront/features/pages/request-slot.tsx`.

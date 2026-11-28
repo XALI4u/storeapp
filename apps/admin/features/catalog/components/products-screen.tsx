@@ -17,9 +17,10 @@ import { getAdminAuth } from "@/features/auth/server"
 import { AccessDenied } from "@/features/auth/components/access-denied"
 import { Link } from "@/i18n/navigation"
 import { routes } from "@/config/routes"
-import { getItemService } from "../server"
+import { getItemService, getCommerceService } from "../server"
 import { NextIntlClientProvider } from "@workspace/i18n"
 import { getMessages } from "@workspace/i18n/server"
+import { createProductCapabilities } from "../create-access"
 import { PublicationStatus } from "./publication-status"
 
 export async function ProductsScreen({
@@ -29,7 +30,21 @@ export async function ProductsScreen({
 }) {
   const requestHeaders = await headers()
   const access = await getAdminAuth().getAccess(requestHeaders, [C.catalogRead])
-  if (access.status !== "authorized") return <AccessDenied />
+  const canCategories =
+    (await getAdminAuth().getAccess(requestHeaders, [C.categoriesRead]))
+      .status === "authorized"
+  if (access.status !== "authorized") {
+    if (!canCategories) return <AccessDenied />
+    const labels = await getTranslations("Products")
+    return (
+      <Link
+        className={buttonVariants({ variant: "outline", className: "w-fit" })}
+        href={routes.categories}
+      >
+        {labels("categories")}
+      </Link>
+    )
+  }
   const t = await getTranslations("Products"),
     locale = await getLocale(),
     query = await searchParams
@@ -39,6 +54,19 @@ export async function ProductsScreen({
   const canWrite =
     (await getAdminAuth().getAccess(requestHeaders, [C.catalogWrite]))
       .status === "authorized"
+  const canCreate =
+    canWrite &&
+    (await getAdminAuth().getAccess(requestHeaders, createProductCapabilities))
+      .status === "authorized"
+  const legacyIds = result.items
+    .filter((row) => !row.editorMode)
+    .map((row) => row.id)
+  const legacyModes =
+    legacyIds.length &&
+    (await getAdminAuth().getAccess(requestHeaders, [C.offersRead])).status ===
+      "authorized"
+      ? await getCommerceService().offerModesByItem(legacyIds)
+      : null
   const publication = await getItemService().publication()
   const canRetry =
     (await getAdminAuth().getAccess(requestHeaders, [C.catalogPublish]))
@@ -51,21 +79,40 @@ export async function ProductsScreen({
           <PublicationStatus canRetry={canRetry} />
         </NextIntlClientProvider>
       )}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 ltr:flex-row-reverse">
         <h1 className="text-2xl font-semibold">{t("title")}</h1>
-        {canWrite && result.initialized && (
+        <nav
+          aria-label={t("title")}
+          className="flex flex-wrap items-center gap-2"
+        >
           <Link
-            className={buttonVariants({ size: "lg" })}
-            href={`${routes.products}/new`}
+            href={routes.variants}
+            className={buttonVariants({ variant: "outline" })}
           >
-            <HugeiconsIcon
-              icon={Add01Icon}
-              aria-hidden="true"
-              data-icon="inline-start"
-            />
-            {t("create")}
+            {t("variantLibrary")}
           </Link>
-        )}
+          {canCategories && (
+            <Link
+              href={routes.categories}
+              className={buttonVariants({ variant: "outline" })}
+            >
+              {t("categories")}
+            </Link>
+          )}
+          {canCreate && result.initialized && (
+            <Link
+              className={buttonVariants({ size: "lg" })}
+              href={`${routes.products}/new`}
+            >
+              <HugeiconsIcon
+                icon={Add01Icon}
+                aria-hidden="true"
+                data-icon="inline-start"
+              />
+              {t("create")}
+            </Link>
+          )}
+        </nav>
       </div>
       {!result.initialized && (
         <p
@@ -80,6 +127,9 @@ export async function ProductsScreen({
           {result.items.map((item) => {
             const translation =
               item.translations[locale] ?? Object.values(item.translations)[0]
+            const modes = item.editorMode
+              ? [item.editorMode]
+              : (legacyModes?.get(item.id) ?? [])
             const href = `${routes.products}/${item.id}`
             return (
               <li
@@ -108,8 +158,20 @@ export async function ProductsScreen({
                       />
                     )}
                   </span>
-                  <span className="truncate">
-                    {translation?.name ?? t("untranslated")}
+                  <span className="grid min-w-0 gap-0.5">
+                    <span className="truncate">
+                      {translation?.name ?? t("untranslated")}
+                    </span>
+                    {modes.map((mode) => (
+                      <span
+                        key={mode}
+                        className="text-xs font-normal text-muted-foreground"
+                      >
+                        {mode === "digital"
+                          ? t("digitalProduct")
+                          : t("physicalMode", { mode: t(mode) })}
+                      </span>
+                    ))}
                   </span>
                 </Link>
                 <Badge

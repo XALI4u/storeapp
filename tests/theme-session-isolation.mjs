@@ -94,8 +94,8 @@ async function fixtureTheme(id, tag) {
     function Page({ messages, params, images }: PageProps<typeof definition, "home">) {
       return <><h1>{messages.title}{params.slug && " " + params.slug}</h1>{images.hero && <img {...images.hero} />}</>
     }
-    function Layout({ content, slots }: LayoutProps<typeof definition, "default">) {
-      return <${tag} data-test-layout="${id}">{slots["customer-menu"]}{content}</${tag}>
+    function Layout({ content, slots, messages }: LayoutProps<typeof definition, "default">) {
+      return <${tag} data-test-layout="${id}"><a href="#store-content">{messages.skip}</a>{slots["customer-menu"]}<main id="store-content">{content}</main></${tag}>
     }
     export const theme = defineImplementation({ definition, pages: {
       home: Page, about: Page,
@@ -106,6 +106,8 @@ async function fixtureTheme(id, tag) {
       body: { ar: { className: "fixture-font-body" }, en: { className: "fixture-font-body" } },
       display: { ar: { className: "fixture-font-display" }, en: { className: "fixture-font-display" } },
     }, fragments: {
+      "customer-login": { source: "customer-login", render: () => null },
+      "customer-register": { source: "customer-register", render: () => null },
       menu: { source: "customer-menu", render: ({data}) => <p data-test-menu>{data.status === "authenticated" ? data.name : "Guest"}</p> },
       account: { source: "customer-account", render: ({data}) => <p data-test-account>{data.email}</p> },
     } })

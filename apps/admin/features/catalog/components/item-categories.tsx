@@ -1,7 +1,7 @@
 "use client"
 import { useState, useTransition } from "react"
 import { useLocale, useTranslations } from "@workspace/i18n"
-import type { ItemView } from "@workspace/catalog/items"
+import type { ItemView } from "@workspace/commerce/catalog/items"
 import { Cancel01Icon, ReloadIcon } from "@hugeicons/core-free-icons"
 import { IconButton } from "@/components/icon-action"
 import { Button } from "@workspace/ui/components/button"

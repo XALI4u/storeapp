@@ -14,8 +14,8 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "db:initialize": "node --conditions=react-server --env-file=../../apps/admin/.env.local scripts/initialize.mjs",
-    "test": "node --conditions=react-server --env-file-if-exists=../../apps/admin/.env.local --test tests/*.test.mjs"
+    "db:initialize": "node --conditions=react-server scripts/initialize.mjs",
+    "test": "node --conditions=react-server --import ../../scripts/test-environment.mjs --test tests/*.test.mjs"
   },
   "dependencies": {
     "@better-auth/api-key": "1.7.16",

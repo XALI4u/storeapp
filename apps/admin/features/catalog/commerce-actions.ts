@@ -8,7 +8,7 @@ import {
   type OfferInput,
   type OfferView,
   type Labels,
-} from "@workspace/catalog/variants"
+} from "@workspace/commerce/catalog/variants"
 import { getAdminAuth } from "@/features/auth/server"
 import { locales } from "@/i18n/config"
 import { getCommerceService, publishItemChanges } from "./server"
@@ -52,7 +52,7 @@ export type CommerceResult = {
     | "saved"
     | "deleted"
     | "failed"
-    | import("@workspace/catalog/variants").VariantErrorCode
+    | import("@workspace/commerce/catalog/variants").VariantErrorCode
   revalidationPending?: boolean
   offer?: OfferView
 }

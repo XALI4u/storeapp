@@ -1,4 +1,9 @@
 import { cookies } from "next/headers"
+import { hasLocale } from "@workspace/i18n"
+import { DownloadList } from "@/features/checkout/download-list"
+import { SubscriptionAccount } from "@/features/subscriptions/screen"
+import { downloadPresentation } from "@/features/checkout/downloads"
+import { locales } from "@/i18n/config"
 import { getLocale, getTranslations } from "@workspace/i18n/server"
 import {
   IdentityForm,
@@ -70,7 +75,8 @@ export async function AuthScreen({ mode }: { mode: "login" | "register" }) {
 }
 export async function AccountScreen({
   refreshSession = true,
-}: { refreshSession?: boolean } = {}) {
+  downloadsBefore,
+}: { refreshSession?: boolean; downloadsBefore?: unknown } = {}) {
   const locale = await getLocale(),
     t = await getTranslations("Account")
   const account = await getCustomer()
@@ -79,6 +85,14 @@ export async function AccountScreen({
   return (
     <div className="grid gap-6">
       <p dir="ltr">{account.email}</p>
+      {hasLocale(locales, locale) && <SubscriptionAccount accountId={account.id} locale={locale} />}
+      {hasLocale(locales, locale) && (
+        <DownloadList
+          data={await downloadPresentation(account.id, locale, {
+            before: downloadsBefore,
+          })}
+        />
+      )}
       <IdentityForm
         mode="profile"
         action={saveProfile.bind(null, locale)}

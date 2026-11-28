@@ -8,11 +8,9 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const builtins = new Set(
   builtinModules.map((name) => name.replace(/^node:/, ""))
 )
-// Theme code consumes presentation contracts, UI and translation APIs. New core
-// services remain inaccessible until their public presentation adapter is designed.
+// Themes consume headless contracts and translation APIs.
 const themePackages = new Set([
   "@workspace/theme-contract",
-  "@workspace/ui",
   "@workspace/i18n",
 ])
 
@@ -133,9 +131,9 @@ async function inspect(directory, themeRoot) {
       if (
         (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) &&
         ts.isIdentifier(node.tagName) &&
-        ["html", "body", "main"].includes(node.tagName.text)
+        ["html", "body"].includes(node.tagName.text)
       )
-        fail("document and main landmarks are owned by core")
+        fail("document elements are owned by the storefront")
       if (
         (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) &&
         node.moduleSpecifier

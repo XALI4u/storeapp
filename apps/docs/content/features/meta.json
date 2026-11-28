@@ -1,0 +1,16 @@
+{
+  "title": "الميزات",
+  "pages": [
+    "catalog",
+    "language",
+    "markets",
+    "login",
+    "registration",
+    "account",
+    "cart",
+    "payment",
+    "shipping",
+    "downloads",
+    "subscriptions"
+  ]
+}

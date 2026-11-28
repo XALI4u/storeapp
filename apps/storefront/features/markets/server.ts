@@ -3,14 +3,14 @@ import { cache } from "react"
 import { cacheLife, cacheTag } from "next/cache"
 import { cookies, headers } from "next/headers"
 import { connectDatabase } from "@workspace/database/server"
-import { PRICE_CACHE_TAG } from "@workspace/pricing"
-import { readStorePricing } from "@workspace/pricing/public"
-import { MARKET_CACHE_TAG } from "@workspace/markets"
+import { PRICE_CACHE_TAG } from "@workspace/commerce/pricing"
+import { readStorePricing } from "@workspace/commerce/pricing/public"
+import { MARKET_CACHE_TAG } from "@workspace/commerce/markets"
 import {
   listPublicMarkets,
   readPublicMarket,
   readPublicMarketByCountry,
-} from "@workspace/markets/public"
+} from "@workspace/commerce/markets/public"
 import {
   getStoreDatabaseConfig,
   usesVercelMarketGeolocation,

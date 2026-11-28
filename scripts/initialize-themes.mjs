@@ -4,6 +4,7 @@ import { parseEnv } from "node:util"
 import { fileURLToPath } from "node:url"
 import { createRequire } from "node:module"
 import { pathToFileURL } from "node:url"
+import { readLocalEnvironment } from "./environment.mjs"
 const database = createRequire(
   new URL("../packages/database/package.json", import.meta.url)
 )
@@ -34,9 +35,7 @@ const args = process.argv.slice(2)
 let env
 if (!args.length) {
   env = {
-    ...parseEnv(
-      await fs.readFile(path.join(root, "apps/admin/.env.local"), "utf8")
-    ),
+    ...readLocalEnvironment("admin"),
     ...process.env,
   }
 } else {

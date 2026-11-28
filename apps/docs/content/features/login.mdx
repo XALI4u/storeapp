@@ -1,0 +1,36 @@
+---
+title: "تسجيل الدخول"
+description: "ربط نموذج تسجيل الدخول بفعل المصادقة الذي يحقنه الكور."
+---
+
+## 1. أنشئ موضع الدخول ومكوّنه
+
+نفّذ [تمرين الربط](/themes/contracts) وارجع إلى flows/sign-in.tsx.
+
+## 2. ارسم الحقول ووصل الإرسال
+
+عرّف موضعًا بالمصدر `customer-login` واربطه بمكوّن يستقبل `FragmentProps<"customer-login">`. يحيل المضيف العميل الذي لديه جلسة إلى حسابه. نموذج فهرس يرسل `identifier` و`password` إلى `actions.authenticate` عبر `useActionState` من React.
+
+ابدأ ملف `flows/sign-in.tsx` بهذه الاستيرادات، ثم ضع دالة `SignIn` تحتها.
+
+```tsx
+"use client"
+
+import { useActionState } from "react"
+import type {
+  FragmentProps,
+  IdentityResult,
+} from "@workspace/theme-contract/definition"
+```
+
+<include lang="tsx">../../examples/identity.tsx#login</include>
+
+أعلن مفاتيح رسائل النموذج في كتالوج الثيم. المعرّف يدعم البريد أو اسم المستخدم. يملك الكور التحقق وحد المحاولات وكتابة الجلسة والتحويل بعد النجاح.
+
+## 3. تحقّق من النتيجة
+
+افتح /ar/login كزائر. جرّب بيانات خاطئة لتظهر رسالة الخطأ، ثم بيانات حساب اختبار صحيح لترى التحويل إلى الحساب.
+
+## المصدر في المستودع
+
+`themes/fihris/flows/identity.tsx` و`apps/storefront/features/auth/actions.ts`.

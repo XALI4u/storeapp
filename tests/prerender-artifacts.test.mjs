@@ -87,7 +87,7 @@ test("adapter output must contain the public content and core request slots", ()
     )
   }))
 
-test("query-dependent pages keep the theme and accessible landmark around a loading skeleton", () =>
+test("query-dependent pages keep the theme and accessible landmark while loading", () =>
   fixture(async (output) => {
     await writeHtml(
       output,
@@ -95,6 +95,58 @@ test("query-dependent pages keep the theme and accessible landmark around a load
       '<div data-store-theme="modern" data-theme-layout="defined"><a href="#store-content">Skip</a><main id="store-content"><div data-store-state="loading" aria-busy="true"></div></main></div>'
     )
     assert.equal(await verifyStorefrontPrerender(output), 1)
+  }))
+
+const themedLoadingShell =
+  '<div data-store-theme="fixture" data-theme-layout="defined" data-store-state="loading"><a href="#store-content">Skip</a><main id="store-content" aria-busy="true"></main></div>'
+
+test("the fallback and the streamed replacement each own one main landmark", () =>
+  fixture(async (output) => {
+    await writeHtml(
+      output,
+      false,
+      `<!--$?--><template id="B:6"></template>${themedLoadingShell}<!--/$--><div hidden id="S:6">${html}</div><script>$RC("B:6","S:6")</script>`
+    )
+    assert.equal(await verifyStorefrontPrerender(output), 1)
+  }))
+
+test("two main landmarks in the same shell are still rejected", () =>
+  fixture(async (output) => {
+    await writeHtml(
+      output,
+      false,
+      themedLoadingShell + '<main id="extra"></main>'
+    )
+    await assert.rejects(
+      verifyStorefrontPrerender(output),
+      /expected one main landmark/
+    )
+  }))
+
+test("a hidden page shell needs a matching replacement boundary", () =>
+  fixture(async (output) => {
+    await writeHtml(
+      output,
+      false,
+      `${themedLoadingShell}<div hidden id="S:6">${html}</div>`
+    )
+    await assert.rejects(
+      verifyStorefrontPrerender(output),
+      /must replace the loading boundary/
+    )
+  }))
+
+test("a streamed inner slot cannot add a second page landmark", () =>
+  fixture(async (output) => {
+    await writeHtml(
+      output,
+      false,
+      `${html}<!--$?--><template id="B:6"></template><!--/$--><div hidden id="S:6">${html}</div><script>$RC("B:6","S:6")</script>`
+    )
+    await assert.rejects(
+      verifyStorefrontPrerender(output),
+      /must replace the loading boundary/
+    )
   }))
 
 test("an empty streaming document still fails the public shell check", () =>

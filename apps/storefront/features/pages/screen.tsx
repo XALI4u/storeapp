@@ -1,24 +1,30 @@
+import { ITEM_CACHE_TAG } from "@workspace/commerce/catalog/items"
+import { MARKET_CACHE_TAG } from "@workspace/commerce/markets"
+import { PRICE_CACHE_TAG } from "@workspace/commerce/pricing"
 import { marketContext } from "@/features/markets/server"
 import { HomeScreen } from "./legacy/home"
 import { IdentityPage } from "./legacy/identity"
 import { isIdentityPage } from "@/config/routes"
 import { Suspense, type ReactNode } from "react"
 import { cacheLife, cacheTag } from "next/cache"
+import { notFound } from "next/navigation"
 import { THEME_CACHE_TAG } from "@workspace/theme-contract"
-import { CATEGORY_CACHE_TAG } from "@workspace/catalog/categories"
+import { CATEGORY_CACHE_TAG } from "@workspace/commerce/catalog/categories"
 import { PageTranslationsProvider } from "@workspace/theme-contract/navigation"
 import { CartActionsProvider } from "@workspace/theme-contract/cart"
-import { getTranslations } from "@workspace/i18n/server"
+import { getLocale, getTranslations } from "@workspace/i18n/server"
 import { mutateCart } from "@/features/cart/actions"
-import type {
-  RequestSlot,
-  PublicBinding,
-  ViewContext,
+import {
+  isThemePageDisabled,
+  type RequestSlot,
+  type PublicBinding,
+  type ViewContext,
 } from "@workspace/theme-contract/definition"
 import { loadRegisteredTheme } from "@workspace/themes/server"
 import { getRegisteredTheme } from "@workspace/themes/catalog"
 import { getStorePresentation } from "@/server/presentation"
 import { localeInfo, type Locale } from "@/i18n/config"
+import { site } from "@/config/site"
 import { ThemeView } from "./theme-view"
 import { themeImages } from "./view-data"
 import { pageResource, resourceLanguageParams } from "./resources"
@@ -28,16 +34,37 @@ import {
   type PageSearchParams,
   type PublicQueries,
 } from "./public-data"
-import {
-  ThemeRequestSlot,
-  SlotPending,
-  SessionMaintenance,
-} from "./request-slot"
+import { ThemeRequestSlot, SessionMaintenance } from "./request-slot"
 
 type ReadyPresentation = Extract<
   Awaited<ReturnType<typeof getStorePresentation>>,
   { kind: "defined" }
 >
+
+export async function SiteLoading() {
+  const [snapshot, locale] = await Promise.all([
+    getStorePresentation(),
+    getLocale(),
+  ])
+  if (snapshot.status === "not-ready" || snapshot.kind !== "defined")
+    return null
+
+  // The loading segment may be prefetched before the destination route is known.
+  return (
+    <CachedThemePage
+      snapshot={snapshot}
+      pageId={site.policy.rootPageId}
+      locale={locale}
+      params={{}}
+      resource={null}
+      queries={{}}
+      pageSlots={{}}
+      layoutSlots={{}}
+      pending
+    />
+  )
+}
+
 export async function SiteScreen({
   pageId,
   locale,
@@ -59,6 +86,7 @@ export async function SiteScreen({
   const entry = getRegisteredTheme(snapshot.themeId)
   if (entry.kind !== "defined") throw new Error("THEME_SNAPSHOT_MISMATCH")
   const page = entry.definition.pages[pageId]
+  if (isThemePageDisabled(entry.definition, pageId)) notFound()
   if (!page) throw new Error(`THEME_PAGE_NOT_IMPLEMENTED: ${pageId}`)
   const resource = await pageResource(pageId, locale, params)
   const groups = [
@@ -99,10 +127,7 @@ export async function SiteScreen({
         key,
         descriptor.visibility &&
         snapshot.settings[descriptor.visibility] === false ? null : (
-          <Suspense
-            key={key}
-            fallback={<SlotPending source={descriptor.source} />}
-          >
+          <Suspense key={key} fallback={null}>
             <ThemeRequestSlot
               descriptor={descriptor}
               themeId={snapshot.themeId}
@@ -123,6 +148,44 @@ export async function SiteScreen({
     pageSlots: slots(page.slots),
     layoutSlots: slots(entry.definition.layouts[page.layoutId]!.slots),
   }
+  const content = (
+    <PageTranslationsProvider
+      value={
+        resource
+          ? { pageId, params: resourceLanguageParams(pageId, resource) }
+          : null
+      }
+    >
+      {needsQuery ? (
+        <Suspense
+          fallback={
+            <CachedThemePage
+              {...renderProps}
+              queries={{}}
+              pending={groups.some((bindings) =>
+                Object.values(bindings).some(
+                  (binding) => binding.source === "item-commerce"
+                )
+              )}
+            />
+          }
+        >
+          <QueryThemePage
+            {...renderProps}
+            groups={groups}
+            marketKeys={marketKeys}
+            searchParams={searchParams}
+          />
+        </Suspense>
+      ) : (
+        <CachedThemePage {...renderProps} queries={{}} />
+      )}
+      <Suspense fallback={null}>
+        <SessionMaintenance />
+      </Suspense>
+    </PageTranslationsProvider>
+  )
+  if (entry.definition.purchaseMode === "subscription") return content
   const t = await getTranslations({ locale, namespace: "Cart" })
   const cartMessages = Object.fromEntries(
     (
@@ -148,31 +211,7 @@ export async function SiteScreen({
       locale={locale}
       messages={cartMessages}
     >
-      <PageTranslationsProvider
-        value={
-          resource
-            ? { pageId, params: resourceLanguageParams(pageId, resource) }
-            : null
-        }
-      >
-        {needsQuery ? (
-          <Suspense
-            fallback={<CachedThemePage {...renderProps} queries={{}} pending />}
-          >
-            <QueryThemePage
-              {...renderProps}
-              groups={groups}
-              marketKeys={marketKeys}
-              searchParams={searchParams}
-            />
-          </Suspense>
-        ) : (
-          <CachedThemePage {...renderProps} queries={{}} />
-        )}
-        <Suspense fallback={null}>
-          <SessionMaintenance />
-        </Suspense>
-      </PageTranslationsProvider>
+      {content}
     </CartActionsProvider>
   )
 }
@@ -228,20 +267,35 @@ async function CachedThemePage({
   if (loaded.kind !== "defined") throw new Error("THEME_SNAPSHOT_MISMATCH")
   const page = loaded.theme.definition.pages[pageId]!
   const layout = loaded.theme.definition.layouts[page.layoutId]!
-  const usesCategories =
+  const bindings = [
+    ...Object.values(page.bindings),
+    ...Object.values(layout.bindings),
+  ]
+  const hasCatalogData =
     Boolean(resource) ||
-    [...Object.values(page.bindings), ...Object.values(layout.bindings)].some(
-      (binding) => binding.source !== "store-profile"
-    )
-  if (usesCategories) cacheLife("minutes")
+    bindings.some((binding) => binding.source !== "store-profile")
+  if (hasCatalogData) cacheLife("minutes")
   else cacheLife("max")
   if (
-    resource ||
-    [...Object.values(page.bindings), ...Object.values(layout.bindings)].some(
-      (binding) => binding.source !== "store-profile"
+    bindings.some(
+      (binding) =>
+        binding.source === "category" ||
+        binding.source === "category-list" ||
+        binding.source === "item-list"
     )
   )
     cacheTag(CATEGORY_CACHE_TAG)
+  if (
+    bindings.some(
+      (binding) =>
+        binding.source === "item" ||
+        binding.source === "item-list" ||
+        binding.source === "item-commerce"
+    )
+  )
+    cacheTag(ITEM_CACHE_TAG)
+  if (bindings.some((binding) => binding.source === "item-commerce"))
+    cacheTag(MARKET_CACHE_TAG, PRICE_CACHE_TAG)
   const pageData = pending
     ? {}
     : await resolvePublicBindings(

@@ -72,6 +72,17 @@ test("Canvas is the only bundled theme and renders its storefront and identity p
       )
       const loaded = await loader(definition.id)
       assert.equal(loaded.kind, "defined")
+      for (const page of Object.values(definition.pages)) {
+        assert.deepEqual(definition.layouts[page.layoutId].slots, {
+          menu: {
+            source: "customer-menu",
+            params: {},
+            visibility: "show-menu",
+            renderer: "customer",
+          },
+          market: { source: "market-selector", params: {}, renderer: "market" },
+        })
+      }
       for (const locale of storefrontLocales) {
         for (const pageId of Object.keys(storefrontPaths)) {
           const html = renderToStaticMarkup(
@@ -79,8 +90,11 @@ test("Canvas is the only bundled theme and renders its storefront and identity p
               PageNavigationProvider,
               {
                 site,
-                Link: ({ href, locale, ...props }) =>
-                  h("a", { ...props, href: `/${locale}${href}` }),
+                locale,
+                pathname: "/",
+                options: storefrontLocales.map((value) => ({ value, label: value })),
+                replace: () => {},
+                localize: (href, language) => `/${language}${href}`,
               },
               h(ThemeView, {
                 theme: loaded.theme,
@@ -104,8 +118,10 @@ test("Canvas is the only bundled theme and renders its storefront and identity p
               })
             )
           )
+          assert.match(html, /role="combobox"/)
+          if (pageId === "account") assert.equal(definition.pages.account.layoutId, "editorial")
           assert.match(html, /--theme-accent:#123abc/)
-          assert.match(html, new RegExp(`href="/${locale}/"`))
+          assert.match(html, new RegExp(`href="/${locale}/?"`))
           assert.equal((html.match(/<main\b/g) ?? []).length, 1)
           if (pageId === "home") {
             assert.ok(
@@ -125,6 +141,124 @@ test("Canvas is the only bundled theme and renders its storefront and identity p
   } finally {
     assert.equal(path.dirname(folder), path.resolve(tmpdir()))
     assert.match(path.basename(folder), /^storeapp-official-/)
+    await rm(folder, { recursive: true, force: true })
+  }
+})
+
+test("Fihris renders its own request interfaces from the public contracts", async () => {
+  const folder = await mkdtemp(path.join(tmpdir(), "storeapp-fihris-"))
+  try {
+    await symlink(
+      path.resolve("apps/storefront/node_modules"),
+      path.join(folder, "node_modules"),
+      "junction"
+    )
+    const load = themeRuntime(folder)
+    const { theme } = await load("themes/fihris/theme.tsx")
+    const { PageNavigationProvider } = await load(
+      "packages/theme-contract/src/navigation.tsx"
+    )
+    const require = createRequire(
+      new URL("../apps/storefront/package.json", import.meta.url)
+    )
+    const { createElement: h } = require("react")
+    const { renderToStaticMarkup } = require("react-dom/server")
+    const entry = registerTheme({ definition: theme.definition })
+    const themePages = Object.values(theme.definition.pages)
+
+    for (const { slots } of [
+      ...themePages,
+      ...Object.values(theme.definition.layouts),
+    ]) {
+      for (const { renderer, source } of Object.values(slots)) {
+        assert.equal(theme.fragments[renderer]?.source, source)
+      }
+    }
+    const member = {
+      status: "authenticated",
+      revision: 1,
+      next: null,
+      lines: [
+        {
+          offerId: "offer",
+          name: "Catalog fixture",
+          quantity: 1,
+          available: true,
+          choices: [],
+        },
+      ],
+      review: { lineCount: 1, unavailableCount: 0, subtotal: "10.00" },
+    }
+    const fixtures = {
+      customer: [{ status: "guest" }, {}, /href="[^"]*login"/],
+      region: [
+        { market: null, currency: null, choices: [], next: null },
+        {},
+        /<dialog\b/,
+      ],
+      "sign-in": [
+        { mode: "login", passwordPolicy: { minLength: 12, maxLength: 90 } },
+        { authenticate: async () => ({}) },
+        /name="identifier"/,
+      ],
+      "sign-up": [
+        { mode: "register", passwordPolicy: { minLength: 12, maxLength: 90 } },
+        { authenticate: async () => ({}) },
+        /minLength="12"/i,
+      ],
+      profile: [
+        { email: "contact@example.test", name: "Customer", username: null },
+        { saveProfile: async () => ({}), signOut: async () => ({}) },
+        /name="username"/,
+      ],
+      bag: [member, {}, /name="quantity"/],
+      payment: [
+        {
+          ...member,
+          payment: {
+            providers: [{ id: "stripe", contactFields: [] }],
+            delivery: "none",
+            reviewedMinor: "1000",
+            total: "10.00",
+            tax: "0.00",
+          },
+        },
+        {
+          begin: async () => ({
+            status: "hosted",
+            url: "https://example.test",
+          }),
+        },
+        /<option value="stripe"/,
+      ],
+    }
+    for (const locale of storefrontLocales) {
+      const context = {
+        locale,
+        direction: locale === "ar" ? "rtl" : "ltr",
+        settings: entry.defaultSettings,
+        messages: theme.definition.messages[locale].strings,
+      }
+      for (const [id, [data, actions, expected]] of Object.entries(fixtures)) {
+        const markup = renderToStaticMarkup(
+          h(
+            PageNavigationProvider,
+            {
+              site,
+              locale,
+              pathname: "/",
+              options: storefrontLocales.map((value) => ({ value, label: value })),
+              replace: () => {},
+              localize: (href, language) => `/${language}${href}`,
+            },
+            h(theme.fragments[id].render, { ...context, data, actions })
+          )
+        )
+        assert.match(markup, expected, `${locale} · ${id}`)
+      }
+    }
+  } finally {
+    assert.match(path.basename(folder), /^storeapp-fihris-/)
     await rm(folder, { recursive: true, force: true })
   }
 })

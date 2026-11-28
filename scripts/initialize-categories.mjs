@@ -3,7 +3,7 @@ import {
   connectDatabase,
   getDatabase,
 } from "../packages/database/src/server.ts"
-import { initializeCategories } from "../packages/catalog/src/categories/initialize.ts"
+import { initializeCategories } from "../packages/commerce/src/catalog/categories/initialize.ts"
 import {
   CAPABILITIES,
   ACCESS_GRANTS_COLLECTION,
@@ -15,6 +15,7 @@ import {
 } from "../packages/database/src/store-contract.ts"
 import { storefrontLocales } from "../packages/themes/src/site.ts"
 import { createRequire } from "node:module"
+import { loadLocalEnvironment } from "./environment.mjs"
 const { ObjectId } = createRequire(
   new URL("../packages/auth/package.json", import.meta.url)
 )("mongodb")
@@ -24,6 +25,7 @@ try {
   const flags = process.argv.slice(2)
   if (flags.some((flag) => flag !== "--grant-owner"))
     throw new Error("INVALID_ARGUMENT")
+  loadLocalEnvironment("admin")
   config = readDatabaseConfig(process.env)
   const { client, db } = await connectDatabase(config)
   await initializeCategories(db, storefrontLocales)

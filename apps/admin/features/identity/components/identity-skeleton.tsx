@@ -25,7 +25,7 @@ function RecordSkeleton() {
 export function IdentitySkeleton({
   variant,
 }: {
-  variant: "users" | "user" | "keys" | "account"
+  variant: "user" | "keys" | "account"
 }) {
   const t = useTranslations("Identity")
   return (
@@ -68,40 +68,16 @@ export function IdentitySkeleton({
           </>
         ) : (
           <>
-            {variant === "users" ? (
-              <div className="flex flex-wrap items-end gap-3">
-                <FieldSkeleton />
-                <Skeleton className="h-9 w-20" />
-              </div>
-            ) : (
-              <div className="grid gap-3">
-                <Skeleton className="h-4 w-3/4" />
-                <Skeleton className="h-4 w-40" />
-                <Skeleton className="h-9 w-32" />
-              </div>
-            )}
+            <div className="grid gap-3">
+              <Skeleton className="h-4 w-3/4" />
+              <Skeleton className="h-4 w-40" />
+              <Skeleton className="h-9 w-32" />
+            </div>
             <Skeleton className="h-4 w-24" />
-            {variant === "users" ? (
-              <div className="divide-y rounded-xl border bg-card">
-                {[0, 1].map((row) => (
-                  <div
-                    key={row}
-                    className="flex items-center justify-between gap-3 px-4 py-3"
-                  >
-                    <div className="grid gap-1">
-                      <Skeleton className="h-5 w-24" />
-                      <Skeleton className="h-4 w-32" />
-                    </div>
-                    <Skeleton className="h-5 w-12" />
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="grid gap-6">
-                <RecordSkeleton />
-                <RecordSkeleton />
-              </div>
-            )}
+            <div className="grid gap-6">
+              <RecordSkeleton />
+              <RecordSkeleton />
+            </div>
           </>
         )}
       </div>

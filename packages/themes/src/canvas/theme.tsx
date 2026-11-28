@@ -1,66 +1,21 @@
-import { Product, Products } from "./products"
+import { buttonStyles } from "./ui/button"
 import {
   defineImplementation,
-  type LayoutProps,
   type PageProps,
 } from "@workspace/theme-contract/definition"
-import {
-  PageLink,
-  PageLocaleSwitcher,
-} from "@workspace/theme-contract/navigation"
+import { PageLink } from "./page-link"
+import { CatalogSection } from "./catalog-section"
 import { definition } from "./manifest"
+import { sections } from "./presentation"
+import { Product } from "./products"
+import { Account } from "./account"
+import { Cart } from "./cart"
+import { Checkout } from "./checkout"
+import { SignIn, SignUp } from "./identity"
+import { Market } from "./preferences"
+import { Customer, StoreLayout } from "./store-layout"
 
 type Canvas = typeof definition
-
-function Editorial({
-  content,
-  store,
-  locale,
-  slots,
-  messages,
-}: LayoutProps<Canvas, "editorial">) {
-  return (
-    <div className="min-h-svh bg-background text-foreground">
-      <header className="border-b border-border">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-5">
-          <PageLink pageId="home" locale={locale} className="font-semibold">
-            {store.name}
-          </PageLink>
-          <div className="flex items-center gap-4">
-            <PageLink pageId="cart" locale={locale}>
-              {messages.cart}
-            </PageLink>
-            {slots.market}
-            <PageLocaleSwitcher />
-            {slots.menu}
-          </div>
-        </div>
-      </header>
-      {content}
-    </div>
-  )
-}
-
-function Identity({
-  content,
-  locale,
-  messages,
-}: LayoutProps<Canvas, "identity">) {
-  return (
-    <div className="min-h-svh bg-muted/40 text-foreground">
-      <div className="mx-auto max-w-xl px-6 pt-8">
-        <PageLink
-          pageId="home"
-          locale={locale}
-          className="text-sm underline underline-offset-4"
-        >
-          {messages.home}
-        </PageLink>
-      </div>
-      {content}
-    </div>
-  )
-}
 
 function Home({
   data,
@@ -69,196 +24,143 @@ function Home({
   locale,
   params,
 }: PageProps<Canvas, "home">) {
-  const artwork = images.artwork
+  const { artwork } = images
+  const page = { pageId: "home", locale, params }
+  const { bindings } = definition.pages.home
+
   return (
-    <>
+    <div className="grid gap-10 sm:gap-14">
       <section
         className={
           artwork
-            ? "grid items-center gap-10 lg:grid-cols-[1fr_1.15fr]"
-            : "max-w-4xl py-12"
+            ? "grid overflow-hidden rounded-2xl bg-muted/55 lg:grid-cols-2"
+            : "rounded-2xl bg-muted/55"
         }
       >
-        <div className="space-y-6">
+        <div className="grid content-center justify-items-start gap-5 p-6 sm:p-10 lg:p-14">
           <div
             aria-hidden="true"
-            className="h-1 w-20 rounded-full bg-[var(--theme-accent)]"
+            className="h-1 w-9 rounded-full bg-(--theme-accent)"
           />
-          <h1 className="text-5xl leading-tight font-semibold break-words sm:text-7xl">
+          <h1 className="text-4xl leading-tight font-semibold tracking-tight wrap-anywhere sm:text-5xl lg:text-6xl">
             {data.profile.name}
           </h1>
-          <p className="text-xl leading-relaxed text-muted-foreground">
+          <p className="max-w-prose text-base leading-relaxed text-muted-foreground sm:text-lg">
             {messages.welcome}
           </p>
+          {data.products.items.length > 0 && (
+            <PageLink
+              pageId={page.pageId}
+              locale={locale}
+              hash={sections.products}
+              className={buttonStyles()}
+            >
+              {messages.products}
+            </PageLink>
+          )}
         </div>
         {artwork && (
           <img
             {...artwork}
             fetchPriority="high"
-            className="h-auto w-full rounded-[2rem] object-cover"
+            className="aspect-video h-full w-full object-cover lg:aspect-[5/4]"
           />
         )}
       </section>
-      <section
-        id="canvas-categories"
-        className="grid gap-6 pt-12"
-        aria-label={messages.categories}
-      >
-        <h2 className="text-3xl font-semibold">{messages.categories}</h2>
-        {data.categories.items.length ? (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {data.categories.items.map((item) => (
-              <article
-                key={item.id}
-                className="grid gap-3 rounded-xl border border-border p-5"
-              >
-                {item.image && (
-                  <img
-                    {...item.image}
-                    loading="lazy"
-                    className="aspect-video h-auto w-full rounded-lg object-cover"
-                  />
-                )}
-                <h3 className="text-lg font-medium">
-                  {item.target ? (
-                    <PageLink
-                      {...item.target}
-                      className="underline-offset-4 hover:underline"
-                    >
-                      {item.name}
-                    </PageLink>
-                  ) : (
-                    item.name
-                  )}
-                </h3>
-              </article>
-            ))}
-          </div>
-        ) : (
-          <p className="text-muted-foreground">
-            {messages["empty-categories"]}
-          </p>
-        )}
-        {data.categories.next && (
-          <PageLink
-            pageId="home"
-            locale={locale}
-            params={params}
-            query={[
-              [
-                definition.pages.home.bindings.categories.params.cursorQuery,
-                data.categories.next,
-              ],
-            ]}
-            hash="canvas-categories"
-            className="w-fit underline underline-offset-4"
-          >
-            {messages.next}
-          </PageLink>
-        )}
-      </section>
-      <Products
+      <CatalogSection
+        id={sections.products}
+        title={messages.products}
         list={data.products}
-        pageId="home"
-        locale={locale}
-        params={{}}
-        messages={messages}
+        emptyLabel={messages["empty-products"]}
+        nextLabel={messages["next-products"]}
+        cursorQuery={bindings.products.params.cursorQuery}
+        page={page}
+        kind="product"
       />
-    </>
+      <CatalogSection
+        id={sections.categories}
+        title={messages.categories}
+        list={data.categories}
+        emptyLabel={messages["empty-categories"]}
+        nextLabel={messages.next}
+        cursorQuery={bindings.categories.params.cursorQuery}
+        page={page}
+        kind="category"
+      />
+    </div>
   )
 }
 
-type IdentityPage = "login" | "register" | "account" | "cart" | "checkout"
 function Category({
   data,
   locale,
   params,
   messages,
 }: PageProps<Canvas, "category">) {
+  const page = { pageId: "category", locale, params }
+  const { bindings } = definition.pages.category
+
   return (
-    <section className="grid gap-8">
-      <div className="grid gap-4">
-        <h1 className="text-4xl font-semibold">{data.category.name}</h1>
+    <div className="grid gap-10 sm:gap-14">
+      <header className="grid gap-4">
+        <h1 className="text-4xl font-semibold tracking-tight wrap-anywhere sm:text-5xl">
+          {data.category.name}
+        </h1>
         {data.category.description && (
-          <p className="max-w-3xl leading-relaxed whitespace-pre-line text-muted-foreground">
+          <p className="max-w-prose leading-relaxed wrap-anywhere whitespace-pre-line text-muted-foreground">
             {data.category.description}
           </p>
         )}
         {data.category.image && (
           <img
             {...data.category.image}
-            className="h-auto max-h-96 w-full rounded-2xl object-contain"
+            className="max-h-96 w-full rounded-2xl bg-muted/40 object-cover"
           />
         )}
-      </div>
-      <section className="grid gap-4" aria-labelledby="category-children">
-        <h2 id="category-children" className="text-2xl font-semibold">
-          {messages.children}
-        </h2>
-        {data.children.items.length ? (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {data.children.items.map((item) => (
-              <article
-                key={item.id}
-                className="grid gap-3 rounded-xl border border-border p-5"
-              >
-                {item.image && (
-                  <img
-                    {...item.image}
-                    loading="lazy"
-                    className="aspect-video h-auto w-full rounded-lg object-cover"
-                  />
-                )}
-                <h3 className="text-lg font-medium">
-                  {item.target ? (
-                    <PageLink {...item.target}>{item.name}</PageLink>
-                  ) : (
-                    item.name
-                  )}
-                </h3>
-              </article>
-            ))}
-          </div>
-        ) : (
-          <p className="text-muted-foreground">
-            {messages["empty-categories"]}
-          </p>
-        )}
-      </section>
-      {data.children.next && (
-        <PageLink
-          pageId="category"
-          locale={locale}
-          params={params}
-          query={[
-            [
-              definition.pages.category.bindings.children.params.cursorQuery,
-              data.children.next,
-            ],
-          ]}
-          className="w-fit underline underline-offset-4"
-        >
-          {messages.next}
-        </PageLink>
-      )}
-      <Products
+      </header>
+      <CatalogSection
+        id={sections.products}
+        title={messages.products}
         list={data.products}
-        pageId="category"
-        locale={locale}
-        params={params}
-        messages={messages}
+        emptyLabel={messages["empty-products"]}
+        nextLabel={messages["next-products"]}
+        cursorQuery={bindings.products.params.cursorQuery}
+        page={page}
+        kind="product"
       />
-    </section>
+      <CatalogSection
+        id="category-children"
+        title={messages.children}
+        list={data.children}
+        emptyLabel={messages["empty-children"]}
+        nextLabel={messages.next}
+        cursorQuery={bindings.children.params.cursorQuery}
+        page={page}
+        kind="category"
+      />
+    </div>
   )
 }
-function identityPage(id: IdentityPage) {
-  return function IdentityContent({
+
+type FormPage = "login" | "register" | "account" | "cart" | "checkout"
+
+function formPage(id: FormPage) {
+  return function FormContent({
     messages,
     slots,
-  }: PageProps<Canvas, IdentityPage>) {
+  }: PageProps<Canvas, FormPage>) {
+    const credentials = id === "login" || id === "register"
     return (
-      <section className="grid gap-6 rounded-2xl border border-border bg-background p-6 sm:p-8">
-        <h1 className="text-3xl leading-tight font-semibold">{messages[id]}</h1>
+      <section
+        className={
+          credentials
+            ? "grid min-w-0 gap-6 sm:gap-8"
+            : "mx-auto grid w-full max-w-6xl min-w-0 gap-5 sm:gap-7"
+        }
+      >
+        <h1 className="text-3xl leading-tight font-semibold tracking-tight sm:text-4xl">
+          {messages[id]}
+        </h1>
         {slots.form}
       </section>
     )
@@ -271,14 +173,25 @@ export const theme = defineImplementation({
     home: Home,
     category: Category,
     product: Product,
-    login: identityPage("login"),
-    register: identityPage("register"),
-    account: identityPage("account"),
-    cart: identityPage("cart"),
-    checkout: identityPage("checkout"),
+    login: formPage("login"),
+    register: formPage("register"),
+    account: formPage("account"),
+    cart: formPage("cart"),
+    checkout: formPage("checkout"),
   },
-  layouts: { editorial: Editorial, identity: Identity },
-  fragments: {},
+  layouts: {
+    editorial: StoreLayout,
+    identity: (props) => <StoreLayout {...props} narrow />,
+  },
+  fragments: {
+    account: { source: "customer-account", render: Account },
+    cart: { source: "customer-cart", render: Cart },
+    checkout: { source: "customer-checkout", render: Checkout },
+    customer: { source: "customer-menu", render: Customer },
+    market: { source: "market-selector", render: Market },
+    "sign-in": { source: "customer-login", render: SignIn },
+    "sign-up": { source: "customer-register", render: SignUp },
+  },
   fonts: {
     sans: { ar: { className: "font-sans" }, en: { className: "font-sans" } },
     serif: { ar: { className: "font-serif" }, en: { className: "font-serif" } },

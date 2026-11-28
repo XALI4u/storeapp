@@ -60,7 +60,7 @@ session records also carry an input-disabled audience field. Storefront uses
 
 ## Local configuration
 
-Copy `apps/admin/.env.example` to `.env.local` in that directory and set the
+Copy the root `.env.example` to `.env.local` and set the
 connection, database name, origin and random secret. The numeric policy values
 were explicitly approved by Ali on 2026-11-01. Missing values fail validation;
 the application never uses test users or a fallback database. Production also
@@ -129,7 +129,7 @@ Run independently of Vercel builds/previews, using Node 22.18+:
 pnpm setup:issue --env-file .local/production.env
 ```
 
-Create the private `.local/production.env` from `apps/admin/.env.example` and fill
+Create the private `.local/production.env` with the relevant Admin fields from the root `.env.example` and fill
 it with the deployed admin project's production settings: the same remote MongoDB
 connection/database, HTTPS ADMIN_URL, AUTH_SECRET, authentication policy,
 all four SETUP_* policy values. AUTH_TRUSTED_IP_HEADER is optional for this operator
@@ -158,7 +158,7 @@ issuances do not overwrite the first private link.
 
 ## Development commands
 
-The application uses its validated connection in apps/admin/.env.local. The selected
+The application uses its validated connection in the root .env.local. The selected
 local database is storeapp at mongodb://localhost:27017/, configured as a
 single-member replica set. Development commands require a loopback database and
 admin origin outside production.

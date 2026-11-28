@@ -18,6 +18,7 @@ export const REQUEST_SOURCES = [
   "customer-register",
   "customer-cart",
   "customer-checkout",
+  "subscription-checkout",
   "market-selector",
 ] as const
 
@@ -27,9 +28,11 @@ export function validateThemeDefinition(value: unknown): ThemeDefinition {
   keys(
     data,
     ["id", "messages", "categories", "settings", "pages", "layouts", "assets"],
-    [],
+    ["purchaseMode"],
     "definition"
   )
+  if (data.purchaseMode !== undefined && data.purchaseMode !== "subscription")
+    fail("INVALID_PURCHASE_MODE", "purchaseMode")
   id(data.id, "id")
   const messages = record(data.messages, "messages")
   if (!Object.keys(messages).length) fail("MISSING_LANGUAGES", "messages")
@@ -176,10 +179,13 @@ export function validateThemeDefinition(value: unknown): ThemeDefinition {
         keys(
           params,
           ["variantQuery", "variantsCursorQuery", "offersCursorQuery"],
-          ["marketQuery", "currencyQuery", "marketsCursorQuery"],
+          ["marketQuery", "currencyQuery", "marketsCursorQuery", "offerMode"],
           `${entryPath}.params`
         )
-        for (const name of Object.keys(params))
+        const { offerMode, ...queries } = params
+        if (offerMode !== undefined && offerMode !== "digital")
+          fail("INVALID_OFFER_MODE", entryPath)
+        for (const name of Object.keys(queries))
           id(params[name], `${entryPath}.params.${name}`)
         const marketKeys = [
           "marketQuery",
@@ -191,7 +197,7 @@ export function validateThemeDefinition(value: unknown): ThemeDefinition {
           !marketKeys.every((key) => Object.hasOwn(params, key))
         )
           fail("INCOMPLETE_MARKET_QUERIES", entryPath)
-        if (new Set(Object.values(params)).size !== Object.keys(params).length)
+        if (new Set(Object.values(queries)).size !== Object.keys(queries).length)
           fail("DUPLICATE_COMMERCE_QUERY", entryPath)
         continue
       }
@@ -200,11 +206,13 @@ export function validateThemeDefinition(value: unknown): ThemeDefinition {
         keys(
           params,
           ["category", "pageId"],
-          ["cursorQuery"],
+          ["cursorQuery", "offerMode"],
           `${entryPath}.params`
         )
         if (params.category !== "all" && params.category !== "current")
           fail("INVALID_ITEM_CATEGORY", entryPath)
+        if (params.offerMode !== undefined && params.offerMode !== "digital")
+          fail("INVALID_OFFER_MODE", entryPath)
         if (params.pageId !== null)
           id(params.pageId, `${entryPath}.params.pageId`)
         if (params.cursorQuery !== undefined)
@@ -246,7 +254,7 @@ export function validateThemeDefinition(value: unknown): ThemeDefinition {
     for (const [key, raw] of Object.entries(namedRecord(value, path))) {
       const entryPath = `${path}.${key}`
       const slot = record(raw, entryPath)
-      keys(slot, ["source", "params"], ["renderer", "visibility"], entryPath)
+      keys(slot, ["source", "params", "renderer"], ["visibility"], entryPath)
       if (!REQUEST_SOURCES.some((source) => source === slot.source))
         fail("UNKNOWN_REQUEST_SOURCE", entryPath)
       keys(
@@ -255,8 +263,7 @@ export function validateThemeDefinition(value: unknown): ThemeDefinition {
         [],
         `${entryPath}.params`
       )
-      if (slot.renderer !== undefined)
-        id(slot.renderer, `${entryPath}.renderer`)
+      id(slot.renderer, `${entryPath}.renderer`)
       if (slot.visibility !== undefined) {
         id(slot.visibility, `${entryPath}.visibility`)
         const field = fields[slot.visibility]
@@ -273,24 +280,9 @@ export function validateThemeDefinition(value: unknown): ThemeDefinition {
   for (const [key, raw] of Object.entries(layouts)) {
     const path = `layouts.${key}`
     const layout = record(raw, path)
-    keys(
-      layout,
-      [
-        "bindings",
-        "slots",
-        "mainClassName",
-        "skipLinkClassName",
-        "skipLinkLabelKey",
-      ],
-      [],
-      path
-    )
+    keys(layout, ["bindings", "slots"], [], path)
     bindings(layout.bindings, `${path}.bindings`)
     slots(layout.slots, `${path}.slots`)
-    for (const name of ["mainClassName", "skipLinkClassName"])
-      if (typeof layout[name] !== "string")
-        fail("INVALID_CLASS_NAME", `${path}.${name}`)
-    messageKey(layout.skipLinkLabelKey, `${path}.skipLinkLabelKey`)
   }
   const pages = namedRecord(data.pages, "pages")
   if (!Object.keys(pages).length) fail("MISSING_PAGES", "pages")

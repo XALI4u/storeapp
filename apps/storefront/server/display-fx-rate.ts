@@ -5,7 +5,7 @@ import {
   formatMoney,
   moneyFromMinor,
   type Money,
-} from "@workspace/money"
+} from "@workspace/commerce/money"
 
 // Frankfurter v2 reference rates, https://frankfurter.dev/#rate
 const RATE_ENDPOINT = "https://api.frankfurter.dev/v2/rate/"

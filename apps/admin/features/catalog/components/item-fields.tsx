@@ -4,7 +4,7 @@ import { useState } from "react"
 import Image from "next/image"
 import { Cancel01Icon } from "@hugeicons/core-free-icons"
 import { useTranslations } from "@workspace/i18n"
-import { ITEM_LIMITS, type ItemTranslation } from "@workspace/catalog/items"
+import { ITEM_LIMITS, type ItemTranslation } from "@workspace/commerce/catalog/items"
 import {
   Card,
   CardContent,

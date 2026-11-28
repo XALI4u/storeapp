@@ -11,4 +11,4 @@ export {
   parseImageRef,
   parseSettings,
 } from "./settings.ts"
-export { validateThemeForSite } from "./site.ts"
+export { isThemePageDisabled, validateThemeForSite } from "./site.ts"

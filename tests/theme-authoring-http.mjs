@@ -330,7 +330,7 @@ try {
     definition.layouts.story = {
       ...definition.layouts.editorial,
       slots: {},
-      mainClassName: "mx-auto w-full max-w-3xl p-8",
+
     }
     definition.pages.story = {
       layoutId: "story",
@@ -375,7 +375,7 @@ try {
     await writeFile(
       path.join(folder, "pages/company/story.tsx"),
       `import type { PageProps } from "@workspace/theme-contract/definition"
-import { PageLink } from "@workspace/theme-contract/navigation"
+import { PageLink } from "../../page-link"
 import type { definition } from "../../manifest"
 export function Story({ messages, data, locale, params }: PageProps<typeof definition, "story">) {
   return <article className="grid gap-[37px]">
@@ -389,17 +389,18 @@ export function Story({ messages, data, locale, params }: PageProps<typeof defin
       path.join(folder, "layouts/story.tsx"),
       `import type { LayoutProps } from "@workspace/theme-contract/definition"
 import type { definition } from "../manifest"
-export function StoryLayout({ content }: LayoutProps<typeof definition, "story">) {
-  return <section data-story-layout="${id}">{content}</section>
+export function StoryLayout({ content, pending, messages }: LayoutProps<typeof definition, "story">) {
+  return <section data-story-layout="${id}"><a href="#store-content">{messages.skip}</a><main id="store-content" aria-busy={pending || undefined} className="mx-auto w-full max-w-3xl p-8">{content}</main></section>
 }\n`
     )
     await writeFile(
       path.join(folder, "pages/category.tsx"),
       `import type { PageProps } from "@workspace/theme-contract/definition"
-import { PageLink, PageLocaleSwitcher } from "@workspace/theme-contract/navigation"
+import { PageLink } from "../page-link"
+import { Language } from "../preferences"
 import type { definition } from "../manifest"
 export function Category({ data }: PageProps<typeof definition, "category-view">) {
-  return <article><PageLocaleSwitcher /><h1 data-category>{data.category.name}</h1><p data-description>{data.category.description}</p><ul>{data.children.items.map(item => <li key={item.id}>{item.target ? <PageLink {...item.target}>{item.name}</PageLink> : item.name}</li>)}</ul>{data.children.next && <span data-next>{data.children.next}</span>}</article>
+  return <article><Language /><h1 data-category>{data.category.name}</h1><p data-description>{data.category.description}</p><ul>{data.children.items.map(item => <li key={item.id}>{item.target ? <PageLink {...item.target}>{item.name}</PageLink> : item.name}</li>)}</ul>{data.children.next && <span data-next>{data.children.next}</span>}</article>
 }\n`
     )
     await writeFile(
@@ -423,8 +424,8 @@ export function Category({ data }: PageProps<typeof definition, "category-view">
             '"category-view": Category, detail: Story, story: Story, home: Home,'
           )
           .replace(
-            "editorial: Editorial",
-            "story: StoryLayout, editorial: Editorial"
+            "editorial: StoreLayout",
+            "story: StoryLayout, editorial: StoreLayout"
           )
     )
   }
@@ -635,11 +636,11 @@ export function Category({ data }: PageProps<typeof definition, "category-view">
   )
   const catalog = createRequire(path.join(root, "apps/admin/package.json"))
   const { initializeCategories } = await import(
-    pathToFileURL(catalog.resolve("@workspace/catalog/categories/initialize"))
+    pathToFileURL(catalog.resolve("@workspace/commerce/catalog/categories/initialize"))
       .href
   )
   const { createCategoryService } = await import(
-    pathToFileURL(catalog.resolve("@workspace/catalog/categories/server")).href
+    pathToFileURL(catalog.resolve("@workspace/commerce/catalog/categories/server")).href
   )
   const { getDatabase: categoryDatabase } = await import(
     pathToFileURL(catalog.resolve("@workspace/database/server")).href
@@ -762,7 +763,7 @@ export function Category({ data }: PageProps<typeof definition, "category-view">
     401
   )
   const { completeCategoryRevalidation } = await import(
-    pathToFileURL(catalog.resolve("@workspace/catalog/categories/server")).href
+    pathToFileURL(catalog.resolve("@workspace/commerce/catalog/categories/server")).href
   )
   const refreshCategories = () =>
     completeCategoryRevalidation(db, async () => {

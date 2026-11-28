@@ -1,0 +1,28 @@
+[data-store-theme="canvas"] {
+  --background: oklch(0.985 0.007 82);
+  --foreground: oklch(0.24 0.022 57);
+  --primary: oklch(0.39 0.077 46);
+  --primary-foreground: oklch(0.99 0.006 82);
+  --muted: oklch(0.94 0.016 79);
+  --muted-foreground: oklch(0.49 0.029 58);
+  --popover: oklch(0.995 0.004 82);
+  --popover-foreground: var(--foreground);
+  --border: oklch(0.875 0.025 73);
+  --input: var(--border);
+  --ring: oklch(0.55 0.102 48);
+  --destructive: oklch(0.51 0.185 26);
+  --radius: 0.75rem;
+}
+
+.dark [data-store-theme="canvas"] {
+  --background: oklch(0.22 0.02 55);
+  --foreground: oklch(0.95 0.02 81);
+  --primary: oklch(0.8 0.091 54);
+  --primary-foreground: oklch(0.22 0.029 48);
+  --muted: oklch(0.29 0.026 54);
+  --muted-foreground: oklch(0.74 0.032 71);
+  --popover: oklch(0.26 0.024 54);
+  --border: oklch(0.38 0.031 57);
+  --ring: oklch(0.75 0.096 55);
+  --destructive: oklch(0.75 0.14 26);
+}

@@ -8,11 +8,13 @@ export {
   storefrontLocales,
   storefrontPaths,
   privatePages,
+  paymentReturnPath,
 } from "./storefront-policy.ts"
 import {
   storefrontLocales,
   storefrontPaths,
   privatePages,
+  paymentReturnPath,
   defaultStorefrontSite,
 } from "./storefront-policy.ts"
 
@@ -29,6 +31,7 @@ export const storefrontSite = compileSite(
       "/favicon.ico",
       "/sitemap.xml",
       "/robots.txt",
+      paymentReturnPath,
       ...reservedPublicPaths,
     ],
     redirectQueryKeys: [],
@@ -62,6 +65,7 @@ export const themeSiteRequirements = {
     "customer-account",
     "customer-cart",
     "customer-checkout",
+    "subscription-checkout",
     "market-selector",
   ],
   requiredSlots: {

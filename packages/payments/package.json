@@ -5,15 +5,32 @@
   "type": "module",
   "exports": {
     ".": "./src/contracts.ts",
-    "./moyasar": "./src/moyasar.ts"
+    "./gateways": "./src/gateways.ts",
+    "./checkout": "./src/checkout.ts",
+    "./settings": "./src/settings.ts",
+    "./moyasar": "./src/moyasar.ts",
+    "./moyasar-methods": "./src/moyasar-methods.ts",
+    "./stripe": "./src/stripe.ts",
+    "./stripe-billing": "./src/stripe-billing.ts",
+    "./stripe-connection": "./src/stripe-connection.ts",
+    "./provider-connections": "./src/provider-connections.ts",
+    "./payment-admin": "./src/payment-admin.ts",
+    "./stripe-webhook": "./src/stripe-webhook.ts",
+    "./installments": "./src/installments.ts",
+    "./installment-webhooks": "./src/installment-webhooks.ts",
+    "./hosted-checkout": "./src/hosted-checkout.ts",
+    "./tabby": "./src/tabby.ts",
+    "./tamara": "./src/tamara.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "node --conditions=react-server --test tests/*.test.mjs"
+    "test": "node --conditions=react-server --import ../../scripts/test-environment.mjs --test tests/*.test.mjs"
   },
   "dependencies": {
-    "@workspace/money": "workspace:*",
-    "server-only": "0.0.1"
+    "@workspace/commerce": "workspace:*",
+    "mongodb": "7.8.0",
+    "server-only": "0.0.1",
+    "@workspace/database": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^20",

@@ -15,16 +15,20 @@
     "typecheck": "node ../../scripts/themes.mjs sync && tsc --noEmit"
   },
   "dependencies": {
+    "@base-ui/react": "^1.9.0",
+    "@hugeicons/core-free-icons": "^4.4.0",
+    "@hugeicons/react": "^1.1.10",
+    "@workspace/custom-themes": "workspace:*",
     "@workspace/revalidation": "workspace:*",
     "@workspace/theme-contract": "workspace:*",
+    "next": "16.4.6",
     "react": "19.3.1",
-    "server-only": "0.0.1",
-    "@workspace/custom-themes": "workspace:*"
+    "server-only": "0.0.1"
   },
   "devDependencies": {
-    "@workspace/typescript-config": "workspace:*",
+    "@types/node": "^20",
     "@types/react": "^19",
-    "typescript": "^5",
-    "@types/node": "^20"
+    "@workspace/typescript-config": "workspace:*",
+    "typescript": "^5"
   }
 }

@@ -1,13 +1,13 @@
 import { displayRate, formatEstimate } from "./display-fx"
-import { listPublicMarkets, readPublicMarket } from "@workspace/markets/public"
-import { quoteOffers, readStorePricing } from "@workspace/pricing/public"
-import { MARKET_CACHE_TAG } from "@workspace/markets"
-import { PRICE_CACHE_TAG } from "@workspace/pricing"
+import { listPublicMarkets, readPublicMarket } from "@workspace/commerce/markets/public"
+import { quoteOffers, readStorePricing } from "@workspace/commerce/pricing/public"
+import { MARKET_CACHE_TAG } from "@workspace/commerce/markets"
+import { PRICE_CACHE_TAG } from "@workspace/commerce/pricing"
 import "server-only"
 import { cacheLife, cacheTag } from "next/cache"
 import { connectDatabase } from "@workspace/database/server"
-import { readPublicCommerce } from "@workspace/catalog/variants/public"
-import { ITEM_CACHE_TAG } from "@workspace/catalog/items"
+import { readPublicCommerce } from "@workspace/commerce/catalog/variants/public"
+import { ITEM_CACHE_TAG } from "@workspace/commerce/catalog/items"
 import { getStoreDatabaseConfig } from "./store-config"
 import { locales, type Locale } from "@/i18n/config"
 export async function getPublicCommerce(
@@ -19,16 +19,19 @@ export async function getPublicCommerce(
   marketId: string | null = null,
   currency: string | null = null,
   marketsAfter: string | null = null,
-  withPricing: boolean = false
+  withPricing: boolean = false,
+  offerMode?: "digital"
 ) {
   "use cache"
   cacheLife("minutes")
   cacheTag(ITEM_CACHE_TAG, MARKET_CACHE_TAG, PRICE_CACHE_TAG)
   const { db } = await connectDatabase(getStoreDatabaseConfig())
   const commerce = await readPublicCommerce(db, itemId, locale, locales, {
+    preloadOffers: true,
     variant,
     variantsAfter,
     offersAfter,
+    offerMode,
   })
   if (!commerce || !withPricing) return commerce
   const markets = await listPublicMarkets(db, locale, locales, marketsAfter)
@@ -46,7 +49,7 @@ export async function getPublicCommerce(
   const quotes = available
     ? await quoteOffers(
         db,
-        commerce.offers.map((offer) => offer.id),
+        (commerce.optionOffers ?? commerce.offers).map((offer) => offer.id),
         selectedMarket!.id,
         displayCurrency!,
         locale,

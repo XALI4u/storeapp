@@ -24,7 +24,7 @@ test("production operator requires a separate private environment file", async (
   )
   try {
     await assert.rejects(
-      issueProductionSetup("apps/admin/.env.local", workspace),
+      issueProductionSetup(".env.local", workspace),
       /must be inside/
     )
     await mkdir(path.join(workspace, ".local"))

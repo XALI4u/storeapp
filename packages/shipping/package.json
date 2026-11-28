@@ -5,15 +5,27 @@
   "type": "module",
   "exports": {
     ".": "./src/contracts.ts",
-    "./oto": "./src/oto.ts"
+    "./providers": "./src/providers.ts",
+    "./server": "./src/server.ts",
+    "./packing": "./src/packing.ts",
+    "./settings": "./src/settings.ts",
+    "./oto": "./src/oto.ts",
+    "./oto-shipments": "./src/oto-shipments.ts",
+    "./oto-webhook": "./src/oto-webhook.ts",
+    "./dispatch": "./src/dispatch.ts",
+    "./tracking": "./src/tracking.ts",
+    "./oto-mobile": "./src/oto-mobile.ts",
+    "./connections": "./src/connections.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "node --conditions=react-server --test tests/*.test.mjs"
   },
   "dependencies": {
-    "@workspace/money": "workspace:*",
-    "server-only": "0.0.1"
+    "@workspace/commerce": "workspace:*",
+    "mongodb": "7.8.0",
+    "server-only": "0.0.1",
+    "@workspace/database": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^20",

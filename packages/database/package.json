@@ -9,7 +9,9 @@
     "./server": "./src/server.ts",
     "./media": "./src/media.ts",
     "./store": "./src/store.ts",
-    "./store-contract": "./src/store-contract.ts"
+    "./store-contract": "./src/store-contract.ts",
+    "./credential-vault": "./src/credential-vault.ts",
+    "./connections": "./src/connections.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

@@ -1,0 +1,63 @@
+{
+  "name": "@workspace/commerce",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./money": "./src/money/contracts.ts",
+    "./markets": "./src/markets/contracts.ts",
+    "./markets/server": "./src/markets/server.ts",
+    "./markets/records": "./src/markets/records.ts",
+    "./markets/initialize": "./src/markets/initialize.ts",
+    "./markets/public": "./src/markets/public.ts",
+    "./pricing": "./src/pricing/contracts.ts",
+    "./pricing/server": "./src/pricing/server.ts",
+    "./pricing/records": "./src/pricing/records.ts",
+    "./pricing/initialize": "./src/pricing/initialize.ts",
+    "./pricing/settings": "./src/pricing/settings.ts",
+    "./pricing/public": "./src/pricing/public.ts",
+    "./inventory/config": "./src/inventory/config.ts",
+    "./inventory/server": "./src/inventory/server.ts",
+    "./carts": "./src/carts/contracts.ts",
+    "./carts/simulation": "./src/carts/simulation.ts",
+    "./carts/server": "./src/carts/server.ts",
+    "./carts/review": "./src/carts/review.ts",
+    "./carts/checkout": "./src/carts/checkout.ts",
+    "./carts/initialize": "./src/carts/initialize.ts",
+    "./catalog/categories": "./src/catalog/categories/contracts.ts",
+    "./catalog/categories/server": "./src/catalog/categories/server.ts",
+    "./catalog/categories/public": "./src/catalog/categories/public.ts",
+    "./catalog/categories/initialize": "./src/catalog/categories/initialize.ts",
+    "./catalog/items/public": "./src/catalog/items/public.ts",
+    "./catalog/initial-sale": "./src/catalog/initial-sale.ts",
+    "./catalog/items": "./src/catalog/items/contracts.ts",
+    "./catalog/items/digital-file": "./src/catalog/items/digital-file.ts",
+    "./catalog/items/server": "./src/catalog/items/server.ts",
+    "./catalog/items/initialize": "./src/catalog/items/initialize.ts",
+    "./catalog/variants": "./src/catalog/variants/contracts.ts",
+    "./catalog/variants/library": "./src/catalog/variants/library.ts",
+    "./catalog/variants/server": "./src/catalog/variants/server.ts",
+    "./catalog/variants/initialize": "./src/catalog/variants/initialize.ts",
+    "./catalog/variants/public": "./src/catalog/variants/public.ts",
+    "./catalog/offers/references": "./src/catalog/variants/offer-references.ts",
+    "./orders/server": "./src/orders/server.ts",
+    "./orders/subscriptions": "./src/orders/subscriptions.ts",
+    "./orders/payment": "./src/orders/payment.ts",
+    "./orders/delivery": "./src/orders/delivery.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --conditions=react-server --import ../../scripts/test-environment.mjs --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "@workspace/auth": "workspace:*",
+    "@workspace/database": "workspace:*",
+    "mongodb": "7.8.0",
+    "server-only": "0.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20",
+    "@workspace/typescript-config": "workspace:*",
+    "typescript": "^5"
+  }
+}

@@ -45,7 +45,7 @@ test("missing policy values and insecure production origins are rejected", () =>
     { AUTH_API_KEY_EXPIRES_IN_SECONDS: "" },
     { ADMIN_URL: "https://example.test/login" },
     { ADMIN_URL: "https://user:password@example.test" },
-    { NODE_ENV: "production" },
+    { NODE_ENV: "production", ADMIN_URL: "http://example.test" },
     { NODE_ENV: "production", ADMIN_URL: "https://example.test" },
   ]) {
     assert.throws(
@@ -91,6 +91,47 @@ test("explicit production configuration preserves the operator's policy", () => 
   assert.equal(config.cookiePrefix, "test-admin")
   assert.equal(config.rateLimit.trustedIpHeader, "x-real-ip")
   assert.equal(config.rateLimit.signInMax, 5)
+})
+
+test("local production builds accept HTTP loopback and a local database without a proxy", () => {
+  for (const host of ["localhost", "127.0.0.1", "[::1]"]) {
+    const origin = `http://${host}:3001`
+    const config = readAuthConfig(
+      {
+        ...fixture,
+        NODE_ENV: "production",
+        ADMIN_URL: origin,
+        MONGODB_URI: `mongodb://${host}:27017/?replicaSet=rs0`,
+      },
+      options
+    )
+    assert.equal(config.origin, origin)
+    assert.equal(config.rateLimit.trustedIpHeader, undefined)
+    assert.equal(config.rateLimit.signInMax, 5)
+  }
+})
+
+test("local HTTP does not bypass the deployed or setup-issuer origin policy", () => {
+  const local = { ...fixture, NODE_ENV: "production" }
+  for (const env of [
+    { ...local, VERCEL: "1" },
+    { ...local, CI: "1" },
+    { ...local, ADMIN_URL: "http://localhost.example.test" },
+    { ...local, MONGODB_URI: "mongodb://remote.example.test:27017" },
+    {
+      ...local,
+      MONGODB_URI: "mongodb://localhost:27017,remote.example.test:27017",
+    },
+  ]) {
+    assert.throws(() => readAuthConfig(env, options), {
+      name: "AuthConfigurationError",
+      field: "ADMIN_URL",
+    })
+  }
+  assert.throws(
+    () => readAuthConfig(local, { ...options, usage: "setup-issuer" }),
+    { name: "AuthConfigurationError", field: "ADMIN_URL" }
+  )
 })
 
 test("setup issuer does not require an HTTP ingress header or a test database", () => {

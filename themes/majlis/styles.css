@@ -1,0 +1,237 @@
+[data-store-theme="majlis"] {
+  --background: oklch(0.98 0.02 88);
+  --foreground: oklch(0.24 0.031 66);
+  --border: oklch(0.86 0.031 81);
+  --muted-foreground: oklch(0.46 0.037 65);
+  --ring: oklch(0.53 0.085 62);
+
+  --majlis-surface: color-mix(
+    in oklab,
+    var(--theme-accent) 9%,
+    var(--background)
+  );
+  --majlis-border: color-mix(in oklab, var(--theme-accent) 26%, var(--border));
+}
+
+.dark [data-store-theme="majlis"] {
+  --background: oklch(0.21 0.023 66);
+  --foreground: oklch(0.94 0.031 84);
+  --border: oklch(0.36 0.032 68);
+  --muted-foreground: oklch(0.73 0.045 77);
+  --ring: oklch(0.74 0.09 70);
+}
+
+[data-store-theme="majlis"] .majlis-journal {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 100svh;
+  background: var(--majlis-surface);
+  color: var(--foreground);
+}
+
+[data-store-theme="majlis"] .majlis-masthead {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 1rem;
+  margin-inline: clamp(1rem, 5vw, 5rem);
+  padding-block: 1.5rem;
+  border-block-end: 1px solid var(--majlis-border);
+}
+
+[data-store-theme="majlis"] .majlis-masthead nav {
+  justify-self: end;
+}
+[data-store-theme="majlis"] .majlis-wordmark {
+  font-size: clamp(1.35rem, 3vw, 2.6rem);
+  font-weight: 650;
+  line-height: 1.16;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+[data-store-theme="majlis"] :is(.majlis-languages, .majlis-colophon) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem 1.25rem;
+  font-size: 0.875rem;
+}
+
+[data-store-theme="majlis"] .majlis-languages [aria-pressed="true"] {
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+
+[data-store-theme="majlis"] .majlis-member-link {
+  border-block-end: 1px solid currentColor;
+  padding-block-end: 0.2rem;
+}
+
+[data-store-theme="majlis"] .majlis-colophon {
+  justify-content: space-between;
+  margin-block-start: auto;
+  padding: 2rem clamp(1rem, 5vw, 5rem);
+  border-block-start: 1px solid var(--majlis-border);
+}
+
+[data-store-theme="majlis"] .majlis-main {
+  inline-size: min(100%, 86rem);
+  margin-inline: auto;
+  padding: clamp(1.75rem, 5vw, 5rem) clamp(1.15rem, 5vw, 5rem);
+}
+
+[data-store-theme="majlis"] .majlis-spread {
+  display: grid;
+  gap: 2.5rem;
+  align-items: start;
+}
+
+[data-store-theme="majlis"] .majlis-hero {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 1rem;
+}
+
+[data-store-theme="majlis"] .majlis-arch {
+  block-size: clamp(7rem, 18vw, 15rem);
+  inline-size: 100%;
+  background:
+    repeating-radial-gradient(
+      ellipse at bottom,
+      transparent 0 10px,
+      var(--majlis-border) 11px 12px
+    ),
+    color-mix(in oklab, var(--theme-accent) 14%, var(--background));
+  border: 1px solid var(--majlis-border);
+  border-start-start-radius: 8rem;
+  border-start-end-radius: 8rem;
+}
+
+[data-store-theme="majlis"] .majlis-member-area,
+[data-store-theme="majlis"]
+  :is(.majlis-member-list, .majlis-member-card, .majlis-profile) {
+  display: grid;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+[data-store-theme="majlis"]
+  :is(.majlis-member-card, .majlis-profile, .majlis-exclusive) {
+  padding: 1.25rem;
+  background: var(--background);
+  border: 1px solid var(--majlis-border);
+  overflow-wrap: anywhere;
+}
+
+[data-store-theme="majlis"] .majlis-exclusive p {
+  white-space: pre-wrap;
+}
+[data-store-theme="majlis"] .majlis-renewal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+[data-store-theme="majlis"] .majlis-member-card a {
+  text-decoration: underline;
+}
+
+@media (width >= 55rem) {
+  [data-store-theme="majlis"] .majlis-spread {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: clamp(2.5rem, 7vw, 6rem);
+  }
+  [data-store-theme="majlis"] .majlis-member-area {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+}
+
+@media (width < 36rem) {
+  [data-store-theme="majlis"] .majlis-masthead {
+    grid-template-columns: 1fr 1fr;
+  }
+  [data-store-theme="majlis"] .majlis-wordmark {
+    order: -1;
+    grid-column: 1 / -1;
+  }
+}
+[data-store-theme="majlis"] :is(.majlis-hero, .majlis-interior) h1 {
+  font-size: clamp(2rem, 6vw, 4.25rem);
+  line-height: 1.17;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+[data-store-theme="majlis"] .majlis-hero p {
+  max-inline-size: 45ch;
+}
+[data-store-theme="majlis"] .majlis-listing {
+  padding-block: 0.35rem;
+  scroll-margin-block: 1rem;
+}
+[data-store-theme="majlis"]
+  :is(.majlis-services, .majlis-service, .majlis-interior) {
+  display: grid;
+  gap: 1.5rem;
+  min-inline-size: 0;
+}
+[data-store-theme="majlis"] .majlis-service h2 {
+  font-size: 1.35rem;
+  font-weight: 650;
+}
+[data-store-theme="majlis"] .majlis-service ul {
+  display: grid;
+  gap: 1rem;
+}
+[data-store-theme="majlis"] .majlis-plan {
+  display: grid;
+  gap: 0.9rem;
+  align-items: start;
+  padding: 1.25rem;
+  border: 1px solid var(--majlis-border);
+  background: var(--background);
+  border-inline-start: 0.25rem solid var(--theme-accent);
+  overflow-wrap: anywhere;
+}
+[data-store-theme="majlis"] .majlis-plan h3 {
+  font-weight: 700;
+}
+[data-store-theme="majlis"] .majlis-plan p {
+  white-space: pre-line;
+}
+[data-store-theme="majlis"] .majlis-price {
+  font-size: 1.25rem;
+  font-weight: 650;
+}
+[data-store-theme="majlis"] .majlis-price small {
+  color: var(--muted-foreground);
+  font-weight: 400;
+}
+[data-store-theme="majlis"] .majlis-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+[data-store-theme="majlis"] .majlis-interior[data-credentials="true"] {
+  inline-size: min(100%, 30rem);
+  margin-inline: auto;
+  text-align: center;
+}
+[data-store-theme="majlis"] :is(.majlis-auth, .majlis-auth fieldset) {
+  display: grid;
+  gap: 1rem;
+  min-inline-size: 0;
+}
+[data-store-theme="majlis"] .majlis-auth label {
+  display: grid;
+  gap: 0.5rem;
+  text-align: start;
+}
+[data-store-theme="majlis"] .majlis-auth input {
+  padding: 0.65rem 0.85rem;
+  border: 1px solid var(--majlis-border);
+  border-radius: 0.6rem;
+}
+@media (width >= 52rem) {
+  [data-store-theme="majlis"] .majlis-plan {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}

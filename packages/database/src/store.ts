@@ -38,6 +38,17 @@ export async function readStoreProfile(db: Db) {
   return { name: store.storeName }
 }
 
+export async function readStoreTimeZone(db: Db) {
+  const store = await db.collection(INSTALLATION_COLLECTION).findOne(
+    { key: INSTALLATION_KEY, status: "complete" },
+    { projection: { _id: 0, timeZone: 1 } }
+  )
+  if (!store) throw new StoreNotReadyError("installation")
+  if (typeof store.timeZone !== "string" || !store.timeZone.trim())
+    throw new Error("INVALID_STORE_TIME_ZONE")
+  return store.timeZone
+}
+
 export async function readPresentation(db: Db, session?: ClientSession) {
   const data = await db
     .collection<Presentation>(PRESENTATION_COLLECTION)

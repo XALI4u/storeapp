@@ -9,7 +9,11 @@
     "./definition": "./src/definition/index.ts",
     "./routing": "./src/routing/index.ts",
     "./navigation": "./src/navigation.tsx",
-    "./cart": "./src/cart.tsx"
+    "./commerce": "./src/commerce.ts",
+    "./checkout": "./src/checkout.tsx",
+    "./cart": "./src/cart.tsx",
+    "./markets": "./src/markets.ts",
+    "./downloads": "./src/downloads.tsx"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"

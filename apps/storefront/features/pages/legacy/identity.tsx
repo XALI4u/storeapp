@@ -6,7 +6,6 @@ import {
   AuthScreen,
   AccountScreen,
 } from "@/features/auth/components/auth-screen"
-import { SlotPending } from "../request-slot"
 import { identityHeadings } from "@/config/routes"
 
 // Built-in identity layout for themes that only implement Home.
@@ -29,5 +28,16 @@ export async function IdentityPage({
         )}
       </Suspense>
     </main>
+  )
+}
+
+async function SlotPending() {
+  const t = await getTranslations("Account")
+  return (
+    <span
+      role="status"
+      aria-label={t("loading")}
+      className="inline-block size-4 animate-pulse rounded bg-muted"
+    />
   )
 }

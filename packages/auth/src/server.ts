@@ -405,7 +405,7 @@ function createIdentityAuth(config: AuthConfig, surface: "admin" | "customer") {
     },
     async getAccount(headers: Headers) {
       const session = await currentSession(headers)
-      return session ? userView(session.user) : null
+      return session ? { ...userView(session.user), createdAt: session.user.createdAt } : null
     },
     async updateProfile(
       headers: Headers,

@@ -1,4 +1,3 @@
-import type { PhysicalMode } from "@workspace/catalog/variants"
 import { headers } from "next/headers"
 import { notFound } from "next/navigation"
 import { NextIntlClientProvider } from "@workspace/i18n"
@@ -13,11 +12,9 @@ import { CommerceEditor } from "./commerce-editor"
 export async function CommerceScreen({
   id,
   section,
-  preparation,
 }: {
   id: string
   section?: string | string[]
-  preparation?: PhysicalMode
 }) {
   const auth = getAdminAuth(),
     requestHeaders = await headers()
@@ -45,13 +42,20 @@ export async function CommerceScreen({
     variants = await service.variants(id),
     offers = permissions.offersRead ? await service.offers(id) : null,
     messages = await getMessages()
+  const modes =
+    !item.editorMode && permissions.offersRead
+      ? (await service.offerModesByItem([id])).get(id)
+      : undefined
+  const fixedMode =
+    item.editorMode ?? (modes?.length === 1 ? modes[0] : undefined)
   return (
     <NextIntlClientProvider
       messages={{ Commerce: messages.Commerce, Pricing: messages.Pricing }}
     >
       <CommerceEditor
         itemId={id}
-        preparation={preparation}
+        preparation={fixedMode}
+        fixedMode={fixedMode}
         productLabels={Object.fromEntries(
           Object.entries(item.translations).map(([locale, translation]) => [
             locale,

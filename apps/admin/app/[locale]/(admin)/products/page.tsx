@@ -8,7 +8,7 @@ export default function Page({
   searchParams: Promise<{ after?: string }>
 }) {
   return (
-    <section className="grid gap-6 p-6">
+    <section className="mx-auto grid w-full min-w-0 max-w-7xl gap-6 p-4 sm:p-6">
       <Suspense fallback={<ItemSkeleton />}>
         <ProductsScreen searchParams={searchParams} />
       </Suspense>

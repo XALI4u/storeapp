@@ -4,6 +4,7 @@ import type { Metadata, MetadataRoute } from "next"
 import { cacheLife, cacheTag } from "next/cache"
 import { getTranslations } from "@workspace/i18n/server"
 import { THEME_CACHE_TAG } from "@workspace/theme-contract"
+import { isThemePageDisabled } from "@workspace/theme-contract/definition"
 import { getPathname } from "@/i18n/navigation"
 import { site } from "@/config/site"
 import { identityHeadings, isIdentityPage } from "@/config/routes"
@@ -14,8 +15,8 @@ import { getSeoConfig } from "@/server/seo-config"
 import { getRegisteredTheme } from "@workspace/themes/catalog"
 import { metadataText, publicBindings } from "../pages/view-data"
 import { createSeoUrls } from "./urls"
-import { ITEM_CACHE_TAG } from "@workspace/catalog/items"
-import { CATEGORY_CACHE_TAG } from "@workspace/catalog/categories"
+import { ITEM_CACHE_TAG } from "@workspace/commerce/catalog/items"
+import { CATEGORY_CACHE_TAG } from "@workspace/commerce/catalog/categories"
 import { pageResource, resourceLanguageParams } from "../pages/resources"
 import { publicQueries, type PageSearchParams } from "../pages/public-data"
 
@@ -33,15 +34,12 @@ export async function pageMetadata(
   searchParams?: PageSearchParams
 ): Promise<Metadata> {
   const presentation = await getStorePresentation()
-  // Resolve absence before touching URL data, matching the page's notFound path.
-  const resource =
-    presentation.status === "ready"
-      ? await pageResource(pageId, locale, params)
-      : null
   let paginated = false
   if (presentation.status === "ready" && presentation.kind === "defined") {
     const entry = getRegisteredTheme(presentation.themeId)
     if (entry.kind !== "defined") throw new Error("THEME_SNAPSHOT_MISMATCH")
+    if (isThemePageDisabled(entry.definition, pageId))
+      return { robots: { index: false, follow: false } }
     const page = entry.definition.pages[pageId]
     if (page)
       paginated = Object.values(
@@ -51,6 +49,10 @@ export async function pageMetadata(
         )
       ).some(Boolean)
   }
+  const resource =
+    presentation.status === "ready"
+      ? await pageResource(pageId, locale, params)
+      : null
   return cachedPageMetadata(
     pageId,
     locale,
@@ -186,4 +188,15 @@ export async function siteSitemap(): Promise<MetadataRoute.Sitemap> {
   if (!config.index || (await getStorePresentation()).status !== "ready")
     return []
   return seoUrls(config).sitemap()
+}
+
+export async function publishedResourcePages(pages: readonly string[]) {
+  if (!pages.length || !getSeoConfig().index) return []
+  const presentation = await getStorePresentation()
+  if (presentation.status !== "ready") return []
+  if (presentation.kind !== "defined") return pages
+  const theme = getRegisteredTheme(presentation.themeId)
+  if (theme.kind !== "defined") throw new Error("THEME_SNAPSHOT_MISMATCH")
+  const definition = theme.definition
+  return pages.filter((pageId) => !isThemePageDisabled(definition, pageId))
 }

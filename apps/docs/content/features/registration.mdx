@@ -1,0 +1,26 @@
+---
+title: "إنشاء حساب"
+description: "رسم واجهة تسجيل عميل مع سياسة كلمة المرور من الكور."
+---
+
+## 1. أعلن موضع التسجيل
+
+في تعريف register داخل manifest.ts أضف renderer باسم sign-up إلى slots.form. في theme.tsx اربط sign-up بالمصدر customer-register والمكوّن SignUp.
+
+## 2. ارسم النموذج واستعمل فعل التسجيل
+
+استخدم مصدر `customer-register` في صفحة التسجيل. حقول العقد هي `name` و`email` و`username` الاختياري و`password`. واصل استعمال `actions.authenticate` المحقون لهذه الصفحة، فهو مربوط بوضع التسجيل.
+
+<include lang="ts">../../examples/identity.tsx#register-slot</include>
+
+<include lang="tsx">../../examples/identity.tsx#register</include>
+
+تأتي قيود الطول من `data.passwordPolicy` لعرضها في النموذج. يطبق الخادم السياسة ويقرر نتيجة الطلب. تعرض أخطاء `IdentityResult` بالترجمة التي يملكها الثيم. هذا المصدر لتسجيل عميل المتجر، ودخول الإدارة وتهيئة المالك لهما مسارهما.
+
+## 3. تحقّق من النتيجة
+
+افتح /ar/register كزائر في المتجر المحلي. جرّب كلمة مرور تخالف السياسة، ثم سجّل بحساب اختبار صحيح وتأكد من ظهور الحساب.
+
+## المصدر في المستودع
+
+`themes/fihris/flows/identity.tsx` و`apps/storefront/features/pages/request-slot.tsx`.

@@ -3,8 +3,8 @@ import { headers } from "next/headers"
 import {
   createMarketService,
   completeMarketRevalidation,
-} from "@workspace/markets/server"
-import { MarketError } from "@workspace/markets"
+} from "@workspace/commerce/markets/server"
+import { MarketError } from "@workspace/commerce/markets"
 import { connectDatabase } from "@workspace/database/server"
 import { requestRevalidation } from "@workspace/revalidation/server"
 import { getMarketRevalidationTarget } from "@/server/commerce-config"

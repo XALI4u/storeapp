@@ -1,20 +1,20 @@
-import { createCommerceService } from "@workspace/catalog/variants/server"
-import { VariantError } from "@workspace/catalog/variants"
+import { createCommerceService } from "@workspace/commerce/catalog/variants/server"
+import { VariantError } from "@workspace/commerce/catalog/variants"
 import "server-only"
 import { headers } from "next/headers"
 import {
   createItemService,
   completeItemRevalidation,
-} from "@workspace/catalog/items/server"
+} from "@workspace/commerce/catalog/items/server"
 import { connectDatabase } from "@workspace/database/server"
 import { requestRevalidation } from "@workspace/revalidation/server"
 import { getItemRevalidationTarget } from "@/server/item-config"
-import { ItemError } from "@workspace/catalog/items"
+import { ItemError } from "@workspace/commerce/catalog/items"
 import { getAdminAuth } from "@/features/auth/server"
 import { getAuthConfig } from "@/server/auth-config"
 import { storefrontLocales } from "@workspace/themes/site"
 
-export function getItemService() {
+export function getItemService(): ReturnType<typeof createItemService> {
   return createItemService({
     database: getAuthConfig().database,
     locales: storefrontLocales,
@@ -37,7 +37,7 @@ export async function publishItemChanges() {
   }
 }
 
-export function getCommerceService() {
+export function getCommerceService(): ReturnType<typeof createCommerceService> {
   return createCommerceService({
     database: getAuthConfig().database,
     locales: storefrontLocales,

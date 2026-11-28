@@ -1,11 +1,12 @@
 import { Suspense } from "react"
-import { ItemEditor } from "@/features/catalog/components/item-editor"
+import { ProductTypeSelection } from "@/features/catalog/components/create-product"
 import { ItemSkeleton } from "@/features/catalog/components/item-skeleton"
+
 export default function Page() {
   return (
-    <section className="grid gap-6 p-6">
+    <section className="mx-auto grid w-full max-w-5xl gap-6 p-4 sm:p-6">
       <Suspense fallback={<ItemSkeleton />}>
-        <ItemEditor id={null} />
+        <ProductTypeSelection />
       </Suspense>
     </section>
   )

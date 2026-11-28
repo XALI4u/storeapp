@@ -1,5 +1,5 @@
 import { connectDatabase } from "@workspace/database/server"
-import { readStorePricing } from "@workspace/pricing/public"
+import { readStorePricing } from "@workspace/commerce/pricing/public"
 import { getAuthConfig } from "@/server/auth-config"
 import { headers } from "next/headers"
 import { NextIntlClientProvider } from "@workspace/i18n"

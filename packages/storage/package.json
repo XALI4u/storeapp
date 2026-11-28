@@ -7,6 +7,10 @@
     "./contract": {
       "types": "./src/contract.ts"
     },
+    "./digital": {
+      "types": "./src/digital.ts",
+      "node": "./src/digital.ts"
+    },
     "./r2": {
       "types": "./src/r2.ts",
       "node": "./src/r2.ts"

@@ -17,8 +17,8 @@ import {
   type MarketView,
   type MarketInput,
   type TaxPolicy,
-} from "@workspace/markets"
-import { CURRENCY_DIGITS } from "@workspace/money"
+} from "@workspace/commerce/markets"
+import { CURRENCY_DIGITS } from "@workspace/commerce/money"
 import { Button } from "@workspace/ui/components/button"
 import { Switch } from "@workspace/ui/components/switch"
 import { Badge } from "@workspace/ui/components/badge"

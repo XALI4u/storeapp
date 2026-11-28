@@ -1,0 +1,24 @@
+---
+title: "الاشتراكات الشهرية"
+description: "عرض خدمات الاشتراك وباقاتها وإجراءات الحساب عبر العقود العامة."
+---
+
+## 1. أعلن وضع الاشتراكات
+
+في manifest.ts اختر purchaseMode بقيمة subscription وضع subscription-checkout في صفحة الشراء. اربط عارضك بهذا المصدر.
+
+## 2. أرسل الباقة المختارة
+
+يعلن الثيم المخصص للاشتراكات `purchaseMode: "subscription"` ويستخدم موضع `subscription-checkout`. يعيد العارض المخصص `data.services` مع الباقات وحالة إتاحتها. الشراء يبدأ من الباقة، واختيار الباقة يرسل `serviceId` و`planId` و`revision` إلى `actions.beginPlan`.
+
+<include lang="tsx">../../examples/commerce.tsx#subscriptions</include>
+
+تُستمد المعرّفات والمراجعة من الاستجابة، ويعيد الكور التحقق منها. يتيح `customer-account` الاشتراكات وحقول مواعيدها وإجراءات التجديد المتاحة، إلى جانب `manageSubscription` و`resumeSubscription` عندما يمررهما المضيف.
+
+## 3. تحقّق من النتيجة
+
+اختر باقة منشورة ومؤهلة في متجر اختبار. بعد الدفع وتأكيده، افحص ظهور الاشتراك في الحساب.
+
+## المصدر في المستودع
+
+`themes/majlis/manifest.ts` و`apps/storefront/features/subscriptions/screen.tsx` و`apps/storefront/features/subscriptions/actions.ts`.

@@ -16,7 +16,7 @@ pnpm applies the version-specific patch from `pnpm-workspace.yaml` and verifies 
 through the lockfile. Recheck it when upgrading next-themes, and remove it once
 the upstream release handles client mounts correctly.
 
-`pnpm test:theme` checks SSR and the actual bootstrap in both entrypoints. A Node
+`pnpm test:theme` checks the SSR bootstrap and the client-snapshot branch in both installed entrypoints. It fails if the install is missing the patch. A Node
 DOM verification also passed hydration, locale-key remounts, fresh client mounts,
 storage persistence, toggling and system changes with no React console errors.
 This does not claim a browser test; no browser was launched.

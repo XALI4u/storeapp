@@ -1,6 +1,6 @@
 import { revalidateTag, revalidatePath } from "next/cache"
-import { PRICE_CACHE_TAG } from "@workspace/pricing"
-import { ITEM_CACHE_TAG } from "@workspace/catalog/items"
+import { PRICE_CACHE_TAG } from "@workspace/commerce/pricing"
+import { ITEM_CACHE_TAG } from "@workspace/commerce/catalog/items"
 import { isRevalidationAuthorized } from "@workspace/revalidation/server"
 import { getRevalidationSecret } from "@/server/store-config"
 export async function POST(request: Request) {

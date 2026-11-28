@@ -1,0 +1,60 @@
+---
+title: "استخدام عقود الكور"
+description: "اختر مصدر البيانات واربطه بصفحتك أو بمنطقة طلب حسب الحاجة."
+---
+
+## بيانات الصفحة ومناطق الطلب
+
+| الآلية     | الاستخدام                                                   | النوع                                        |
+| ---------- | ----------------------------------------------------------- | -------------------------------------------- |
+| `bindings` | بيانات عرض عامة مثل التصنيف والمنتج وقائمة المنتجات         | `PageProps` أو `LayoutProps`                 |
+| `slots`    | موضع يركّب فيه الكور مكوّن الثيم مع بيانات وأفعال وقت الطلب | `slots.form` أو المفتاح الذي عرّفته          |
+| `renderer` | تصميمك الخاص لموضع مثل الحساب أو اختيار السوق أو الدفع      | `FragmentProps<"source", typeof definition>` |
+
+## 1. أعلن موضع نموذج الدخول
+
+افتح `themes/my-theme/manifest.ts` وابحث عن تعريف `login` الذي يستخدمه `pages.login`. عيّن `renderer: "sign-in"` في `slots.form` مع إبقاء المصدر `customer-login` و`params: {}`.
+
+<include lang="ts">../../examples/identity.tsx#login-slot</include>
+
+## 2. أنشئ مكوّن النموذج
+
+أنشئ `themes/my-theme/flows/sign-in.tsx`، ثم انسخ المكوّن والاستيرادات من [صفحة الدخول](/features/login). ضع `"use client"` في أول الملف. أضف المفاتيح الناقصة `identifier` و`password` و`busy` و`failure` و`login` إلى `messages.ar.strings` و`messages.en.strings`. مثال `identifier` هو «البريد أو اسم المستخدم».
+
+## 3. اربط المكوّن بالموضع
+
+أضف في `themes/my-theme/theme.tsx` استيراد `SignIn`.
+
+```tsx
+import { SignIn } from "./flows/sign-in"
+```
+
+أضف السطر التالي داخل `fragments` في استدعاء `defineImplementation`.
+
+```tsx
+"sign-in": { source: "customer-login", render: SignIn },
+```
+
+صفحة الدخول في قالب البداية تعرض `slots.form` بالفعل. عند فتحها يطابق الكور اسم العارض ويحقن `data` و`actions` في مكوّنك. يتطلب كل موضع عارضًا مسجلًا من الثيم للمصدر نفسه. عند استبدال عارض موجود في قالب البداية، احذف تسجيله القديم إذا لم يعد أي موضع يشير إليه.
+
+## 4. جرّب النموذج
+
+شغّل `pnpm themes:check my-theme` ثم `pnpm --filter @workspace/custom-themes typecheck`. فعّل الثيم وافتح [صفحة الدخول](http://localhost:3000/ar/login) كزائر. ينبغي أن يظهر نموذجك. جرّب بيانات حساب اختبار صحيحة وتأكد من انتقالك إلى الحساب.
+
+## الصادرات التي يستخدمها المؤلف
+
+| الصادر                                 | الاستخدام                                                                |
+| -------------------------------------- | ------------------------------------------------------------------------ |
+| `@workspace/theme-contract/definition` | تعريف الثيم وأنواع الصفحات والتخطيطات وبيانات مناطق الطلب                |
+| `@workspace/theme-contract/routing`    | تعريف خريطة الموقع وحل معاملات معرفات الصفحات                            |
+| `@workspace/theme-contract/navigation` | `usePageHref` لإنتاج الرابط و`usePageLocale` لقيم اللغة وفعل التبديل     |
+| `@workspace/theme-contract/markets`    | `useMarketSelection` لاختيار الدولة والعملة وحفظهما وتحميل خيارات إضافية |
+| `@workspace/theme-contract/cart`       | `useAddToCart` لزر شراء يملكه الثيم                                      |
+| `@workspace/theme-contract/commerce`   | أنواع العروض والسلة والتنزيلات                                           |
+| `@workspace/theme-contract/checkout`   | `useSecurePayment` لربط عنصر تملكه بحقول مزوّد الدفع                     |
+
+Canvas مثال يملكه مؤلف الثيم بعد التوليد. يرسم الثيم الصفحات والغلاف والنماذج وحالات الانتظار والأخطاء. صفحات العرض وغلافها تعمل كمكوّنات خادم، وتذهب `"use client"` إلى المكوّن الذي يحتاج حالة أو تفاعلًا. استعمل العقود العامة في الثيم. تبقى الجلسة وقاعدة البيانات والمفاتيح وقواعد التجارة ضمن الخدمات المالكة لها.
+
+## المصدر في المستودع
+
+`packages/theme-contract/package.json` و`packages/theme-contract/src/definition/types.ts` و`apps/storefront/features/pages/request-slot.tsx`.

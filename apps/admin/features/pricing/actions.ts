@@ -2,7 +2,7 @@
 import { headers } from "next/headers"
 import { hasLocale } from "@workspace/i18n"
 import { CAPABILITIES as C } from "@workspace/auth/access"
-import { PriceError, type PriceInput, type PriceView } from "@workspace/pricing"
+import { PriceError, type PriceInput, type PriceView } from "@workspace/commerce/pricing"
 import { getAdminAuth } from "@/features/auth/server"
 import { getMarketService } from "@/features/markets/server"
 import { locales } from "@/i18n/config"
@@ -25,7 +25,7 @@ export async function browsePrices(
   }
 }
 export type PriceResult = {
-  status: "saved" | "failed" | import("@workspace/pricing").PriceErrorCode
+  status: "saved" | "failed" | import("@workspace/commerce/pricing").PriceErrorCode
   price?: PriceView
   revalidationPending?: boolean
 }

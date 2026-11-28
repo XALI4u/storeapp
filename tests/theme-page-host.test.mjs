@@ -107,7 +107,7 @@ test("an authored nested page renders through the core v3 composer in both langu
         return <article><h1>{messages.title}</h1><p>{data.store.name}</p><p>{params.slug}</p></article>
       }
       export function Editorial({ content }) {
-        return <section data-layout="editorial">{content}</section>
+        return <section data-layout="editorial"><a href="#store-content">Skip</a><main id="store-content">{content}</main></section>
       }`
     )
     await writeFile(path.join(workspace, "themes/authored/styles.css"), "")

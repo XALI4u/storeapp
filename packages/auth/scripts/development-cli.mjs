@@ -1,5 +1,5 @@
 import fs from "node:fs/promises"
-import { parseEnv } from "node:util"
+import { readLocalEnvironment } from "../../../scripts/environment.mjs"
 import { getDatabase } from "@workspace/database/server"
 import { initializeAuthDatabase } from "../src/initialize.ts"
 import { createSetupService } from "../src/setup/service.ts"
@@ -16,12 +16,7 @@ let client
 try {
   const command = parseCommand(process.argv.slice(2))
   const env = {
-    ...parseEnv(
-      await fs.readFile(
-        new URL("../../../apps/admin/.env.local", import.meta.url),
-        "utf8"
-      )
-    ),
+    ...readLocalEnvironment("admin"),
     ...process.env,
   }
   const config = readDevelopmentConfig(env)

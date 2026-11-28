@@ -6,6 +6,7 @@ export const storefrontPaths = {
   account: "/account",
 } as const
 export const privatePages = ["login", "register", "account"] as const
+export const paymentReturnPath = "/payment-return"
 
 // The initial site matches the pages provided by the bundled starter.
 export const defaultStorefrontSite = {

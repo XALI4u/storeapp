@@ -178,9 +178,9 @@ try {
   await start("storefront", port, origin)
   await start("admin", adminPort, adminOrigin)
   const { createItemService } =
-    await import("../packages/catalog/src/items/server.ts")
+    await import("../packages/commerce/src/catalog/items/server.ts")
   const { createCategoryService } =
-    await import("../packages/catalog/src/categories/server.ts")
+    await import("../packages/commerce/src/catalog/categories/server.ts")
   const { getDatabase } = await import("../packages/database/src/server.ts")
   serviceClient = getDatabase({ uri, name: database }).client
   const service = createItemService({
@@ -245,7 +245,7 @@ try {
   await invalidate()
   await invalidate("categories")
   const { createCommerceService } =
-    await import("../packages/catalog/src/variants/server.ts")
+    await import("../packages/commerce/src/catalog/variants/server.ts")
   const commerce = createCommerceService({
     database: { uri, name: database },
     locales: ["ar", "en"],
@@ -278,11 +278,11 @@ try {
   })
   await invalidate()
   const { createMarketService } =
-    await import("../packages/markets/src/server.ts")
+    await import("../packages/commerce/src/markets/server.ts")
   const { createPricingService } =
-    await import("../packages/pricing/src/server.ts")
+    await import("../packages/commerce/src/pricing/server.ts")
   const { parseMoney, formatMoney } =
-    await import("../packages/money/src/contracts.ts")
+    await import("../packages/commerce/src/money/contracts.ts")
   const markets = createMarketService({
     database: { uri, name: database },
     locales: ["ar", "en"],

@@ -6,13 +6,14 @@ An independent store built with Next.js, pnpm workspaces, Turborepo, and shadcn/
 
 - `apps/storefront`: customer storefront (formerly `apps/web`), development port 3000.
 - `apps/admin`: merchant administration app, development port 3001. Its root is protected by server-side session and access checks, with sign-in at `/login` and no public registration.
+- `apps/docs`: Arabic developer documentation for theme authoring and core contracts, development port 3002. See the [documentation app guide](apps/docs/README.md).
 - The independent API application is deferred until its framework is selected.
 
-Both applications use Next.js 16.4.3 and React 19.3.1. Shared UI and tooling live in `packages`; applications do not import from one another.
+The applications use Next.js 16.4.6 and React 19.3.1. Shared UI and tooling live in `packages`; applications do not import from one another.
 
 Administration identity uses `@workspace/auth` (Better Auth 1.7.16), backed by
-`@workspace/database` (MongoDB driver 7.8.0). Copy `apps/admin/.env.example` to
-`.env.local` in that directory before connecting. See [authentication setup and
+`@workspace/database` (MongoDB driver 7.8.0). Copy the root `.env.example` to
+`.env.local` before connecting. See [authentication setup and
 verification](packages/auth/README.md) for index initialization, session isolation,
 rate limits and test database configuration. The first-owner setup flow is
 available at `/setup` through a private token; production deployment automation
@@ -21,6 +22,23 @@ remains deferred.
 Admin enables Cache Components and Partial Prefetching: public shells are
 prerendered and session-dependent content streams at request time. Storefront
 rendering configuration is independent.
+
+## Commerce packages
+
+`@workspace/commerce` exposes catalog, money, markets, pricing, inventory, carts
+and orders through domain entry points. For example, use
+`@workspace/commerce/catalog/items/public` to read published items and
+`@workspace/commerce/orders/server` for order operations. Payment and shipping
+adapters implement the contracts consumed by checkout and orders. Background
+execution belongs to `@workspace/commerce-jobs`.
+
+Payment and shipping each own their provider definitions, verification and
+credential scope. Register a provider's secret and option fields in its domain,
+then use the server-only connection store in `@workspace/database/connections`.
+The store reads public status, retains omitted secrets on rotation, verifies
+the candidate before saving and rejects competing revisions. The domain vault
+selects its own key ring. Stripe also binds credentials to the verified account
+and records changes in a transaction with its audit log.
 
 ## Development
 
@@ -40,7 +58,7 @@ pnpm build
 
 ## Internationalization and RTL
 
-Both apps consume `@workspace/i18n`, backed by `next-intl@4.14.9`. Each app owns
+Storefront and admin consume `@workspace/i18n`, backed by `next-intl@4.14.9`. Each app owns
 its language support list, fallback locale, display names, and reading directions
 in `i18n/config.ts`. The initial supported languages are Arabic and
 English, with Arabic as the fallback when the browser language is unsupported.
@@ -68,16 +86,40 @@ Reference documentation: [next-intl routing](https://next-intl.dev/docs/routing/
 
 See [the shared i18n package](packages/i18n/README.md) for its public API and how to connect another Next.js application.
 
-## Build environment with Turborepo
+## Environment configuration
+
+Keep local values in the root `.env.local` and restart the affected process
+after editing it. `pnpm dev`, app-specific dev commands and `pnpm dev:jobs`
+read that file. Existing variables provided to a process take precedence.
+The source file is ignored by Git. Use literal dotenv values, quoted when
+needed for spaces or comment characters.
+
+To preview a production build on the same machine with loopback app URLs and a
+local MongoDB, build and bind the production server to localhost:
+
+```sh
+pnpm --filter storefront build
+pnpm --filter storefront start --hostname localhost
+```
+
+For Admin, use `--filter admin` in both commands. Local HTTP preview supports
+`http://localhost:3000` and `http://localhost:3001` without an ingress proxy.
+Deployed services require HTTPS and a trusted client IP header.
+
+MongoDB, service identities, vault encryption keys and storage access are
+operator-managed infrastructure. Sandbox provider credentials and options are managed in Admin. Payment credentials
+are encrypted with the payment vault key ring, and OTO credentials with a separate
+shipping key ring scoped to shipping consumers.
 
 Each app declares its build environment in `apps/admin/turbo.json` or
 `apps/storefront/turbo.json`, extending the shared root task. These allowlists
-retain Turbo's strict environment mode and include configuration changes in the
-build cache key. Add new app environment inputs to the owning app's configuration
-alongside its `.env.example`; do not include `MONGODB_TEST_URI` in production builds.
-Environment values and credentials belong in the deployment environment, never
-in these JSON files. A local `.env.local` loaded by Next can hide a missing Turbo
-declaration that becomes visible when a deployment injects environment variables.
+drive both local app loads and Turbo's strict build mode. The build cache key
+also accounts for the root local file. Declare new variables in the example
+and the owning scope. `MONGODB_TEST_URI` belongs to the test runner.
+
+Set hosted values in the deployment environment. Vercel can share a value
+between selected projects while retaining per-project values for distinct
+credentials, such as upload and download permissions. [Vercel shared environment variables](https://vercel.com/docs/environment-variables/shared-environment-variables)
 
 Verified with Turbo 2.11.10 and its bundled
 `docs/crafting-your-repository/using-environment-variables.mdx` and
@@ -172,7 +214,7 @@ deployment design; this Node registry alone does not establish Workers support.
 
 Run `pnpm test` for the local package, application, theme and upstream suites.
 MongoDB integration uses a local replica set and a randomly named database for
-each suite. Set `MONGODB_TEST_URI` in the existing `apps/admin/.env.local`; no
+each suite. Set `MONGODB_TEST_URI` in the root `.env.local`; no
 separate test environment file or application database reset is needed.
 
 | Command                     | Scope                                                          |
@@ -193,7 +235,7 @@ remains a local check requiring the replica set.
 
 Keep assertions beside their owning package or under `tests/`, and use code
 fixtures for isolated data. Keep deployment secrets in `.local/production.env`
-and development settings in the apps' `.env.local` files; do not save test
+and development settings in the root `.env.local`; do not save test
 credentials, reports or additional environment profiles in the source tree.
 
 ## Adding components

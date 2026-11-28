@@ -58,7 +58,6 @@ export function validateThemeImplementation(
     ...Object.values(definition.layouts),
   ])
     for (const slot of Object.values(descriptor.slots)) {
-      if (!slot.renderer) continue
       usedFragments.add(slot.renderer)
       const fragment = fragments[slot.renderer]
       if (!fragment || record(fragment, slot.renderer).source !== slot.source)

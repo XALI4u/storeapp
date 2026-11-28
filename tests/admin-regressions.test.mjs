@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { createRequire } from "node:module"
+import { fileURLToPath } from "node:url"
 import vm from "node:vm"
 import test from "node:test"
 
@@ -11,6 +12,29 @@ const ts = require("typescript")
 const {
   unstable_doesMiddlewareMatch,
 } = require("next/experimental/testing/server")
+
+test("admin CSS includes shell and page utilities without scanning storefront themes", async () => {
+  const from = fileURLToPath(
+    new URL("../apps/admin/app/globals.css", import.meta.url)
+  )
+  const tailwind = require("@tailwindcss/postcss")
+  const postcss = createRequire(require.resolve("@tailwindcss/postcss"))(
+    "postcss"
+  )
+  const { css } = await postcss([tailwind({ optimize: false })]).process(
+    readFileSync(from, "utf8"),
+    { from }
+  )
+
+  assert.ok(css.includes(".rounded-frame"), "missing admin shell frame")
+  assert.ok(css.includes(".bg-accent-gradient"), "missing admin sidebar brand")
+  assert.ok(css.includes(".md\\:p-6"), "missing responsive page padding")
+  assert.match(css, /height:\s*calc\(100svh\s*-\s*var\(--shell-gap\)/)
+  assert.doesNotMatch(
+    css,
+    /grid-template-columns:\s*minmax\(0,\s*1fr\)\s+minmax\(18rem,\s*22rem\)/
+  )
+})
 
 test("admin session gates the shell and rechecks grants", async () => {
   const source = readFileSync(

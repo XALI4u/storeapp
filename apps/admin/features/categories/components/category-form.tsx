@@ -10,7 +10,7 @@ import {
   type CategoryView,
   type CategoryInput,
   type CategoryTranslation,
-} from "@workspace/catalog/categories"
+} from "@workspace/commerce/catalog/categories"
 import { Button } from "@workspace/ui/components/button"
 import {
   Card,

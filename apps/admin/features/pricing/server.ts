@@ -3,13 +3,13 @@ import { headers } from "next/headers"
 import {
   createPricingService,
   completePriceRevalidation,
-} from "@workspace/pricing/server"
+} from "@workspace/commerce/pricing/server"
 import {
   readPricingSettings,
   writePricingSettings,
-} from "@workspace/pricing/settings"
+} from "@workspace/commerce/pricing/settings"
 import { CAPABILITIES as C, type Capability } from "@workspace/auth/access"
-import { PriceError, type StorePricingSettings } from "@workspace/pricing"
+import { PriceError, type StorePricingSettings } from "@workspace/commerce/pricing"
 import { connectDatabase } from "@workspace/database/server"
 import { requestRevalidation } from "@workspace/revalidation/server"
 import { getPriceRevalidationTarget } from "@/server/commerce-config"
@@ -21,7 +21,7 @@ async function authorizePricing(required: readonly Capability[]) {
   return access.userId
 }
 
-export function getPricingService() {
+export function getPricingService(): ReturnType<typeof createPricingService> {
   return createPricingService({
     database: getAuthConfig().database,
     authorize: authorizePricing,
@@ -46,7 +46,7 @@ export async function saveStorePricingSettings(
 export async function publishPriceChanges() {
   try {
     const { db } = await connectDatabase(getAuthConfig().database)
-    return completePriceRevalidation(db, () =>
+    return await completePriceRevalidation(db, () =>
       requestRevalidation(getPriceRevalidationTarget())
     )
   } catch {

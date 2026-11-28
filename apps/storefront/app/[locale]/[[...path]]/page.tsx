@@ -1,4 +1,3 @@
-import { Suspense } from "react"
 import { permanentRedirect, redirect } from "@/i18n/navigation"
 import { site, siteHref } from "@/config/site"
 import { redirectQuery } from "@workspace/theme-contract/routing"
@@ -25,7 +24,7 @@ export function generateStaticParams({
   ).map((route) => ({ path: route.segments.map((part) => part.value) }))
 }
 
-async function ResolvedPage({ params, searchParams }: SitePageProps) {
+export default async function Page({ params, searchParams }: SitePageProps) {
   const match = await resolvePage(params, "encoded")
   if (match.kind === "redirect") {
     const query = new URLSearchParams()
@@ -55,13 +54,5 @@ async function ResolvedPage({ params, searchParams }: SitePageProps) {
       params={match.params}
       searchParams={searchParams}
     />
-  )
-}
-
-export default function Page(props: SitePageProps) {
-  return (
-    <Suspense fallback={null}>
-      <ResolvedPage {...props} />
-    </Suspense>
   )
 }

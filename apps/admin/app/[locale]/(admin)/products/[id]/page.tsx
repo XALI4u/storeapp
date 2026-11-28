@@ -1,26 +1,20 @@
-import { PHYSICAL_MODES, type PhysicalMode } from "@workspace/catalog/variants"
 import { Suspense } from "react"
 import { ItemEditor } from "@/features/catalog/components/item-editor"
 import { ItemSkeleton } from "@/features/catalog/components/item-skeleton"
 type Props = {
   params: Promise<{ id: string }>
-  searchParams: Promise<{ preparation?: string | string[] }>
 }
 
 export default function Page(props: Props) {
   return (
-    <section className="grid gap-6 p-6">
+    <section className="mx-auto grid w-full min-w-0 max-w-7xl gap-6 p-4 sm:p-6">
       <Suspense fallback={<ItemSkeleton />}>
         <Editor {...props} />
       </Suspense>
     </section>
   )
 }
-async function Editor({ params, searchParams }: Props) {
+async function Editor({ params }: Props) {
   const { id } = await params
-  const { preparation } = await searchParams
-  const mode = PHYSICAL_MODES.find(
-    (value): value is PhysicalMode => value === preparation
-  )
-  return <ItemEditor id={id} preparation={mode} />
+  return <ItemEditor id={id} />
 }

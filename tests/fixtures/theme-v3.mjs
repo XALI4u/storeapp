@@ -16,12 +16,13 @@ export function definitionFixture(id = "test-theme") {
       source: "customer-menu",
       params: {},
       visibility: "show-menu",
+      renderer: "customer-menu",
     },
   }
   const page = (source) => ({
     layoutId: "default",
     bindings: { store: { source: "store-profile", params: {} } },
-    slots: source ? { form: { source, params: {} } } : {},
+    slots: source ? { form: { source, params: {}, renderer: source } } : {},
     metadata: {
       title: { kind: "data", binding: "store", field: "name" },
       description: { kind: "message", key: "description" },
@@ -73,9 +74,9 @@ export function definitionFixture(id = "test-theme") {
       default: {
         bindings: {},
         slots,
-        mainClassName: "p-6",
-        skipLinkClassName: "sr-only focus:not-sr-only",
-        skipLinkLabelKey: "skip",
+
+
+
       },
     },
     assets: {
@@ -99,7 +100,11 @@ export function implementationFixture(definition = definitionFixture()) {
         ({ content }) => content,
       ])
     ),
-    fragments: {},
+    fragments: Object.fromEntries(
+      [...Object.values(definition.layouts), ...Object.values(definition.pages)]
+        .flatMap((entry) => Object.values(entry.slots))
+        .map((slot) => [slot.renderer, { source: slot.source, render: () => null }])
+    ),
     fonts: {
       body: {
         ar: { className: "fixture-font" },

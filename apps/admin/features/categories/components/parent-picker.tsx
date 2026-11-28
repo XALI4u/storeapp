@@ -13,7 +13,12 @@ export function ParentPicker({
   onChange,
   labels,
 }: {
-  labels?: { title: string; description: string; choose: string }
+  labels?: {
+    title: string
+    description: string
+    choose: string
+    empty?: string
+  }
   value: string | null
   disabled: boolean
   onChange: (id: string | null) => void
@@ -55,7 +60,8 @@ export function ParentPicker({
               <Button type="button" variant="outline" disabled={disabled} />
             }
           >
-            {selected ?? t(value ? "changeParent" : "root")}
+            {selected ??
+              (value ? t("changeParent") : (labels?.empty ?? t("root")))}
           </DrawerTrigger>
         }
       >

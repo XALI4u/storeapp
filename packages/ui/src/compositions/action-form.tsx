@@ -11,6 +11,7 @@ export type ActionFormLabels = {
   pending: string
   saved: string
   failed: string
+  errors?: Readonly<Record<string, string>>
   secret?: string
 }
 export function ActionForm({
@@ -33,7 +34,9 @@ export function ActionForm({
           </Button>
         </div>
       </fieldset>
-      {!pending && state?.error && <p role="alert">{labels.failed}</p>}
+      {!pending && state?.error && (
+        <p role="alert">{labels.errors?.[state.error] ?? labels.failed}</p>
+      )}
       {!pending && state?.success && <p role="status">{labels.saved}</p>}
       {state?.secret && (
         <div className="grid gap-2">

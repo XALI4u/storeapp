@@ -1,28 +1,45 @@
 "use client"
 
-import type { ComponentProps, ReactNode } from "react"
+import type { ReactNode } from "react"
+import { hasLocale, useLocale } from "@workspace/i18n"
 import { PageNavigationProvider } from "@workspace/theme-contract/navigation"
-import { hasLocale } from "@workspace/i18n"
-import { Link } from "@/i18n/navigation"
-import { locales } from "@/i18n/config"
-import { site } from "@/config/site"
-import { LocaleSwitcher } from "./locale-switcher"
+import { SecurePaymentProvider } from "@workspace/theme-contract/checkout"
 
-function LocaleLink({
-  locale,
-  ...props
-}: Omit<ComponentProps<typeof Link>, "locale"> & { locale: string }) {
+import { mountSecurePayment } from "@/features/checkout/moyasar-client"
+import { getPathname, usePathname, useRouter } from "@/i18n/navigation"
+import { localeInfo, locales } from "@/i18n/config"
+import { site } from "@/config/site"
+
+const options = locales.map((value) => ({
+  value,
+  label: localeInfo[value].label,
+}))
+
+function localize(href: string, locale: string) {
   if (!hasLocale(locales, locale)) throw new Error("UNSUPPORTED_LINK_LOCALE")
-  return <Link {...props} locale={locale} />
+  return getPathname({ href, locale })
 }
+
 export function PageNavigation({ children }: { children: ReactNode }) {
+  const locale = useLocale()
+  const pathname = usePathname()
+  const router = useRouter()
+
   return (
     <PageNavigationProvider
       site={site}
-      Link={LocaleLink}
-      LocaleSwitcher={LocaleSwitcher}
+      locale={locale}
+      pathname={pathname}
+      options={options}
+      localize={localize}
+      replace={(href, nextLocale) => {
+        if (hasLocale(locales, nextLocale))
+          router.replace(href, { locale: nextLocale })
+      }}
     >
-      {children}
+      <SecurePaymentProvider mount={mountSecurePayment}>
+        {children}
+      </SecurePaymentProvider>
     </PageNavigationProvider>
   )
 }

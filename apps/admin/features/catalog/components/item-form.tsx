@@ -1,15 +1,27 @@
 "use client"
 import { useState, useTransition, type FormEvent } from "react"
 import { Delete02Icon } from "@hugeicons/core-free-icons"
-import { DetailHeading, IconButton } from "@/components/icon-action"
+import { HugeiconsIcon } from "@hugeicons/react"
+import {
+  AlertDialog,
+  AlertDialogTrigger,
+  AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogCancel,
+  AlertDialogAction,
+} from "@workspace/ui/components/alert-dialog"
+import { DetailHeading } from "@/components/icon-action"
 import { ItemContentFields, ItemCover, type ContentLocale } from "./item-fields"
 import { useLocale, useTranslations } from "@workspace/i18n"
 import {
   ITEM_STATUSES,
   type ItemView,
   type ItemInput,
-} from "@workspace/catalog/items"
-import { PHYSICAL_MODES, type PhysicalMode } from "@workspace/catalog/variants"
+} from "@workspace/commerce/catalog/items"
+
 import { Button } from "@workspace/ui/components/button"
 import {
   Card,
@@ -47,38 +59,34 @@ export function ItemForm({
   canPublish,
   canDelete,
   categories,
+  modeOptions,
+  variantWorkspace,
 }: {
-  item: ItemView | null
+  item: ItemView
   contentLocales: readonly ContentLocale[]
   mediaLabels: MediaLabels
   canWrite: boolean
   canPublish: boolean
   canDelete: boolean
+  variantWorkspace: React.ReactNode
+  modeOptions: React.ReactNode
   categories: ItemCategoryPage | null
 }) {
   const t = useTranslations("Products"),
     locale = useLocale(),
     router = useRouter()
-  const [preparation, setPreparation] = useState<PhysicalMode | null>(null)
+  const [optionsRevision, setOptionsRevision] = useState(0)
   const [current, setCurrent] = useState(item)
-  const [input, setInput] = useState<ItemInput>(() =>
-    item
-      ? editValues(item)
-      : {
-          status: "draft",
-          imageId: null,
-          translations: {},
-        }
-  )
+  const [input, setInput] = useState<ItemInput>(() => editValues(item))
   const [result, setResult] = useState<ItemActionState>({ status: "idle" })
   const [confirmDelete, setConfirmDelete] = useState(false),
     [pending, startTransition] = useTransition()
   const readOnly =
-    !canWrite ||
-    pending ||
-    Boolean(current?.status !== "draft" && current && !canPublish)
+    !canWrite || pending || (current.status !== "draft" && !canPublish)
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    if (readOnly) return
+    const blueprint = new FormData(event.currentTarget).get("blueprint")
     startTransition(async () => {
       const clean = {
         ...input,
@@ -90,19 +98,17 @@ export function ItemForm({
       }
       const next = await saveItem(
         locale,
-        current?.id ?? null,
-        current?.revision ?? null,
-        clean
+        current.id,
+        current.revision,
+        clean,
+        typeof blueprint === "string" ? JSON.parse(blueprint) : undefined
       )
       setResult(next)
       if (next.item) {
+        setOptionsRevision((value) => value + 1)
         setCurrent(next.item)
         setInput(editValues(next.item))
-        if (!current)
-          router.replace(
-            `${routes.products}/${next.item.id}${preparation ? `?preparation=${preparation}` : ""}#product-sale`
-          )
-        else router.refresh()
+        router.refresh()
       }
     })
   }
@@ -114,28 +120,63 @@ export function ItemForm({
           label={t("back")}
           locale={locale}
           title={
-            current
-              ? (current.translations[locale]?.name ??
-                Object.values(current.translations)[0]?.name ??
-                t("edit"))
-              : t("create")
+            current.translations[locale]?.name ??
+            Object.values(current.translations)[0]?.name ??
+            t("edit")
           }
         />
         <div className="flex flex-wrap items-center gap-3">
           <Button type="submit" disabled={readOnly}>
             {t(pending ? "saving" : "save")}
           </Button>
-          {current && canDelete && (
-            <IconButton
-              icon={Delete02Icon}
-              label={t("delete")}
-              disabled={pending}
-              aria-expanded={confirmDelete}
-              aria-controls={
-                confirmDelete ? "item-delete-confirmation" : undefined
-              }
-              onClick={() => setConfirmDelete(!confirmDelete)}
-            />
+          {canDelete && (
+            <AlertDialog
+              open={confirmDelete}
+              onOpenChange={(open) => {
+                if (!pending) setConfirmDelete(open)
+              }}
+            >
+              <AlertDialogTrigger
+                disabled={pending}
+                render={<Button type="button" size="icon-lg" variant="ghost" />}
+                aria-label={t("delete")}
+              >
+                <HugeiconsIcon icon={Delete02Icon} aria-hidden="true" />
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>{t("confirmDelete")}</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    {t("deleteHelp")}
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel disabled={pending}>
+                    {t("cancel")}
+                  </AlertDialogCancel>
+                  <AlertDialogAction
+                    type="button"
+                    variant="destructive"
+                    disabled={pending}
+                    onClick={() =>
+                      startTransition(async () => {
+                        const next = await removeItem(
+                          locale,
+                          current.id,
+                          current.revision
+                        )
+                        setResult(next)
+                        setConfirmDelete(false)
+                        if (next.status === "deleted")
+                          router.replace(routes.products)
+                      })
+                    }
+                  >
+                    {t("confirmDelete")}
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
           )}
           <p
             role={
@@ -150,74 +191,11 @@ export function ItemForm({
           </p>
         </div>
       </div>
-      {confirmDelete && current && (
-        <div
-          id="item-delete-confirmation"
-          className="border-danger-border bg-danger text-danger-foreground grid justify-items-start gap-3 rounded-xl border p-4"
-        >
-          <p>{t("deleteHelp")}</p>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              type="button"
-              variant="destructive"
-              disabled={pending}
-              onClick={() =>
-                startTransition(async () => {
-                  const next = await removeItem(
-                    locale,
-                    current.id,
-                    current.revision
-                  )
-                  setResult(next)
-                  if (next.status === "deleted") router.replace(routes.products)
-                })
-              }
-            >
-              {t("confirmDelete")}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={pending}
-              onClick={() => setConfirmDelete(false)}
-            >
-              {t("cancel")}
-            </Button>
-          </div>
-        </div>
-      )}
-      {!item && (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("preparation")}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div
-              role="group"
-              aria-label={t("preparation")}
-              className="flex flex-wrap gap-2"
-            >
-              {PHYSICAL_MODES.map((mode) => (
-                <Button
-                  key={mode}
-                  type="button"
-                  variant={preparation === mode ? "default" : "outline"}
-                  aria-pressed={preparation === mode}
-                  disabled={readOnly}
-                  onClick={() => setPreparation(mode)}
-                >
-                  {t(mode)}
-                </Button>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-      )}
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(16rem,22rem)]">
         <ItemContentFields
           translations={input.translations}
           contentLocales={contentLocales}
-          publishedLocales={current?.publishedLocales ?? []}
+          publishedLocales={current.publishedLocales}
           hasImage={Boolean(input.imageId)}
           readOnly={readOnly}
           onChange={(language, translation) =>
@@ -230,7 +208,15 @@ export function ItemForm({
             }))
           }
         />
-        <div className="grid gap-6">
+        <div className="grid min-w-0 gap-6">
+          {modeOptions}
+          <fieldset
+            key={optionsRevision}
+            disabled={readOnly}
+            className="min-w-0"
+          >
+            {variantWorkspace}
+          </fieldset>
           <Card>
             <CardHeader>
               <CardTitle>{t("status")}</CardTitle>
@@ -268,15 +254,13 @@ export function ItemForm({
               setInput((previous) => ({ ...previous, imageId }))
             }
           />
-          {current && categories && (
+          {categories && (
             <ItemCategories
               initial={categories}
               item={current}
               disabled={readOnly}
               onRevision={(revision) =>
-                setCurrent((previous) =>
-                  previous ? { ...previous, revision } : previous
-                )
+                setCurrent((previous) => ({ ...previous, revision }))
               }
             />
           )}

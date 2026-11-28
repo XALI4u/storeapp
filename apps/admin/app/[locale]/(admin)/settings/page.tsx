@@ -3,8 +3,8 @@ import { refresh } from "next/cache"
 import { headers } from "next/headers"
 import { getLocale, getTranslations } from "@workspace/i18n/server"
 import { CAPABILITIES as C } from "@workspace/auth/access"
-import { REGION_CODES } from "@workspace/markets"
-import { CURRENCY_DIGITS } from "@workspace/money"
+import { REGION_CODES } from "@workspace/commerce/markets"
+import { CURRENCY_DIGITS } from "@workspace/commerce/money"
 import {
   ActionForm,
   type ActionFormState,
@@ -26,6 +26,9 @@ import {
   publishPriceChanges,
 } from "@/features/pricing/server"
 import { FeatureSkeleton } from "@/components/feature-skeleton"
+import { buttonVariants } from "@workspace/ui/components/button"
+import { Link } from "@/i18n/navigation"
+import { routes } from "@/config/routes"
 
 async function saveSettings(
   revision: number,
@@ -149,10 +152,19 @@ async function SettingsForm() {
 }
 
 export default async function Page() {
-  const t = await getTranslations("StoreSettings")
+  const [t, shipping] = await Promise.all([
+    getTranslations("StoreSettings"),
+    getTranslations("ShippingSettings"),
+  ])
   return (
     <section className="grid gap-6 p-6">
       <h1 className="text-2xl font-semibold">{t("title")}</h1>
+      <Link
+        href={routes.shipping}
+        className={buttonVariants({ variant: "outline", className: "w-fit" })}
+      >
+        {shipping("title")}
+      </Link>
       <Suspense fallback={<FeatureSkeleton label={t("loading")} />}>
         <SettingsForm />
       </Suspense>

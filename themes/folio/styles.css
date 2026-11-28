@@ -1,0 +1,209 @@
+[data-store-theme="folio"] {
+  --background: oklch(0.985 0.009 272);
+  --foreground: oklch(0.23 0.028 275);
+  --border: oklch(0.86 0.022 273);
+  --ring: oklch(0.52 0.11 276);
+
+  --folio-panel: color-mix(in oklab, var(--background) 93%, var(--foreground));
+  --folio-divider: var(--border);
+  --folio-ink: oklch(0.23 0.028 275);
+  --folio-on-dark: oklch(96% 0.012 273);
+  --folio-rail: clamp(1rem, 4vw, 2.5rem);
+}
+
+.dark [data-store-theme="folio"] {
+  --background: oklch(0.2 0.023 274);
+  --foreground: oklch(0.96 0.015 273);
+  --border: oklch(0.35 0.025 273);
+  --ring: oklch(0.74 0.085 276);
+}
+
+[data-store-theme="folio"] .folio-workspace {
+  display: grid;
+  min-block-size: 100svh;
+  background: var(--background);
+  color: var(--foreground);
+}
+
+[data-store-theme="folio"] .folio-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.25rem;
+  background: var(--folio-ink);
+  color: var(--folio-on-dark);
+}
+
+[data-store-theme="folio"] .folio-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  font-size: 1.2rem;
+  font-weight: 720;
+  overflow-wrap: anywhere;
+}
+
+[data-store-theme="folio"] .folio-brand svg {
+  flex: none;
+  color: var(--theme-accent);
+}
+
+[data-store-theme="folio"] .folio-destinations {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
+  font-size: 0.875rem;
+}
+
+[data-store-theme="folio"] .folio-destinations a {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.65rem 0.8rem;
+  border-radius: 0.45rem;
+}
+
+[data-store-theme="folio"] .folio-destinations a:hover {
+  background: color-mix(in oklab, var(--folio-on-dark) 12%, var(--folio-ink));
+}
+
+[data-store-theme="folio"] .folio-utility {
+  display: grid;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+}
+
+[data-store-theme="folio"] .folio-market-fields {
+  display: grid;
+  gap: 0.65rem;
+  margin-block-start: 0.55rem;
+  padding: 0.65rem;
+  border: 1px solid
+    color-mix(in oklab, var(--folio-on-dark) 25%, var(--folio-ink));
+}
+
+[data-store-theme="folio"] .folio-market-fields label {
+  display: grid;
+  gap: 0.25rem;
+}
+
+[data-store-theme="folio"]
+  :is(.folio-rail-select, .folio-market-fields select) {
+  inline-size: 100%;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid
+    color-mix(in oklab, var(--folio-on-dark) 25%, var(--folio-ink));
+  background: var(--folio-ink);
+  color: var(--folio-on-dark);
+  text-align: start;
+}
+
+[data-store-theme="folio"] .folio-main {
+  display: grid;
+  align-content: start;
+  gap: clamp(1.5rem, 4vw, 3rem);
+  min-inline-size: 0;
+  padding: var(--folio-rail);
+}
+
+[data-store-theme="folio"] .folio-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.875rem;
+}
+
+@media (width >= 64rem) {
+  [data-store-theme="folio"] .folio-workspace {
+    grid-template-columns: minmax(12rem, 15rem) minmax(0, 1fr);
+  }
+  [data-store-theme="folio"] .folio-rail {
+    position: sticky;
+    inset-block-start: 0;
+    block-size: 100svh;
+    overflow: auto;
+  }
+  [data-store-theme="folio"] .folio-destinations {
+    display: grid;
+  }
+  [data-store-theme="folio"] .folio-utility {
+    margin-block-start: auto;
+  }
+}
+[data-store-theme="folio"]
+  :is(.folio-link, .folio-tools a:hover, .folio-tags a:hover) {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+[data-store-theme="folio"] .folio-flow[data-identity="true"] {
+  inline-size: min(100%, 34rem);
+  margin-inline: auto;
+  padding: clamp(1rem, 4vw, 2rem);
+  border-inline-start: 0.3rem solid var(--theme-accent);
+  background: var(--folio-panel);
+}
+[data-store-theme="folio"]
+  :is(.folio-auth, .folio-auth fieldset, .folio-auth label) {
+  display: grid;
+  gap: 0.75rem;
+  min-inline-size: 0;
+}
+[data-store-theme="folio"] .folio-auth label > :is(input, select, textarea) {
+  border: 1px solid var(--folio-divider);
+  padding: 0.55rem;
+  background: var(--background);
+}
+@media (width >= 56rem) {
+  [data-store-theme="folio"] .folio-product {
+    grid-template-columns: minmax(0, 3fr) minmax(16rem, 2fr);
+  }
+}
+
+[data-store-theme="folio"] :is(.folio-ledger, .folio-account-view) {
+  display: grid;
+  align-items: start;
+  gap: 1.25rem;
+  min-inline-size: 0;
+}
+
+[data-store-theme="folio"] .folio-ledger-lines li {
+  padding-block: 1.25rem;
+  border-block-end: 1px solid var(--folio-divider);
+}
+
+[data-store-theme="folio"] .folio-ledger-lines form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.65rem;
+}
+
+[data-store-theme="folio"] .folio-ledger-lines label {
+  display: grid;
+}
+[data-store-theme="folio"] .folio-ledger-lines input {
+  inline-size: 4.5rem;
+  border: 1px solid var(--folio-divider);
+  padding: 0.35rem;
+}
+[data-store-theme="folio"] .folio-ledger-lines button {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+[data-store-theme="folio"] .folio-totals {
+  padding: 1.25rem;
+  background: var(--folio-panel);
+  border-block-start: 0.2rem solid var(--theme-accent);
+}
+
+[data-store-theme="folio"] .folio-totals li {
+  padding-block: 0.45rem;
+}
+
+@media (width >= 54rem) {
+  [data-store-theme="folio"] .folio-account-view {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+}
